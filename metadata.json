@@ -1,0 +1,8 @@
+{
+  "name": "Ruang Usaha — POS & Pembukuan",
+  "description": "Aplikasi kasir (POS), manajemen stok & produksi batch, pembukuan keuangan, piutang customer, dan hutang supplier dalam Rupiah.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

@@ -1,0 +1,432 @@
+import React, { useEffect, useRef, useState } from 'react';
+import {
+  Check,
+  ImagePlus,
+  MapPin,
+  Phone,
+  Share2,
+  Store,
+  Trash2,
+  User as UserIcon,
+} from 'lucide-react';
+import type { PageId, UserProfile } from '../types';
+import {
+  compressLogoImage,
+  isSafeLogoSrc,
+  isValidWhatsappNumber,
+  normalizeWhatsappNumber,
+} from '../utils/ledger';
+import { ThemePickerPanel } from './ThemePickerPanel';
+
+interface ProfilePageProps {
+  profile: UserProfile | null;
+  busy: boolean;
+  onSaveProfile: (updates: {
+    displayName: string;
+    businessName: string;
+    phoneNumber: string;
+    address: string;
+    socialMedia: string;
+    logoUrl?: string;
+    whatsappNumber?: string;
+    waDailyReportEnabled?: boolean;
+  }) => Promise<boolean>;
+  onNavigate: (page: PageId) => void;
+  onToast: (msg: string) => void;
+}
+
+export function ProfilePage({
+  profile,
+  busy,
+  onSaveProfile,
+  onNavigate,
+  onToast,
+}: ProfilePageProps) {
+  const [displayName, setDisplayName] = useState('');
+  const [businessName, setBusinessName] = useState('');
+  const [phoneNumber, setPhoneNumber] = useState('');
+  const [address, setAddress] = useState('');
+  const [socialMedia, setSocialMedia] = useState('');
+  const [logoUrl, setLogoUrl] = useState('');
+  const [logoProcessing, setLogoProcessing] = useState(false);
+  const [syncWhatsapp, setSyncWhatsapp] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (!profile) return;
+    setDisplayName(profile.displayName || '');
+    setBusinessName(profile.businessName || '');
+    setPhoneNumber(profile.phoneNumber || '');
+    setAddress(profile.address || '');
+    setSocialMedia(profile.socialMedia || '');
+    setLogoUrl(profile.logoUrl || '');
+    setSyncWhatsapp(false);
+  }, [profile]);
+
+  async function handleLogoFileChange(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setLogoProcessing(true);
+    try {
+      const compressed = await compressLogoImage(file);
+      setLogoUrl(compressed);
+      onToast('Logo toko berhasil dimuat. Klik Simpan Profil User untuk menerapkan.');
+    } catch (err) {
+      onToast(err instanceof Error ? err.message : 'Gagal memproses gambar logo.');
+    } finally {
+      setLogoProcessing(false);
+    }
+  }
+
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!profile) return;
+
+    const cleanName = displayName.trim();
+    const cleanBusiness = businessName.trim();
+    const cleanPhone = phoneNumber.replace(/[^0-9+\-\s()]/g, '').trim();
+    const cleanAddress = address.trim();
+    const cleanSocial = socialMedia.trim();
+
+    if (!cleanName || !cleanBusiness) {
+      onToast('Nama dan nama usaha wajib diisi.');
+      return;
+    }
+
+    if (syncWhatsapp) {
+      const normalizedWa = normalizeWhatsappNumber(cleanPhone);
+      if (!isValidWhatsappNumber(normalizedWa)) {
+        onToast('Nomor HP belum valid untuk disinkronkan ke WhatsApp (minimal 8 digit).');
+        return;
+      }
+      const ok = await onSaveProfile({
+        displayName: cleanName,
+        businessName: cleanBusiness,
+        phoneNumber: cleanPhone,
+        address: cleanAddress,
+        socialMedia: cleanSocial,
+        logoUrl,
+        whatsappNumber: normalizedWa,
+        waDailyReportEnabled: true,
+      });
+      if (ok) {
+        setSyncWhatsapp(false);
+        onToast('Profil user, logo toko, dan WhatsApp laporan harian tersimpan.');
+      }
+      return;
+    }
+
+    const ok = await onSaveProfile({
+      displayName: cleanName,
+      businessName: cleanBusiness,
+      phoneNumber: cleanPhone,
+      address: cleanAddress,
+      socialMedia: cleanSocial,
+      logoUrl,
+    });
+    if (ok) {
+      onToast('Profil user & logo toko berhasil diperbarui.');
+    }
+  }
+
+  const hasValidLogo = isSafeLogoSrc(logoUrl);
+  const savedLogoValid = isSafeLogoSrc(profile?.logoUrl);
+
+  return (
+    <section className="pt-5">
+      <div className="mb-5">
+        <h2 className="text-xl font-bold tracking-tight text-[#0f172a]">Profil User &amp; Toko</h2>
+        <p className="mt-1 text-[13px] text-[#64748b]">
+          Kelola identitas pemilik, foto/logo toko, nomor HP, alamat, dan akun media sosial usaha Anda.
+        </p>
+      </div>
+
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[1.25fr_0.9fr]">
+        <div className="rounded-2xl border border-[#e2e8f0] bg-white p-5 md:p-6 shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
+          <h3 className="mb-4 text-[15px] font-bold tracking-tight text-[#0f172a]">
+            Input Data Profil User
+          </h3>
+
+          <form onSubmit={handleSubmit} className="space-y-4">
+            {/* Foto / Logo Toko Upload */}
+            <div className="rounded-2xl border border-[#e2e8f0] bg-[#f8fafc] p-4">
+              <div className="flex flex-wrap items-center gap-4">
+                <div className="grid h-16 w-16 shrink-0 place-items-center overflow-hidden rounded-2xl border border-[#e2e8f0] bg-white p-1 shadow-xs">
+                  {hasValidLogo ? (
+                    <img
+                      src={logoUrl}
+                      alt={businessName || 'Logo Toko'}
+                      className="h-full w-full object-contain rounded-xl"
+                    />
+                  ) : (
+                    <span className="grid h-full w-full place-items-center rounded-xl bg-gradient-to-br from-[#2563eb] to-[#ec4899] text-lg font-extrabold text-white">
+                      {(businessName || displayName || 'RU').slice(0, 2).toUpperCase()}
+                    </span>
+                  )}
+                </div>
+
+                <div className="min-w-0 flex-1 space-y-1.5">
+                  <div className="text-xs font-bold text-[#0f172a]">Foto atau Logo Toko</div>
+                  <p className="text-[11px] leading-relaxed text-[#64748b]">
+                    Tampil sebagai logo utama di samping nama toko dan otomatis muncul di tengah atas
+                    struk penjualan.
+                  </p>
+                  <div className="flex flex-wrap items-center gap-2 pt-0.5">
+                    <input
+                      ref={fileInputRef}
+                      type="file"
+                      accept="image/png,image/jpeg,image/webp,image/gif"
+                      onChange={handleLogoFileChange}
+                      className="hidden"
+                    />
+                    <button
+                      type="button"
+                      disabled={logoProcessing || busy}
+                      onClick={() => fileInputRef.current?.click()}
+                      className="inline-flex items-center gap-1.5 rounded-xl border border-[#bfdbfe] bg-white px-3 py-1.5 text-xs font-semibold text-[#2563eb] transition-colors hover:bg-[#eff6ff] disabled:opacity-50"
+                    >
+                      <ImagePlus className="h-3.5 w-3.5" />
+                      <span>
+                        {logoProcessing
+                          ? 'Memproses...'
+                          : hasValidLogo
+                          ? 'Ganti Foto / Logo'
+                          : 'Upload Foto / Logo'}
+                      </span>
+                    </button>
+                    {hasValidLogo && (
+                      <button
+                        type="button"
+                        disabled={logoProcessing || busy}
+                        onClick={() => setLogoUrl('')}
+                        className="inline-flex items-center gap-1 rounded-xl border border-[#fecaca] bg-white px-2.5 py-1.5 text-xs font-semibold text-[#dc2626] hover:bg-[#fef2f2] disabled:opacity-50"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                        <span>Hapus</span>
+                      </button>
+                    )}
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div>
+                <label
+                  htmlFor="user-prof-name"
+                  className="mb-1.5 block text-xs font-semibold text-[#334155]"
+                >
+                  Nama
+                </label>
+                <div className="relative">
+                  <UserIcon className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[#94a3b8]" />
+                  <input
+                    id="user-prof-name"
+                    type="text"
+                    required
+                    maxLength={120}
+                    value={displayName}
+                    onChange={(e) => setDisplayName(e.target.value)}
+                    placeholder="Contoh: Budi Santoso"
+                    className="min-h-[42px] w-full rounded-xl border border-[#e2e8f0] bg-white pr-3 pl-9 py-2 text-sm text-[#0f172a]"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label
+                  htmlFor="user-prof-business"
+                  className="mb-1.5 block text-xs font-semibold text-[#334155]"
+                >
+                  Nama Usaha / Toko
+                </label>
+                <div className="relative">
+                  <Store className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[#94a3b8]" />
+                  <input
+                    id="user-prof-business"
+                    type="text"
+                    required
+                    maxLength={120}
+                    value={businessName}
+                    onChange={(e) => setBusinessName(e.target.value)}
+                    placeholder="Contoh: Warung Maju Jaya"
+                    className="min-h-[42px] w-full rounded-xl border border-[#e2e8f0] bg-white pr-3 pl-9 py-2 text-sm text-[#0f172a]"
+                  />
+                </div>
+              </div>
+            </div>
+
+            <div>
+              <label
+                htmlFor="user-prof-phone"
+                className="mb-1.5 block text-xs font-semibold text-[#334155]"
+              >
+                Nomor HP
+              </label>
+              <div className="relative">
+                <Phone className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[#94a3b8]" />
+                <input
+                  id="user-prof-phone"
+                  type="tel"
+                  maxLength={24}
+                  value={phoneNumber}
+                  onChange={(e) => setPhoneNumber(e.target.value)}
+                  placeholder="Contoh: 081234567890"
+                  className="min-h-[42px] w-full rounded-xl border border-[#e2e8f0] bg-white pr-3 pl-9 py-2 text-sm font-mono-num text-[#0f172a]"
+                />
+              </div>
+              <label className="mt-2 inline-flex items-center gap-2 text-xs font-medium text-[#64748b]">
+                <input
+                  type="checkbox"
+                  checked={syncWhatsapp}
+                  onChange={(e) => setSyncWhatsapp(e.target.checked)}
+                />
+                Gunakan nomor HP ini juga sebagai nomor WhatsApp laporan harian (22.00)
+              </label>
+            </div>
+
+            <div>
+              <label
+                htmlFor="user-prof-address"
+                className="mb-1.5 block text-xs font-semibold text-[#334155]"
+              >
+                Alamat
+              </label>
+              <div className="relative">
+                <MapPin className="pointer-events-none absolute top-3 left-3 h-4 w-4 text-[#94a3b8]" />
+                <textarea
+                  id="user-prof-address"
+                  rows={3}
+                  maxLength={300}
+                  value={address}
+                  onChange={(e) => setAddress(e.target.value)}
+                  placeholder="Contoh: Jl. Ahmad Yani No. 45, Kel. Kadia, Kota Kendari"
+                  className="w-full rounded-xl border border-[#e2e8f0] bg-white pr-3 pl-9 py-2.5 text-sm text-[#0f172a]"
+                />
+              </div>
+              <span className="mt-1 block text-right text-[11px] text-[#94a3b8] font-mono-num">
+                {address.length}/300
+              </span>
+            </div>
+
+            <div>
+              <label
+                htmlFor="user-prof-social"
+                className="mb-1.5 block text-xs font-semibold text-[#334155]"
+              >
+                Media Sosial
+              </label>
+              <div className="relative">
+                <Share2 className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[#94a3b8]" />
+                <input
+                  id="user-prof-social"
+                  type="text"
+                  maxLength={200}
+                  value={socialMedia}
+                  onChange={(e) => setSocialMedia(e.target.value)}
+                  placeholder="Contoh: IG @warungmajujaya · TikTok @warungmaju · FB Warung Maju"
+                  className="min-h-[42px] w-full rounded-xl border border-[#e2e8f0] bg-white pr-3 pl-9 py-2 text-sm text-[#0f172a]"
+                />
+              </div>
+            </div>
+
+            <div className="flex justify-end pt-2">
+              <button
+                type="submit"
+                disabled={busy || logoProcessing || !profile}
+                className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-[#2563eb] to-[#ec4899] px-5 py-2.5 text-sm font-semibold text-white shadow-xs hover:opacity-95 disabled:opacity-50"
+              >
+                <Check className="h-4 w-4" />
+                {busy ? 'Menyimpan...' : 'Simpan Profil User'}
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <div className="space-y-4">
+          <div className="rounded-2xl border border-[#e2e8f0] bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
+            <h3 className="mb-4 text-[15px] font-bold tracking-tight text-[#0f172a]">
+              Ringkasan Kartu Profil
+            </h3>
+
+            <div className="mb-4 flex items-center gap-3 rounded-xl border border-[#e2e8f0] bg-[#f8fafc] p-3">
+              {savedLogoValid ? (
+                <img
+                  src={profile!.logoUrl}
+                  alt={profile?.businessName || 'Logo Toko'}
+                  className="h-11 w-11 shrink-0 rounded-xl border border-[#e2e8f0] bg-white object-contain p-0.5"
+                />
+              ) : (
+                <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-[#2563eb] to-[#ec4899] text-sm font-extrabold text-white">
+                  {(profile?.businessName || 'RU').slice(0, 2).toUpperCase()}
+                </span>
+              )}
+              <div className="min-w-0">
+                <div className="truncate text-sm font-extrabold text-[#0f172a]">
+                  {profile?.businessName || '—'}
+                </div>
+                <div className="truncate text-xs text-[#64748b]">{profile?.email || '—'}</div>
+              </div>
+            </div>
+
+            <dl className="divide-y divide-[#f1f5f9] text-sm">
+              <div className="py-3 first:pt-0">
+                <dt className="text-[11px] font-semibold uppercase tracking-wider text-[#64748b]">
+                  Nama Pemilik
+                </dt>
+                <dd className="mt-0.5 font-bold text-[#0f172a]">
+                  {profile?.displayName || '—'}
+                </dd>
+              </div>
+              <div className="py-3">
+                <dt className="text-[11px] font-semibold uppercase tracking-wider text-[#64748b]">
+                  Nomor HP
+                </dt>
+                <dd className="mt-0.5 font-mono-num font-bold text-[#0f172a]">
+                  {profile?.phoneNumber || 'Belum diisi'}
+                </dd>
+              </div>
+              <div className="py-3">
+                <dt className="text-[11px] font-semibold uppercase tracking-wider text-[#64748b]">
+                  Alamat
+                </dt>
+                <dd className="mt-0.5 whitespace-pre-line text-xs leading-relaxed text-[#334155]">
+                  {profile?.address || 'Belum diisi'}
+                </dd>
+              </div>
+              <div className="py-3 last:pb-0">
+                <dt className="text-[11px] font-semibold uppercase tracking-wider text-[#64748b]">
+                  Media Sosial
+                </dt>
+                <dd className="mt-0.5 break-words text-xs font-semibold text-[#db2777]">
+                  {profile?.socialMedia || 'Belum diisi'}
+                </dd>
+              </div>
+            </dl>
+
+            <div className="mt-4 border-t border-[#f1f5f9] pt-4 flex items-center justify-between gap-3">
+              <div className="text-xs text-[#64748b]">
+                WhatsApp Laporan 22.00:{' '}
+                <strong className="font-mono-num text-[#0f172a]">
+                  {profile?.whatsappNumber ? `+${profile.whatsappNumber}` : 'Belum diatur'}
+                </strong>
+              </div>
+              <button
+                type="button"
+                onClick={() => onNavigate('reports')}
+                className="text-xs font-semibold text-[#2563eb] hover:text-[#db2777] hover:underline whitespace-nowrap"
+              >
+                Atur di Laporan →
+              </button>
+            </div>
+          </div>
+
+          <div className="rounded-2xl border border-[#e2e8f0] bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
+            <ThemePickerPanel compact />
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}

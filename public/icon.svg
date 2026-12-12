@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="ruGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1d4ed8"/>
+      <stop offset="52%" stop-color="#2563eb"/>
+      <stop offset="100%" stop-color="#ec4899"/>
+    </linearGradient>
+    <linearGradient id="ruGlass" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#ruGrad)"/>
+  <rect x="16" y="16" width="480" height="240" rx="98" fill="url(#ruGlass)"/>
+  <path d="M164 134h122c56 0 94 34 94 86 0 42-26 72-67 82l74 76h-68l-65-70h-34v70h-56V134zm56 48v78h62c28 0 44-14 44-39s-16-39-44-39h-62z" fill="#ffffff"/>
+  <circle cx="384" cy="364" r="24" fill="#f9a8d4"/>
+</svg>

@@ -1,0 +1,339 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private profile, business identity, and WhatsApp daily report configuration for an authenticated Ruang Usaha user.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the user."
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 200,
+          "description": "Verified email address of the user."
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Display name of the business owner."
+        },
+        "businessName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Store or business name."
+        },
+        "phoneNumber": {
+          "type": "string",
+          "maxLength": 24,
+          "pattern": "^[0-9+\\-\\s()]*$",
+          "description": "User or business phone number."
+        },
+        "address": {
+          "type": "string",
+          "maxLength": 300,
+          "description": "User or business street address."
+        },
+        "socialMedia": {
+          "type": "string",
+          "maxLength": 200,
+          "description": "Social media handles or profile links (Instagram, TikTok, Facebook, etc.)."
+        },
+        "logoUrl": {
+          "type": "string",
+          "maxLength": 200000,
+          "description": "Store logo image encoded as a compressed image data URL or HTTPS URL."
+        },
+        "whatsappNumber": {
+          "type": "string",
+          "maxLength": 24,
+          "pattern": "^[0-9+]*$",
+          "description": "Registered WhatsApp phone number in international format (e.g. 6281234567890)."
+        },
+        "waDailyReportEnabled": {
+          "type": "boolean",
+          "description": "Whether automated daily financial report to WhatsApp is enabled."
+        },
+        "waReportTime": {
+          "type": "string",
+          "maxLength": 5,
+          "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$",
+          "description": "Scheduled daily report time in HH:mm format (default 22:00)."
+        },
+        "waLastSentDate": {
+          "type": "string",
+          "maxLength": 10,
+          "description": "YYYY-MM-DD of the most recent automated daily WhatsApp report dispatch."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp."
+        }
+      },
+      "required": ["uid", "email", "displayName", "businessName", "createdAt", "updatedAt"]
+    },
+    "BusinessRecord": {
+      "title": "BusinessRecord",
+      "description": "Isolated POS, inventory, batch, debt, and ledger record owned by a single user.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the record owner."
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "product",
+            "restock",
+            "batch",
+            "sale",
+            "sale_sequence",
+            "customer_payment",
+            "payment",
+            "debt",
+            "expense",
+            "capital",
+            "stock_adjustment",
+            "deleted_product"
+          ],
+          "description": "Record category discriminator."
+        },
+        "ref_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Client reference identifier."
+        },
+        "name": {
+          "type": "string",
+          "maxLength": 200,
+          "description": "Product name, transaction number, or entry label."
+        },
+        "category": {
+          "type": "string",
+          "maxLength": 100,
+          "description": "Product category or payment method."
+        },
+        "buy": {
+          "type": "number",
+          "description": "Purchase/unit cost in IDR."
+        },
+        "sell": {
+          "type": "number",
+          "description": "Selling price in IDR."
+        },
+        "stock": {
+          "type": "number",
+          "description": "Opening or restocked unit count."
+        },
+        "amount": {
+          "type": "number",
+          "description": "Monetary total or sequence counter."
+        },
+        "paid": {
+          "type": "number",
+          "description": "Amount paid at checkout."
+        },
+        "date": {
+          "type": "string",
+          "maxLength": 64,
+          "description": "ISO timestamp of the business event."
+        },
+        "due": {
+          "type": "string",
+          "maxLength": 64,
+          "description": "Optional YYYY-MM-DD due date."
+        },
+        "detail": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Customer name, supplier name, or notes."
+        },
+        "voided": {
+          "type": "boolean",
+          "description": "Whether the record has been voided."
+        },
+        "items": {
+          "type": "array",
+          "description": "Native array of line items for sales or production batches."
+        },
+        "meta": {
+          "type": "object",
+          "description": "Native metadata map for restock references and notes."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp."
+        }
+      },
+      "required": [
+        "ownerId",
+        "kind",
+        "ref_id",
+        "name",
+        "category",
+        "buy",
+        "sell",
+        "stock",
+        "amount",
+        "paid",
+        "date",
+        "due",
+        "detail",
+        "voided",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "WaReportLog": {
+      "title": "WaReportLog",
+      "description": "Audit log of automated or manual daily WhatsApp financial report deliveries.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the log owner."
+        },
+        "reportDate": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 16,
+          "description": "YYYY-MM-DD date covered by the daily report."
+        },
+        "phone": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 24,
+          "pattern": "^[0-9+]+$",
+          "description": "Destination WhatsApp number."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["sent", "pending_gateway", "failed"],
+          "description": "Delivery status."
+        },
+        "provider": {
+          "type": "string",
+          "maxLength": 40,
+          "description": "WhatsApp gateway provider identifier."
+        },
+        "triggerMode": {
+          "type": "string",
+          "enum": ["auto_2200", "manual_test"],
+          "description": "How the report was triggered."
+        },
+        "summaryText": {
+          "type": "string",
+          "maxLength": 2000,
+          "description": "Formatted WhatsApp daily financial report content."
+        },
+        "errorMessage": {
+          "type": "string",
+          "maxLength": 300,
+          "description": "Optional error or gateway notice."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        }
+      },
+      "required": [
+        "ownerId",
+        "reportDate",
+        "phone",
+        "status",
+        "provider",
+        "triggerMode",
+        "summaryText",
+        "errorMessage",
+        "createdAt"
+      ]
+    },
+    "AdminRole": {
+      "title": "AdminRole",
+      "description": "Explicit Super Admin role assignment document keyed by Firebase Auth UID.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the Super Admin."
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 200,
+          "description": "Verified email address of the Super Admin."
+        },
+        "role": {
+          "type": "string",
+          "enum": ["super_admin"],
+          "description": "Granted privilege level."
+        },
+        "grantedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the Super Admin who granted this role."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        }
+      },
+      "required": ["uid", "email", "role", "grantedBy", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminRole" },
+      "description": "Trusted Super Admin allowlist documents used to authorize cross-user read and recap operations."
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Stores private owner profile, business name, and WhatsApp report settings per authenticated user."
+    },
+    "/users/{userId}/records/{recordId}": {
+      "schema": { "$ref": "#/entities/BusinessRecord" },
+      "description": "Stores isolated POS, inventory, finance, and debt records per authenticated user."
+    },
+    "/users/{userId}/wa_logs/{logId}": {
+      "schema": { "$ref": "#/entities/WaReportLog" },
+      "description": "Stores daily WhatsApp financial report delivery logs per authenticated user."
+    }
+  }
+}

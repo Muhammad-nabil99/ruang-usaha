@@ -1,0 +1,577 @@
+import React, { useState } from 'react';
+import {
+  createUserWithEmailAndPassword,
+  sendEmailVerification,
+  signInWithEmailAndPassword,
+  signInWithPopup,
+  signOut,
+  updateProfile,
+  type User,
+} from 'firebase/auth';
+import { ArrowRight, CheckCircle2, Lock, LogOut, Mail, Phone, RefreshCw, ShieldCheck, Store, User as UserIcon } from 'lucide-react';
+import { auth, googleProvider } from '../firebase';
+import { isValidWhatsappNumber, normalizeWhatsappNumber } from '../utils/ledger';
+import { PWAInstallButton } from './PWAInstallButton';
+
+interface AuthScreenProps {
+  unverifiedUser: User | null;
+  onVerificationReloaded: () => Promise<void>;
+  onPendingProfileMeta: (
+    uid: string,
+    displayName: string,
+    businessName: string,
+    whatsappNumber: string
+  ) => void;
+}
+
+function mapAuthError(err: unknown): { message: string; showProviderHint: boolean } {
+  const code =
+    typeof err === 'object' && err !== null && 'code' in err
+      ? String((err as { code?: unknown }).code)
+      : '';
+
+  switch (code) {
+    case 'auth/operation-not-allowed':
+    case 'auth/admin-restricted-operation':
+      return {
+        message:
+          'Login Email & Kata Sandi belum diaktifkan di Firebase Console untuk proyek ini. Anda dapat langsung masuk menggunakan Google, atau aktifkan provider Email/Password di Firebase Console.',
+        showProviderHint: true,
+      };
+    case 'auth/invalid-credential':
+    case 'auth/wrong-password':
+    case 'auth/user-not-found':
+      return {
+        message: 'Email atau kata sandi tidak sesuai. Periksa kembali lalu coba lagi.',
+        showProviderHint: false,
+      };
+    case 'auth/email-already-in-use':
+      return {
+        message: 'Email ini sudah terdaftar. Silakan pindah ke tab Masuk untuk login.',
+        showProviderHint: false,
+      };
+    case 'auth/weak-password':
+      return {
+        message: 'Kata sandi terlalu lemah. Gunakan minimal 6 karakter.',
+        showProviderHint: false,
+      };
+    case 'auth/invalid-email':
+      return {
+        message: 'Format alamat email tidak valid.',
+        showProviderHint: false,
+      };
+    case 'auth/too-many-requests':
+      return {
+        message: 'Terlalu banyak percobaan login. Tunggu beberapa saat sebelum mencoba lagi.',
+        showProviderHint: false,
+      };
+    case 'auth/popup-closed-by-user':
+    case 'auth/cancelled-popup-request':
+      return {
+        message: 'Jendela login Google ditutup sebelum proses selesai.',
+        showProviderHint: false,
+      };
+    case 'auth/popup-blocked':
+      return {
+        message: 'Popup login diblokir oleh browser. Izinkan popup untuk situs ini lalu coba lagi.',
+        showProviderHint: false,
+      };
+    case 'auth/unauthorized-domain':
+      return {
+        message:
+          'Domain ini belum terdaftar pada Authorized Domains di Firebase Authentication Console.',
+        showProviderHint: true,
+      };
+    default:
+      return {
+        message:
+          err instanceof Error
+            ? err.message
+            : 'Autentikasi gagal. Periksa koneksi internet Anda lalu coba lagi.',
+        showProviderHint: false,
+      };
+  }
+}
+
+export function AuthScreen({
+  unverifiedUser,
+  onVerificationReloaded,
+  onPendingProfileMeta,
+}: AuthScreenProps) {
+  const [mode, setMode] = useState<'login' | 'register'>('login');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [displayName, setDisplayName] = useState('');
+  const [businessName, setBusinessName] = useState('');
+  const [whatsappNumber, setWhatsappNumber] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+  const [errorMsg, setErrorMsg] = useState('');
+  const [infoMsg, setInfoMsg] = useState('');
+  const [showProviderHint, setShowProviderHint] = useState(false);
+
+  async function handleGoogleAuth() {
+    setErrorMsg('');
+    setInfoMsg('');
+    setShowProviderHint(false);
+    setSubmitting(true);
+    try {
+      await signInWithPopup(auth, googleProvider);
+    } catch (err) {
+      const mapped = mapAuthError(err);
+      setErrorMsg(mapped.message);
+      setShowProviderHint(mapped.showProviderHint);
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  async function handleEmailSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setErrorMsg('');
+    setInfoMsg('');
+    setShowProviderHint(false);
+
+    const trimmedEmail = email.trim();
+    if (!trimmedEmail || !password) {
+      setErrorMsg('Email dan kata sandi wajib diisi.');
+      return;
+    }
+    if (mode === 'register' && password.length < 6) {
+      setErrorMsg('Kata sandi minimal 6 karakter.');
+      return;
+    }
+    if (mode === 'register' && (!displayName.trim() || !businessName.trim())) {
+      setErrorMsg('Nama pemilik dan nama usaha wajib diisi.');
+      return;
+    }
+    if (mode === 'register' && whatsappNumber.trim() && !isValidWhatsappNumber(whatsappNumber)) {
+      setErrorMsg('Format nomor WhatsApp tidak valid. Gunakan angka 08... atau 628...');
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      if (mode === 'login') {
+        await signInWithEmailAndPassword(auth, trimmedEmail, password);
+      } else {
+        const cred = await createUserWithEmailAndPassword(auth, trimmedEmail, password);
+        const ownerName = displayName.trim().slice(0, 120);
+        const storeName = businessName.trim().slice(0, 120);
+        const waNormalized = normalizeWhatsappNumber(whatsappNumber).slice(0, 24);
+        await updateProfile(cred.user, { displayName: ownerName });
+        onPendingProfileMeta(cred.user.uid, ownerName, storeName, waNormalized);
+        await sendEmailVerification(cred.user);
+        setInfoMsg(
+          'Akun dibuat. Tautan verifikasi telah dikirim ke email Anda. Verifikasi email terlebih dahulu sebelum masuk ke ruang kerja.'
+        );
+      }
+    } catch (err) {
+      const mapped = mapAuthError(err);
+      setErrorMsg(mapped.message);
+      setShowProviderHint(mapped.showProviderHint);
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  async function handleResendVerification() {
+    if (!unverifiedUser) return;
+    setErrorMsg('');
+    setInfoMsg('');
+    setSubmitting(true);
+    try {
+      await sendEmailVerification(unverifiedUser);
+      setInfoMsg('Email verifikasi baru telah dikirim. Periksa kotak masuk atau folder spam Anda.');
+    } catch (err) {
+      const mapped = mapAuthError(err);
+      setErrorMsg(mapped.message);
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  async function handleCheckVerified() {
+    setErrorMsg('');
+    setInfoMsg('');
+    setSubmitting(true);
+    try {
+      await onVerificationReloaded();
+      if (auth.currentUser && !auth.currentUser.emailVerified) {
+        setInfoMsg('Email Anda belum terverifikasi. Klik tautan pada email lalu coba muat ulang.');
+      }
+    } catch (err) {
+      const mapped = mapAuthError(err);
+      setErrorMsg(mapped.message);
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  async function handleSignOut() {
+    setErrorMsg('');
+    setInfoMsg('');
+    setSubmitting(true);
+    try {
+      await signOut(auth);
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  return (
+    <div className="auth-root min-h-screen bg-transparent flex flex-col lg:grid lg:grid-cols-[1.05fr_1fr]">
+      {/* Left Brand Panel */}
+      <div className="bg-gradient-to-br from-[#1e3a8a] via-[#2563eb] to-[#be185d] text-white px-6 py-10 md:px-12 md:py-14 flex flex-col justify-between">
+        <div>
+          <div className="flex items-center gap-3 text-[22px] font-extrabold tracking-tight">
+            <span className="grid h-10 w-10 place-items-center rounded-xl bg-white text-[#2563eb] font-extrabold shadow-xs">
+              R
+            </span>
+            <span>
+              ruangusaha<span className="text-[#f9a8d4]">.</span>
+            </span>
+          </div>
+
+          <div className="mt-10 max-w-[460px]">
+            <p className="text-xs font-semibold uppercase tracking-wider text-[#fbcfe8]">
+              POS &amp; Pembukuan Usaha
+            </p>
+            <h1 className="mt-2.5 text-3xl md:text-[36px] font-extrabold leading-[1.15] tracking-tight text-white">
+              Setiap usaha punya ruang pembukuan terpisah.
+            </h1>
+            <p className="mt-4 text-sm leading-relaxed text-[#eff6ff]/90">
+              Masuk atau daftar untuk mengelola kasir, stok barang, produksi batch, piutang
+              pelanggan, serta laporan laba rugi dalam akun Anda sendiri yang terisolasi aman di
+              cloud.
+            </p>
+          </div>
+        </div>
+
+        <div className="mt-10 grid grid-cols-1 sm:grid-cols-2 gap-3.5 max-w-[480px]">
+          <div className="rounded-2xl border border-white/20 bg-white/10 p-4 backdrop-blur-xs">
+            <ShieldCheck className="h-5 w-5 text-[#f9a8d4]" />
+            <h2 className="mt-2.5 text-sm font-bold text-white">Isolasi Data Per Akun</h2>
+            <p className="mt-1 text-xs leading-relaxed text-[#eff6ff]/85">
+              Data produk, stok, penjualan, dan kas hanya dapat diakses oleh akun pemiliknya.
+            </p>
+          </div>
+          <div className="rounded-2xl border border-white/20 bg-white/10 p-4 backdrop-blur-xs">
+            <Store className="h-5 w-5 text-[#93c5fd]" />
+            <h2 className="mt-2.5 text-sm font-bold text-white">Sinkron Lintas Perangkat</h2>
+            <p className="mt-1 text-xs leading-relaxed text-[#eff6ff]/85">
+              Buka kasir dan pembukuan Anda dari perangkat mana saja dengan akun yang sama.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      {/* Right Auth Panel */}
+      <div className="flex flex-col items-center justify-center gap-3 px-6 py-10 md:px-12">
+        <div className="auth-card w-full max-w-[430px] rounded-2xl border border-[#bfdbfe] bg-white p-6 md:p-8">
+          {unverifiedUser ? (
+            <div>
+              <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br from-[#eff6ff] to-[#fdf2f8] text-[#2563eb]">
+                <Mail className="h-5 w-5" />
+              </div>
+              <h2 className="mt-4 text-xl font-extrabold tracking-tight text-[#0f172a]">
+                Verifikasi email Anda
+              </h2>
+              <p className="mt-2 text-xs leading-relaxed text-[#64748b]">
+                Demi keamanan data usaha Anda, verifikasi alamat email{' '}
+                <strong className="text-[#0f172a]">{unverifiedUser.email}</strong> sebelum mengakses
+                ruang kerja.
+              </p>
+
+              {errorMsg && (
+                <div
+                  role="alert"
+                  className="mt-4 rounded-xl border border-[#fecaca] bg-[#fef2f2] px-3.5 py-2.5 text-xs font-medium text-[#b91c1c]"
+                >
+                  {errorMsg}
+                </div>
+              )}
+              {infoMsg && (
+                <div
+                  role="status"
+                  className="mt-4 rounded-xl border border-[#bfdbfe] bg-[#eff6ff] px-3.5 py-2.5 text-xs font-medium text-[#1d4ed8]"
+                >
+                  {infoMsg}
+                </div>
+              )}
+
+              <div className="mt-5 space-y-2.5">
+                <button
+                  type="button"
+                  disabled={submitting}
+                  onClick={handleCheckVerified}
+                  className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#2563eb] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#1d4ed8] disabled:opacity-50"
+                >
+                  <CheckCircle2 className="h-4 w-4" />
+                  {submitting ? 'Memeriksa...' : 'Saya Sudah Verifikasi (Muat Ulang)'}
+                </button>
+                <button
+                  type="button"
+                  disabled={submitting}
+                  onClick={handleResendVerification}
+                  className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-[#e2e8f0] bg-white px-4 py-2.5 text-sm font-semibold text-[#0f172a] hover:bg-[#fdf2f8] hover:border-[#fbcfe8] hover:text-[#db2777] disabled:opacity-50"
+                >
+                  <RefreshCw className="h-4 w-4" />
+                  Kirim Ulang Email Verifikasi
+                </button>
+                <button
+                  type="button"
+                  disabled={submitting}
+                  onClick={handleSignOut}
+                  className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-transparent px-4 py-2 text-xs font-semibold text-[#64748b] hover:text-[#0f172a]"
+                >
+                  <LogOut className="h-3.5 w-3.5" />
+                  Keluar &amp; Gunakan Akun Lain
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div>
+              <div className="grid grid-cols-2 gap-1 rounded-xl bg-[#f1f5f9] p-1">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMode('login');
+                    setErrorMsg('');
+                    setInfoMsg('');
+                    setShowProviderHint(false);
+                  }}
+                  className={`rounded-lg py-2 text-xs font-bold transition-colors ${
+                    mode === 'login'
+                      ? 'bg-white text-[#2563eb] shadow-xs'
+                      : 'text-[#64748b] hover:text-[#0f172a]'
+                  }`}
+                >
+                  Masuk
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMode('register');
+                    setErrorMsg('');
+                    setInfoMsg('');
+                    setShowProviderHint(false);
+                  }}
+                  className={`rounded-lg py-2 text-xs font-bold transition-colors ${
+                    mode === 'register'
+                      ? 'bg-white text-[#db2777] shadow-xs'
+                      : 'text-[#64748b] hover:text-[#0f172a]'
+                  }`}
+                >
+                  Daftar Akun Baru
+                </button>
+              </div>
+
+              <h2 className="mt-5 text-xl font-extrabold tracking-tight text-[#0f172a]">
+                {mode === 'login' ? 'Masuk ke Ruang Usaha' : 'Buat Ruang Usaha Baru'}
+              </h2>
+              <p className="mt-1 text-xs text-[#64748b]">
+                {mode === 'login'
+                  ? 'Akses catatan transaksi, produk, dan kas usaha Anda.'
+                  : 'Daftar untuk membuat pembukuan pribadi yang terpisah dari pengguna lain.'}
+              </p>
+
+              <button
+                type="button"
+                disabled={submitting}
+                onClick={handleGoogleAuth}
+                className="mt-5 inline-flex w-full items-center justify-center gap-2.5 rounded-xl border border-[#e2e8f0] bg-white px-4 py-2.5 text-sm font-semibold text-[#0f172a] hover:bg-[#f8fafc] disabled:opacity-50"
+              >
+                <svg className="h-4 w-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+                  <path
+                    fill="#4285F4"
+                    d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"
+                  />
+                  <path
+                    fill="#34A853"
+                    d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z"
+                  />
+                  <path
+                    fill="#FBBC05"
+                    d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z"
+                  />
+                  <path
+                    fill="#EA4335"
+                    d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z"
+                  />
+                </svg>
+                {mode === 'login' ? 'Masuk dengan Google' : 'Daftar dengan Google'}
+              </button>
+
+              <div className="my-5 flex items-center gap-3 text-[11px] font-semibold text-[#94a3b8]">
+                <span className="h-px flex-1 bg-[#e2e8f0]" />
+                <span>atau gunakan email</span>
+                <span className="h-px flex-1 bg-[#e2e8f0]" />
+              </div>
+
+              {errorMsg && (
+                <div
+                  role="alert"
+                  className="mb-4 rounded-xl border border-[#fecaca] bg-[#fef2f2] px-3.5 py-2.5 text-xs font-medium text-[#b91c1c]"
+                >
+                  {errorMsg}
+                  {showProviderHint && (
+                    <div className="mt-2 border-t border-[#fecaca] pt-2 text-[11px] leading-relaxed text-[#991b1b]">
+                      Untuk mengaktifkan Email &amp; Password: buka Firebase Console →{' '}
+                      <strong>Authentication</strong> → <strong>Sign-in method</strong> → klik{' '}
+                      <strong>Add new provider</strong> → pilih <strong>Email/Password</strong> dan
+                      aktifkan.
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {infoMsg && (
+                <div
+                  role="status"
+                  className="mb-4 rounded-xl border border-[#bfdbfe] bg-[#eff6ff] px-3.5 py-2.5 text-xs font-medium text-[#1d4ed8]"
+                >
+                  {infoMsg}
+                </div>
+              )}
+
+              <form onSubmit={handleEmailSubmit} className="space-y-3.5">
+                {mode === 'register' && (
+                  <>
+                    <div>
+                      <label
+                        htmlFor="auth-owner-name"
+                        className="mb-1.5 block text-xs font-semibold text-[#334155]"
+                      >
+                        Nama Pemilik
+                      </label>
+                      <div className="relative">
+                        <UserIcon className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[#94a3b8]" />
+                        <input
+                          id="auth-owner-name"
+                          type="text"
+                          required
+                          maxLength={120}
+                          autoComplete="name"
+                          value={displayName}
+                          onChange={(e) => setDisplayName(e.target.value)}
+                          placeholder="Contoh: Budi Santoso"
+                          className="min-h-[42px] w-full rounded-xl border border-[#e2e8f0] bg-white pr-3 pl-9 py-2 text-sm text-[#0f172a]"
+                        />
+                      </div>
+                    </div>
+                    <div>
+                      <label
+                        htmlFor="auth-business-name"
+                        className="mb-1.5 block text-xs font-semibold text-[#334155]"
+                      >
+                        Nama Usaha / Toko
+                      </label>
+                      <div className="relative">
+                        <Store className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[#94a3b8]" />
+                        <input
+                          id="auth-business-name"
+                          type="text"
+                          required
+                          maxLength={120}
+                          value={businessName}
+                          onChange={(e) => setBusinessName(e.target.value)}
+                          placeholder="Contoh: Warung Maju Jaya"
+                          className="min-h-[42px] w-full rounded-xl border border-[#e2e8f0] bg-white pr-3 pl-9 py-2 text-sm text-[#0f172a]"
+                        />
+                      </div>
+                    </div>
+                    <div>
+                      <label
+                        htmlFor="auth-whatsapp"
+                        className="mb-1.5 block text-xs font-semibold text-[#334155]"
+                      >
+                        Nomor WhatsApp (Laporan Harian 22.00 · Opsional)
+                      </label>
+                      <div className="relative">
+                        <Phone className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[#94a3b8]" />
+                        <input
+                          id="auth-whatsapp"
+                          type="tel"
+                          maxLength={24}
+                          autoComplete="tel"
+                          value={whatsappNumber}
+                          onChange={(e) => setWhatsappNumber(e.target.value)}
+                          placeholder="Contoh: 081234567890"
+                          className="min-h-[42px] w-full rounded-xl border border-[#e2e8f0] bg-white pr-3 pl-9 py-2 text-sm text-[#0f172a] font-mono-num"
+                        />
+                      </div>
+                    </div>
+                  </>
+                )}
+
+                <div>
+                  <label
+                    htmlFor="auth-email"
+                    className="mb-1.5 block text-xs font-semibold text-[#334155]"
+                  >
+                    Alamat Email
+                  </label>
+                  <div className="relative">
+                    <Mail className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[#94a3b8]" />
+                    <input
+                      id="auth-email"
+                      type="email"
+                      required
+                      maxLength={200}
+                      autoComplete="email"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      placeholder="nama@usahaanda.com"
+                      className="min-h-[42px] w-full rounded-xl border border-[#e2e8f0] bg-white pr-3 pl-9 py-2 text-sm text-[#0f172a]"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="auth-password"
+                    className="mb-1.5 block text-xs font-semibold text-[#334155]"
+                  >
+                    Kata Sandi
+                  </label>
+                  <div className="relative">
+                    <Lock className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[#94a3b8]" />
+                    <input
+                      id="auth-password"
+                      type="password"
+                      required
+                      minLength={6}
+                      autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      placeholder="Minimal 6 karakter"
+                      className="min-h-[42px] w-full rounded-xl border border-[#e2e8f0] bg-white pr-3 pl-9 py-2 text-sm text-[#0f172a]"
+                    />
+                  </div>
+                </div>
+
+                <button
+                  type="submit"
+                  disabled={submitting}
+                  className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#2563eb] to-[#db2777] px-4 py-2.5 text-sm font-semibold text-white shadow-xs transition-opacity hover:opacity-95 disabled:opacity-50"
+                >
+                  <span>
+                    {submitting
+                      ? 'Memproses...'
+                      : mode === 'login'
+                      ? 'Masuk ke Akun'
+                      : 'Daftar & Buat Akun'}
+                  </span>
+                  <ArrowRight className="h-4 w-4" />
+                </button>
+              </form>
+            </div>
+          )}
+        </div>
+        <div className="flex justify-center">
+          <PWAInstallButton />
+        </div>
+      </div>
+    </div>
+  );
+}

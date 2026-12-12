@@ -1,0 +1,1299 @@
+import React, { useMemo, useRef, useState } from 'react';
+import { AlertTriangle, Bluetooth, Copy, Lock, Printer, Sheet, Trash2 } from 'lucide-react';
+import type { BusinessRecord, HistoryFilters, HistoryPeriodMode, UserProfile } from '../types';
+import {
+  byKind,
+  cashReceived,
+  copyToClipboard,
+  createRecord,
+  customerGroupRows,
+  customerPaid,
+  customerRemaining,
+  customerStatus,
+  dayKey,
+  downloadBlob,
+  esc,
+  filteredHistory,
+  fmtDate,
+  fmtDateTime,
+  historyRange,
+  historySummary,
+  isSameDayRecord,
+  money,
+  moneyInput,
+  nowIso,
+  parseLines,
+  parseMoney,
+  printableDocumentHTML,
+  receiptPrintHTML,
+  saleCost,
+  saleNumber,
+  saleTotal,
+  spreadsheetXML,
+  sum,
+} from '../utils/ledger';
+import { loadPaperScaleMode, printHtmlBluetooth } from '../utils/posPrinter';
+import { DeleteAuthSection } from './DeleteAuthSection';
+import { Modal } from './Modal';
+import { MoneyInput } from './MoneyInput';
+import { PaperScaleSelect, PrintColorSelect } from './PaperScaleSelect';
+import { ReceiptModal } from './ReceiptModal';
+
+interface HistoryPageProps {
+  rows: BusinessRecord[];
+  profile?: UserProfile | null;
+  busy: boolean;
+  accountEmail: string;
+  hasPasswordProvider: boolean;
+  onVerifyAccountAuth: (password: string) => Promise<{ ok: boolean; error?: string }>;
+  onClearDeleteAuth: () => void;
+  onCreate: (record: Omit<BusinessRecord, '__backendId'>) => Promise<boolean>;
+  onUpdate: (record: BusinessRecord) => Promise<boolean>;
+  onDelete: (backendId: string) => Promise<boolean>;
+  onPrintHtml: (html: string, mode?: 'receipt' | 'export') => void;
+  onToast: (msg: string) => void;
+}
+
+export function HistoryPage({
+  rows,
+  profile,
+  busy,
+  accountEmail,
+  hasPasswordProvider,
+  onVerifyAccountAuth,
+  onClearDeleteAuth,
+  onCreate,
+  onUpdate,
+  onDelete,
+  onPrintHtml,
+  onToast,
+}: HistoryPageProps) {
+  const [filters, setFilters] = useState<HistoryFilters>({
+    search: '',
+    period: 'all',
+    from: '',
+    to: '',
+    method: '',
+    status: '',
+    debtStatus: '',
+  });
+  const [selectedVoids, setSelectedVoids] = useState<string[]>([]);
+  const [exportStatus, setExportStatus] = useState('');
+  const [receiptSaleId, setReceiptSaleId] = useState<string | null>(null);
+
+  // Customer debt payment modal
+  const [payModalSale, setPayModalSale] = useState<BusinessRecord | null>(null);
+  const [payAmt, setPayAmt] = useState('Rp 0');
+  const [payDate, setPayDate] = useState(dayKey(nowIso()));
+  const [payMethod, setPayMethod] = useState('Tunai');
+  const [payNote, setPayNote] = useState('');
+
+  // Void deletion confirmation modal
+  const [voidDeleteTargets, setVoidDeleteTargets] = useState<BusinessRecord[]>([]);
+  const [deletingVoids, setDeletingVoids] = useState(false);
+  const [voidPassword, setVoidPassword] = useState('');
+  const [voidGoogleVerified, setVoidGoogleVerified] = useState(false);
+  const [voidAuthError, setVoidAuthError] = useState('');
+  const [verifyingVoid, setVerifyingVoid] = useState(false);
+
+  // Single transaction deletion confirmation modal
+  const [saleDeleteTarget, setSaleDeleteTarget] = useState<BusinessRecord | null>(null);
+  const [deletingSale, setDeletingSale] = useState(false);
+  const [salePassword, setSalePassword] = useState('');
+  const [saleGoogleVerified, setSaleGoogleVerified] = useState(false);
+  const [saleAuthError, setSaleAuthError] = useState('');
+  const [verifyingSale, setVerifyingSale] = useState(false);
+
+  const tableRef = useRef<HTMLTableSectionElement>(null);
+
+  const list = useMemo(() => filteredHistory(rows, filters), [rows, filters]);
+  const summary = useMemo(() => historySummary(rows, list), [rows, list]);
+  const debtGroups = useMemo(() => customerGroupRows(rows), [rows]);
+
+  // Clean out selected voids that no longer exist
+  const validSelectedVoids = useMemo(
+    () =>
+      selectedVoids.filter((id) =>
+        byKind(rows, 'sale').some((s) => s.ref_id === id && s.voided)
+      ),
+    [selectedVoids, rows]
+  );
+
+  function buildHistoryExport() {
+    const [from, to] = historyRange(filters.period, filters.from, filters.to);
+    const filterNotes = [`Periode: ${from || 'awal'} – ${to || 'sekarang'}`];
+    if (filters.search) filterNotes.push('Pencarian: ' + filters.search);
+    if (filters.method) filterNotes.push('Metode: ' + filters.method);
+    if (filters.status) filterNotes.push('Status: ' + filters.status);
+    if (filters.debtStatus) filterNotes.push('Status hutang: ' + filters.debtStatus);
+
+    return {
+      title: 'Riwayat Transaksi',
+      filters: filterNotes.join(' · '),
+      headers: [
+        'Nomor transaksi',
+        'Tanggal dan waktu',
+        'Customer',
+        'Status',
+        'Metode pembayaran',
+        'Total (Rp)',
+        'Produk',
+        'Keterangan',
+      ],
+      data: list.map((s) => [
+        saleNumber(rows, s),
+        new Date(s.date).toLocaleString('id-ID'),
+        s.category === 'Hutang' ? s.detail : '—',
+        customerStatus(rows, s),
+        s.category || 'Tunai',
+        saleTotal(s),
+        parseLines(s)
+          .map((l) => `${l.name} × ${l.qty}`)
+          .join('; '),
+        s.detail || '—',
+      ]),
+    };
+  }
+
+  async function handleCopyCsv() {
+    const header = [
+      'Nomor transaksi',
+      'Tanggal dan waktu',
+      'Daftar produk',
+      'Total item',
+      'Total omzet',
+      'Total HPP',
+      'Metode pembayaran',
+      'Nama pihak berhutang',
+      'Sudah dibayar',
+      'Sisa hutang',
+      'Jatuh tempo',
+      'Masuk pemasukan',
+      'Status',
+    ];
+    const data = list.map((s) => [
+      saleNumber(rows, s),
+      new Date(s.date).toLocaleString('id-ID'),
+      parseLines(s)
+        .map((l) => `${l.name} x ${l.qty}`)
+        .join('; '),
+      sum(parseLines(s), (l) => Number(l.qty)),
+      money(saleTotal(s)),
+      money(saleCost(s)),
+      s.category,
+      s.category === 'Hutang' ? s.detail : '',
+      money(s.voided ? 0 : s.category === 'Hutang' ? customerPaid(rows, s) : saleTotal(s)),
+      money(s.voided ? 0 : s.category === 'Hutang' ? customerRemaining(rows, s) : 0),
+      s.category === 'Hutang' && s.due ? fmtDate(s.due + 'T12:00:00') : '—',
+      money(cashReceived(rows, s)),
+      s.voided ? 'VOID' : 'Selesai',
+    ]);
+    const sumRows = [
+      ['Total transaksi aktif', summary.count],
+      ['Total produk terjual', summary.qty],
+      ['Total omzet', money(summary.revenue)],
+      ['Total HPP', money(summary.cost)],
+      ['Total laba bersih', money(summary.profit)],
+    ];
+    const csv =
+      '\uFEFF' +
+      [...sumRows, [], header, ...data]
+        .map((r) => r.map((v) => '"' + String(v ?? '').replace(/"/g, '""') + '"').join(','))
+        .join('\r\n');
+    const ok = await copyToClipboard(csv);
+    onToast(
+      ok
+        ? 'Berhasil disalin. Tempel ke berkas Anda.'
+        : 'Tidak dapat menyalin di browser ini.'
+    );
+  }
+
+  function handleExportPdf() {
+    setExportStatus('Menyiapkan pratinjau cetak...');
+    const doc = buildHistoryExport();
+    onPrintHtml(printableDocumentHTML(doc), 'export');
+    const msg = `Pratinjau cetak dibuka. Pilih “Simpan sebagai PDF” untuk menyimpan berkas riwayat-transaksi-${dayKey(
+      nowIso()
+    )}.pdf.`;
+    setExportStatus(msg);
+    onToast(msg);
+  }
+
+  async function handlePrintBluetoothHistory() {
+    setExportStatus('Menghubungkan ke printer Bluetooth...');
+    try {
+      const doc = buildHistoryExport();
+      const deviceName = await printHtmlBluetooth(
+        printableDocumentHTML(doc),
+        loadPaperScaleMode()
+      );
+      const msg = `Dokumen riwayat dikirim ke printer Bluetooth: ${deviceName}`;
+      setExportStatus(msg);
+      onToast(msg);
+    } catch (err) {
+      const msg =
+        err instanceof Error && err.message
+          ? err.message
+          : 'Gagal mencetak via Bluetooth. Gunakan "Cetak / PDF" untuk printer sistem.';
+      if (!/User cancelled|canceled/i.test(msg)) {
+        setExportStatus(msg);
+        onToast(msg);
+      }
+    }
+  }
+
+  function handleExportExcel() {
+    const doc = buildHistoryExport();
+    const xml = spreadsheetXML(doc);
+    const name = `riwayat-transaksi-${dayKey(nowIso())}.xls`;
+    downloadBlob(xml, name, 'application/vnd.ms-excel;charset=utf-8');
+    const msg = `Spreadsheet ${name} berhasil diunduh.`;
+    setExportStatus(msg);
+    onToast(msg);
+  }
+
+  function openCustomerPayModal(s: BusinessRecord) {
+    setPayModalSale(s);
+    setPayAmt(moneyInput(customerRemaining(rows, s)));
+    setPayDate(dayKey(nowIso()));
+    setPayMethod('Tunai');
+    setPayNote('');
+  }
+
+  async function handleSaveCustomerPay(e: React.FormEvent) {
+    e.preventDefault();
+    if (!payModalSale) return;
+    const amount = parseMoney(payAmt);
+    const remaining = customerRemaining(rows, payModalSale);
+    if (!Number.isFinite(amount) || amount <= 0 || amount > remaining + 0.001) {
+      onToast('Nominal harus lebih dari Rp 0 dan tidak melebihi sisa hutang.');
+      return;
+    }
+    if (!payDate) {
+      onToast('Isi tanggal pembayaran.');
+      return;
+    }
+    if (payModalSale.voided) {
+      onToast('Transaksi void tidak dapat dibayar.');
+      return;
+    }
+    if (rows.length >= 999) {
+      onToast('Batas 999 catatan tercapai.');
+      return;
+    }
+
+    const ok = await onCreate(
+      createRecord('customer_payment', {
+        ref_id: payModalSale.ref_id,
+        name: payModalSale.detail,
+        amount,
+        date: new Date(payDate + 'T12:00:00').toISOString(),
+        category: payMethod,
+        detail: payNote.trim(),
+      })
+    );
+    if (ok) {
+      setPayModalSale(null);
+      onToast('Cicilan tersimpan dan pemasukan kas diperbarui.');
+    }
+  }
+
+  const voidRequiresPassword = useMemo(
+    () => voidDeleteTargets.some((t) => !isSameDayRecord(t.date)),
+    [voidDeleteTargets]
+  );
+
+  const saleRequiresPassword = useMemo(
+    () => (saleDeleteTarget ? !isSameDayRecord(saleDeleteTarget.date) : false),
+    [saleDeleteTarget]
+  );
+
+  function requestVoidDelete(ids: string[]) {
+    const targets = [...new Set(ids)]
+      .map((id) =>
+        byKind(rows, 'sale').find(
+          (s) => s.ref_id === id && s.voided && Boolean(s.__backendId)
+        )
+      )
+      .filter((x): x is BusinessRecord => Boolean(x));
+
+    if (!targets.length) {
+      onToast('Tidak ada data Void yang dipilih.');
+      return;
+    }
+    setVoidPassword('');
+    setVoidGoogleVerified(false);
+    setVoidAuthError('');
+    setVoidDeleteTargets(targets);
+  }
+
+  function openSaleDeleteModal(s: BusinessRecord) {
+    setSalePassword('');
+    setSaleGoogleVerified(false);
+    setSaleAuthError('');
+    setSaleDeleteTarget(s);
+  }
+
+  async function handleVerifyVoidGoogle() {
+    setVoidAuthError('');
+    setVerifyingVoid(true);
+    try {
+      const res = await onVerifyAccountAuth('');
+      if (res.ok) setVoidGoogleVerified(true);
+      else setVoidAuthError(res.error || 'Verifikasi ulang akun Google gagal.');
+    } finally {
+      setVerifyingVoid(false);
+    }
+  }
+
+  async function handleVerifySaleGoogle() {
+    setSaleAuthError('');
+    setVerifyingSale(true);
+    try {
+      const res = await onVerifyAccountAuth('');
+      if (res.ok) setSaleGoogleVerified(true);
+      else setSaleAuthError(res.error || 'Verifikasi ulang akun Google gagal.');
+    } finally {
+      setVerifyingSale(false);
+    }
+  }
+
+  async function confirmVoidDelete() {
+    setVoidAuthError('');
+    if (voidRequiresPassword) {
+      if (hasPasswordProvider) {
+        if (!voidPassword) {
+          setVoidAuthError('Masukkan password akun Anda untuk menghapus transaksi hari sebelumnya.');
+          return;
+        }
+        setVerifyingVoid(true);
+        try {
+          const authRes = await onVerifyAccountAuth(voidPassword);
+          if (!authRes.ok) {
+            setVoidAuthError(authRes.error || 'Password akun salah. Penghapusan dibatalkan.');
+            return;
+          }
+        } finally {
+          setVerifyingVoid(false);
+        }
+      } else if (!voidGoogleVerified) {
+        setVoidAuthError('Verifikasi ulang akun Google Anda terlebih dahulu.');
+        return;
+      }
+    }
+
+    setDeletingVoids(true);
+    let count = 0;
+    try {
+      for (const target of voidDeleteTargets) {
+        if (!target.__backendId) continue;
+        const ok = await onDelete(target.__backendId);
+        if (!ok) break;
+        count++;
+      }
+      setSelectedVoids((prev) =>
+        prev.filter((id) => !voidDeleteTargets.some((t) => t.ref_id === id))
+      );
+      setVoidDeleteTargets([]);
+      setVoidPassword('');
+      setVoidGoogleVerified(false);
+      onToast(
+        `${count} data Void berhasil dihapus` +
+          (count < voidDeleteTargets.length ? ' · sebagian belum terhapus.' : '.')
+      );
+    } finally {
+      onClearDeleteAuth();
+      setDeletingVoids(false);
+    }
+  }
+
+  async function confirmSaleDelete() {
+    if (!saleDeleteTarget || !saleDeleteTarget.__backendId) return;
+    setSaleAuthError('');
+    if (saleRequiresPassword) {
+      if (hasPasswordProvider) {
+        if (!salePassword) {
+          setSaleAuthError('Masukkan password akun Anda untuk menghapus transaksi hari sebelumnya.');
+          return;
+        }
+        setVerifyingSale(true);
+        try {
+          const authRes = await onVerifyAccountAuth(salePassword);
+          if (!authRes.ok) {
+            setSaleAuthError(authRes.error || 'Password akun salah. Penghapusan dibatalkan.');
+            return;
+          }
+        } finally {
+          setVerifyingSale(false);
+        }
+      } else if (!saleGoogleVerified) {
+        setSaleAuthError('Verifikasi ulang akun Google Anda terlebih dahulu.');
+        return;
+      }
+    }
+
+    setDeletingSale(true);
+    try {
+      const linkedPayments = !saleDeleteTarget.voided
+        ? byKind(rows, 'customer_payment').filter(
+            (p) => p.ref_id === saleDeleteTarget.ref_id && Boolean(p.__backendId)
+          )
+        : [];
+      for (const pay of linkedPayments) {
+        if (!pay.__backendId) continue;
+        await onDelete(pay.__backendId);
+      }
+      const ok = await onDelete(saleDeleteTarget.__backendId);
+      if (ok) {
+        const deletedNo = saleNumber(rows, saleDeleteTarget);
+        const wasActive = !saleDeleteTarget.voided;
+        setSelectedVoids((prev) => prev.filter((id) => id !== saleDeleteTarget.ref_id));
+        if (receiptSaleId === saleDeleteTarget.ref_id) setReceiptSaleId(null);
+        setSaleDeleteTarget(null);
+        setSalePassword('');
+        setSaleGoogleVerified(false);
+        onToast(
+          wasActive
+            ? `${deletedNo} berhasil dihapus dan stok barang dikembalikan.`
+            : `${deletedNo} berhasil dihapus.`
+        );
+      }
+    } finally {
+      onClearDeleteAuth();
+      setDeletingSale(false);
+    }
+  }
+
+  const receiptSale = useMemo(
+    () => byKind(rows, 'sale').find((x) => x.ref_id === receiptSaleId) || null,
+    [rows, receiptSaleId]
+  );
+
+  return (
+    <section className="pt-5">
+      <div className="mb-5">
+        <h2 className="text-xl font-bold tracking-tight text-[#0f172a]">
+          Riwayat transaksi
+        </h2>
+        <p className="mt-1 text-[13px] text-[#64748b]">
+          Telusuri transaksi, lihat struk, dan rekap penjualan aktif.
+        </p>
+      </div>
+
+      <div className="mb-4 flex flex-wrap items-end gap-3">
+        <div>
+          <label htmlFor="h-search" className="mb-1.5 block text-[11px] font-semibold text-[#334155]">
+            Cari nomor, produk, atau nama
+          </label>
+          <input
+            id="h-search"
+            value={filters.search}
+            onChange={(e) => setFilters((f) => ({ ...f, search: e.target.value }))}
+            placeholder="Cari transaksi..."
+            className="min-h-[40px] min-w-[175px] rounded-xl border border-[#e2e8f0] bg-white px-3 py-2 text-sm text-[#0f172a] placeholder:text-[#94a3b8] focus:border-[#2563eb] focus:outline-none"
+          />
+        </div>
+        <div>
+          <label htmlFor="h-period" className="mb-1.5 block text-[11px] font-semibold text-[#334155]">
+            Periode ekspor
+          </label>
+          <select
+            id="h-period"
+            value={filters.period}
+            onChange={(e) => {
+              const period = e.target.value as HistoryPeriodMode;
+              setFilters((f) => ({
+                ...f,
+                period,
+                from: period !== 'custom' && period !== 'all' ? dayKey(nowIso()) : f.from,
+                to: period !== 'custom' && period !== 'all' ? '' : f.to,
+              }));
+            }}
+            className="min-h-[40px] min-w-[145px] rounded-xl border border-[#e2e8f0] bg-white px-3 py-2 text-sm text-[#0f172a] focus:border-[#2563eb] focus:outline-none"
+          >
+            <option value="all">Semua waktu</option>
+            <option value="day">Harian</option>
+            <option value="week">Mingguan</option>
+            <option value="month">Bulanan</option>
+            <option value="year">Tahunan</option>
+            <option value="custom">Rentang kustom</option>
+          </select>
+        </div>
+        <div>
+          <label htmlFor="h-from" className="mb-1.5 block text-[11px] font-semibold text-[#334155]">
+            Dari tanggal
+          </label>
+          <input
+            id="h-from"
+            type="date"
+            value={filters.from}
+            onChange={(e) => setFilters((f) => ({ ...f, from: e.target.value }))}
+            className="min-h-[40px] rounded-xl border border-[#e2e8f0] bg-white px-3 py-2 text-sm text-[#0f172a] focus:border-[#2563eb] focus:outline-none"
+          />
+        </div>
+        <div>
+          <label htmlFor="h-to" className="mb-1.5 block text-[11px] font-semibold text-[#334155]">
+            Sampai tanggal
+          </label>
+          <input
+            id="h-to"
+            type="date"
+            value={filters.to}
+            onChange={(e) => setFilters((f) => ({ ...f, to: e.target.value }))}
+            className="min-h-[40px] rounded-xl border border-[#e2e8f0] bg-white px-3 py-2 text-sm text-[#0f172a] focus:border-[#2563eb] focus:outline-none"
+          />
+        </div>
+        <div>
+          <label htmlFor="h-method" className="mb-1.5 block text-[11px] font-semibold text-[#334155]">
+            Pembayaran
+          </label>
+          <select
+            id="h-method"
+            value={filters.method}
+            onChange={(e) => setFilters((f) => ({ ...f, method: e.target.value }))}
+            className="min-h-[40px] min-w-[140px] rounded-xl border border-[#e2e8f0] bg-white px-3 py-2 text-sm text-[#0f172a] focus:border-[#2563eb] focus:outline-none"
+          >
+            <option value="">Semua metode</option>
+            <option>Tunai</option>
+            <option>Transfer</option>
+            <option>QRIS</option>
+            <option>Hutang</option>
+          </select>
+        </div>
+        <div>
+          <label htmlFor="h-status" className="mb-1.5 block text-[11px] font-semibold text-[#334155]">
+            Status transaksi
+          </label>
+          <select
+            id="h-status"
+            value={filters.status}
+            onChange={(e) =>
+              setFilters((f) => ({ ...f, status: e.target.value as '' | 'active' | 'void' }))
+            }
+            className="min-h-[40px] min-w-[135px] rounded-xl border border-[#e2e8f0] bg-white px-3 py-2 text-sm text-[#0f172a] focus:border-[#2563eb] focus:outline-none"
+          >
+            <option value="">Semua status</option>
+            <option value="active">Selesai</option>
+            <option value="void">Void</option>
+          </select>
+        </div>
+        <div>
+          <label htmlFor="h-debt-status" className="mb-1.5 block text-[11px] font-semibold text-[#334155]">
+            Status hutang customer
+          </label>
+          <select
+            id="h-debt-status"
+            value={filters.debtStatus}
+            onChange={(e) =>
+              setFilters((f) => ({
+                ...f,
+                debtStatus: e.target.value as '' | 'Belum Lunas' | 'Sebagian' | 'Lunas',
+              }))
+            }
+            className="min-h-[40px] min-w-[145px] rounded-xl border border-[#e2e8f0] bg-white px-3 py-2 text-sm text-[#0f172a] focus:border-[#2563eb] focus:outline-none"
+          >
+            <option value="">Semua</option>
+            <option>Belum Lunas</option>
+            <option>Sebagian</option>
+            <option>Lunas</option>
+          </select>
+        </div>
+      </div>
+
+      <div className="mb-3 flex flex-wrap items-center gap-2">
+        <PaperScaleSelect compact />
+        <PrintColorSelect compact />
+        <button
+          type="button"
+          onClick={handleCopyCsv}
+          className="inline-flex items-center gap-2 rounded-xl border border-[#e2e8f0] bg-white px-3.5 py-2 text-xs font-semibold text-[#0f172a] hover:border-[#bfdbfe] hover:bg-[#eff6ff]"
+        >
+          <Copy className="h-4 w-4 text-[#2563eb]" />
+          Salin Rekapan CSV
+        </button>
+        <button
+          type="button"
+          onClick={() => void handlePrintBluetoothHistory()}
+          className="inline-flex items-center gap-2 rounded-xl border border-[#93c5fd] bg-[#eff6ff] px-3.5 py-2 text-xs font-semibold text-[#1d4ed8] hover:bg-[#dbeafe]"
+        >
+          <Bluetooth className="h-4 w-4" />
+          Cetak Bluetooth
+        </button>
+        <button
+          type="button"
+          onClick={handleExportPdf}
+          className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-[#2563eb] to-[#ec4899] px-3.5 py-2 text-xs font-semibold text-white shadow-sm hover:opacity-95"
+        >
+          <Printer className="h-4 w-4" />
+          Cetak / Unduh PDF
+        </button>
+        <button
+          type="button"
+          onClick={handleExportExcel}
+          className="inline-flex items-center gap-2 rounded-xl border border-[#e2e8f0] bg-white px-3.5 py-2 text-xs font-semibold text-[#0f172a] hover:border-[#fbcfe8] hover:bg-[#fdf2f8]"
+        >
+          <Sheet className="h-4 w-4 text-[#ec4899]" />
+          Unduh Excel
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            setFilters({
+              search: '',
+              period: 'all',
+              from: '',
+              to: '',
+              method: '',
+              status: 'void',
+              debtStatus: '',
+            });
+            tableRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+          }}
+          className="inline-flex items-center gap-2 rounded-xl border border-[#e2e8f0] bg-white px-3.5 py-2 text-xs font-semibold text-[#0f172a] hover:bg-[#f8fafc]"
+        >
+          Kelola Data Void
+        </button>
+        <button
+          type="button"
+          onClick={() => requestVoidDelete(validSelectedVoids)}
+          className="inline-flex items-center gap-2 rounded-xl border border-[#fbcfe8] bg-white px-3.5 py-2 text-xs font-semibold text-[#db2777] hover:bg-[#fdf2f8]"
+        >
+          Hapus Data Void Terpilih
+        </button>
+        <span aria-live="polite" className="text-xs text-[#64748b]">
+          {validSelectedVoids.length} data Void dipilih.
+        </span>
+      </div>
+
+      {exportStatus && (
+        <p role="status" aria-live="polite" className="mb-3 text-xs text-[#64748b]">
+          {exportStatus}
+        </p>
+      )}
+
+      <div className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+        {[
+          ['Transaksi aktif', String(summary.count), 'text-[#0f172a]'],
+          ['Produk terjual', String(summary.qty), 'text-[#0f172a]'],
+          ['Pemasukan diterima', money(summary.revenue), 'text-[#2563eb]'],
+          ['Total Piutang Customer', money(summary.receivable), 'text-[#db2777]'],
+          ['HPP', money(summary.cost), 'text-[#0f172a]'],
+          ['Laba bersih*', money(summary.profit), 'text-[#2563eb]'],
+        ].map(([label, val, colorCls]) => (
+          <div
+            key={label}
+            className="rounded-2xl border border-[#e2e8f0] bg-white p-4 shadow-[0_1px_2px_rgba(15,23,42,0.03)]"
+          >
+            <span className="mb-1.5 block text-[11px] font-medium text-[#64748b]">
+              {label}
+            </span>
+            <strong className={`font-mono-num text-base font-bold ${colorCls}`}>{val}</strong>
+          </div>
+        ))}
+      </div>
+
+      <div className="overflow-x-auto rounded-2xl border border-[#e2e8f0] bg-white shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
+        <table className="w-full min-w-[980px] border-collapse text-left">
+          <thead>
+            <tr className="bg-[#f8fafc] text-[11px] font-bold uppercase tracking-wider text-[#64748b]">
+              <th className="px-4 py-3.5">Nomor transaksi</th>
+              <th className="px-4 py-3.5">Tanggal &amp; waktu</th>
+              <th className="px-4 py-3.5">Daftar produk</th>
+              <th className="px-4 py-3.5">Total item</th>
+              <th className="px-4 py-3.5">Total transaksi</th>
+              <th className="px-4 py-3.5">Customer / Metode</th>
+              <th className="px-4 py-3.5">Sudah dibayar</th>
+              <th className="px-4 py-3.5">Sisa hutang</th>
+              <th className="px-4 py-3.5">Jatuh tempo</th>
+              <th className="px-4 py-3.5">Masuk pemasukan</th>
+              <th className="px-4 py-3.5">Status</th>
+              <th className="px-4 py-3.5">Aksi</th>
+              <th className="px-4 py-3.5 text-center">Hapus</th>
+            </tr>
+          </thead>
+          <tbody ref={tableRef} className="divide-y divide-[#f1f5f9] text-[13px]">
+            {list.length === 0 ? (
+              <tr>
+                <td colSpan={13} className="py-10 text-center text-xs text-[#64748b]">
+                  Tidak ada transaksi yang cocok.
+                </td>
+              </tr>
+            ) : (
+              list.map((s) => {
+                const st = customerStatus(rows, s);
+                const rem = s.voided ? 0 : s.category === 'Hutang' ? customerRemaining(rows, s) : 0;
+                const paid = s.voided
+                  ? 0
+                  : s.category === 'Hutang'
+                  ? customerPaid(rows, s)
+                  : saleTotal(s);
+                return (
+                  <tr key={s.__backendId || s.ref_id} className="hover:bg-[#f8fafc]/80">
+                    <td className="px-4 py-3.5 font-semibold text-[#0f172a]">
+                      {saleNumber(rows, s)}
+                    </td>
+                    <td className="px-4 py-3.5 text-[#334155]">{fmtDateTime(s.date)}</td>
+                    <td className="px-4 py-3.5 text-[#334155]">
+                      {parseLines(s)
+                        .map((l) => `${l.name} × ${Number(l.qty)}`)
+                        .join(', ')}
+                    </td>
+                    <td className="px-4 py-3.5 font-mono-num text-[#0f172a]">
+                      {sum(parseLines(s), (l) => Number(l.qty))}
+                    </td>
+                    <td className="px-4 py-3.5 font-mono-num text-[#0f172a]">
+                      {money(saleTotal(s))}
+                    </td>
+                    <td className="px-4 py-3.5 text-[#334155]">
+                      {s.category === 'Hutang' ? (
+                        <>
+                          <strong className="block font-semibold text-[#0f172a]">
+                            {s.detail}
+                          </strong>
+                          <span className="text-[11px] text-[#db2777]">Hutang</span>
+                        </>
+                      ) : (
+                        s.category || 'Tunai'
+                      )}
+                    </td>
+                    <td className="px-4 py-3.5 font-mono-num font-semibold text-[#2563eb]">{money(paid)}</td>
+                    <td className="px-4 py-3.5 font-mono-num text-[#0f172a]">{money(rem)}</td>
+                    <td className="px-4 py-3.5 text-[#64748b]">
+                      {s.category === 'Hutang' && s.due
+                        ? fmtDate(s.due + 'T12:00:00')
+                        : '—'}
+                    </td>
+                    <td className="px-4 py-3.5 font-mono-num text-[#0f172a]">
+                      {money(cashReceived(rows, s))}
+                    </td>
+                    <td className="px-4 py-3.5">
+                      <span
+                        className={`text-xs font-bold ${
+                          s.voided
+                            ? 'text-[#dc2626]'
+                            : st === 'Belum Lunas'
+                            ? 'text-[#db2777]'
+                            : st === 'Sebagian'
+                            ? 'text-[#d97706]'
+                            : 'text-[#2563eb]'
+                        }`}
+                      >
+                        {st}
+                      </span>
+                    </td>
+                    <td className="px-4 py-3.5">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setReceiptSaleId(s.ref_id)}
+                          className="text-xs font-semibold text-[#2563eb] hover:underline"
+                        >
+                          Lihat Detail
+                        </button>
+                        {s.category === 'Hutang' && !s.voided && rem > 0.005 && (
+                          <button
+                            type="button"
+                            onClick={() => openCustomerPayModal(s)}
+                            className="text-xs font-semibold text-[#db2777] hover:underline"
+                          >
+                            Bayar Hutang
+                          </button>
+                        )}
+                        {s.voided && (
+                          <label className="inline-flex items-center gap-1 text-xs text-[#334155]">
+                            <input
+                              type="checkbox"
+                              checked={validSelectedVoids.includes(s.ref_id)}
+                              onChange={(e) => {
+                                if (e.target.checked) {
+                                  setSelectedVoids((prev) => [...prev, s.ref_id]);
+                                } else {
+                                  setSelectedVoids((prev) =>
+                                    prev.filter((id) => id !== s.ref_id)
+                                  );
+                                }
+                              }}
+                              aria-label={`Pilih transaksi void ${s.ref_id}`}
+                            />
+                            Pilih
+                          </label>
+                        )}
+                      </div>
+                    </td>
+                    <td className="px-4 py-3.5 text-center">
+                      {(() => {
+                        const sameDay = isSameDayRecord(s.date);
+                        return (
+                          <button
+                            type="button"
+                            disabled={busy || !s.__backendId}
+                            onClick={() =>
+                              s.voided ? requestVoidDelete([s.ref_id]) : openSaleDeleteModal(s)
+                            }
+                            title={
+                              sameDay
+                                ? `Hapus transaksi ${saleNumber(rows, s)}`
+                                : `Hapus transaksi hari sebelumnya (wajib password akun)`
+                            }
+                            aria-label={`Hapus transaksi ${saleNumber(rows, s)}`}
+                            className="inline-flex items-center gap-1 rounded-xl border border-[#fecaca] bg-white px-2.5 py-1.5 text-xs font-semibold text-[#dc2626] transition-colors hover:bg-[#fef2f2] disabled:opacity-40 whitespace-nowrap"
+                          >
+                            {sameDay ? (
+                              <Trash2 className="h-3.5 w-3.5" />
+                            ) : (
+                              <Lock className="h-3.5 w-3.5" />
+                            )}
+                            <span>Hapus</span>
+                          </button>
+                        );
+                      })()}
+                    </td>
+                  </tr>
+                );
+              })
+            )}
+          </tbody>
+        </table>
+      </div>
+
+      {/* Rekap Hutang Customer */}
+      <div className="mt-5 rounded-2xl border border-[#e2e8f0] bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+          <h3 className="text-[15px] font-bold tracking-tight text-[#0f172a]">
+            Rekap hutang customer
+          </h3>
+          <div className="flex gap-2">
+            <button
+              type="button"
+              onClick={async () => {
+                const csv =
+                  '\uFEFF' +
+                  [
+                    [
+                      'Customer',
+                      'Transaksi hutang',
+                      'Total hutang',
+                      'Total pembayaran',
+                      'Sisa hutang',
+                      'Riwayat cicilan',
+                    ],
+                    ...debtGroups.map((g) => [
+                      g.name,
+                      g.count,
+                      money(g.total),
+                      money(g.paid),
+                      money(g.remaining),
+                      g.history,
+                    ]),
+                  ]
+                    .map((row) =>
+                      row.map((v) => '"' + String(v).replace(/"/g, '""') + '"').join(',')
+                    )
+                    .join('\r\n');
+                const ok = await copyToClipboard(csv);
+                onToast(
+                  ok ? 'Berhasil disalin. Tempel ke berkas Anda.' : 'Gagal menyalin.'
+                );
+              }}
+              className="rounded-xl border border-[#e2e8f0] bg-white px-3 py-1.5 text-xs font-semibold text-[#0f172a] hover:bg-[#f8fafc]"
+            >
+              Salin CSV
+            </button>
+            <button
+              type="button"
+              onClick={() =>
+                onPrintHtml(
+                  `<h2>Rekap Hutang Customer · Ruang Usaha</h2><table><thead><tr><th>Customer</th><th>Transaksi</th><th>Total</th><th>Terbayar</th><th>Sisa</th><th>Riwayat cicilan</th></tr></thead><tbody>${debtGroups
+                    .map(
+                      (g) =>
+                        `<tr>${[
+                          g.name,
+                          g.count,
+                          money(g.total),
+                          money(g.paid),
+                          money(g.remaining),
+                          g.history,
+                        ]
+                          .map((v) => `<td>${esc(v)}</td>`)
+                          .join('')}</tr>`
+                    )
+                    .join('')}</tbody></table>`,
+                  'export'
+                )
+              }
+              className="rounded-xl border border-[#e2e8f0] bg-white px-3 py-1.5 text-xs font-semibold text-[#0f172a] hover:bg-[#f8fafc]"
+            >
+              Cetak / PDF
+            </button>
+          </div>
+        </div>
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[650px] border-collapse text-left">
+            <thead>
+              <tr className="bg-[#f8fafc] text-[11px] font-bold uppercase tracking-wider text-[#64748b]">
+                <th className="px-4 py-3">Customer</th>
+                <th className="px-4 py-3">Transaksi hutang</th>
+                <th className="px-4 py-3">Total hutang</th>
+                <th className="px-4 py-3">Total pembayaran</th>
+                <th className="px-4 py-3">Sisa hutang</th>
+                <th className="px-4 py-3">Riwayat cicilan</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[#f1f5f9] text-[13px]">
+              {debtGroups.length === 0 ? (
+                <tr>
+                  <td colSpan={6} className="py-8 text-center text-xs text-[#64748b]">
+                    Belum ada transaksi hutang customer.
+                  </td>
+                </tr>
+              ) : (
+                debtGroups.map((g) => (
+                  <tr key={g.name} className="hover:bg-[#f8fafc]/80">
+                    <td className="px-4 py-3 font-semibold text-[#0f172a]">{g.name}</td>
+                    <td className="px-4 py-3 font-mono-num text-[#334155]">{g.count}</td>
+                    <td className="px-4 py-3 font-mono-num text-[#0f172a]">{money(g.total)}</td>
+                    <td className="px-4 py-3 font-mono-num font-semibold text-[#2563eb]">{money(g.paid)}</td>
+                    <td className="px-4 py-3 font-mono-num font-bold text-[#db2777]">
+                      {money(g.remaining)}
+                    </td>
+                    <td className="px-4 py-3 text-xs text-[#64748b]">
+                      {g.history || 'Belum ada cicilan'}
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <p className="mt-3 text-[11px] text-[#64748b]">
+        Transaksi void tidak masuk ringkasan. PDF melalui dialog cetak browser; CSV disalin agar
+        dapat ditempel ke berkas .csv.
+      </p>
+
+      {/* Receipt Modal */}
+      <ReceiptModal
+        rows={rows}
+        sale={receiptSale}
+        store={profile}
+        busy={busy}
+        onClose={() => setReceiptSaleId(null)}
+        onPrint={(s) => onPrintHtml(receiptPrintHTML(rows, s, profile), 'receipt')}
+        onVoid={async (s) => {
+          if (await onUpdate({ ...s, voided: true })) {
+            setReceiptSaleId(null);
+            onToast('Transaksi di-void. Stok dikembalikan.');
+          }
+        }}
+      />
+
+      {/* Customer Payment Modal */}
+      <Modal
+        open={Boolean(payModalSale)}
+        title={payModalSale ? `Bayar Hutang · ${payModalSale.detail}` : ''}
+        onClose={() => setPayModalSale(null)}
+      >
+        {payModalSale && (
+          <form onSubmit={handleSaveCustomerPay} className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div>
+              <span className="block text-[11px] font-medium text-[#64748b]">Nama customer</span>
+              <strong className="text-sm text-[#0f172a]">{payModalSale.detail}</strong>
+            </div>
+            <div>
+              <span className="block text-[11px] font-medium text-[#64748b]">Nomor transaksi</span>
+              <strong className="text-sm text-[#0f172a]">{saleNumber(rows, payModalSale)}</strong>
+            </div>
+            <div>
+              <span className="block text-[11px] font-medium text-[#64748b]">Total hutang</span>
+              <strong className="font-mono-num text-sm text-[#0f172a]">
+                {money(saleTotal(payModalSale))}
+              </strong>
+            </div>
+            <div>
+              <span className="block text-[11px] font-medium text-[#64748b]">Sudah dibayar</span>
+              <strong className="font-mono-num text-sm text-[#2563eb]">
+                {money(customerPaid(rows, payModalSale))}
+              </strong>
+            </div>
+            <div className="sm:col-span-2">
+              <span className="block text-[11px] font-medium text-[#64748b]">Sisa hutang</span>
+              <strong className="font-mono-num text-base font-bold text-[#db2777]">
+                {money(customerRemaining(rows, payModalSale))}
+              </strong>
+            </div>
+            <div>
+              <label htmlFor="hp-amt" className="mb-1.5 block text-xs font-semibold text-[#334155]">
+                Nominal pembayaran (Rp)
+              </label>
+              <MoneyInput id="hp-amt" value={payAmt} onValueChange={setPayAmt} required />
+            </div>
+            <div>
+              <label htmlFor="hp-date" className="mb-1.5 block text-xs font-semibold text-[#334155]">
+                Tanggal pembayaran
+              </label>
+              <input
+                id="hp-date"
+                type="date"
+                required
+                value={payDate}
+                onChange={(e) => setPayDate(e.target.value)}
+                className="w-full min-h-[40px] rounded-xl border border-[#e2e8f0] bg-white px-3 py-2 text-sm text-[#0f172a] focus:border-[#2563eb] focus:outline-none"
+              />
+            </div>
+            <div>
+              <label htmlFor="hp-method" className="mb-1.5 block text-xs font-semibold text-[#334155]">
+                Metode pembayaran
+              </label>
+              <select
+                id="hp-method"
+                value={payMethod}
+                onChange={(e) => setPayMethod(e.target.value)}
+                className="w-full min-h-[40px] rounded-xl border border-[#e2e8f0] bg-white px-3 py-2 text-sm text-[#0f172a] focus:border-[#2563eb] focus:outline-none"
+              >
+                <option>Tunai</option>
+                <option>Transfer</option>
+                <option>QRIS</option>
+              </select>
+            </div>
+            <div className="sm:col-span-2">
+              <label htmlFor="hp-note" className="mb-1.5 block text-xs font-semibold text-[#334155]">
+                Catatan opsional
+              </label>
+              <textarea
+                id="hp-note"
+                rows={2}
+                value={payNote}
+                onChange={(e) => setPayNote(e.target.value)}
+                className="w-full rounded-xl border border-[#e2e8f0] bg-white px-3 py-2 text-sm text-[#0f172a] focus:border-[#2563eb] focus:outline-none"
+              />
+            </div>
+            <div className="sm:col-span-2 flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setPayModalSale(null)}
+                className="rounded-xl border border-[#e2e8f0] bg-white px-4 py-2 text-xs font-semibold text-[#0f172a] hover:bg-[#f8fafc]"
+              >
+                Batal
+              </button>
+              <button
+                type="submit"
+                disabled={busy}
+                className="rounded-xl bg-[#2563eb] px-4 py-2 text-xs font-semibold text-white hover:bg-[#1d4ed8] disabled:opacity-50"
+              >
+                {busy ? 'Menyimpan...' : 'Simpan Pembayaran'}
+              </button>
+            </div>
+          </form>
+        )}
+      </Modal>
+
+      {/* Void Delete Confirmation Modal */}
+      <Modal
+        open={voidDeleteTargets.length > 0}
+        title="Hapus Data Void Permanen?"
+        disableClose={deletingVoids || verifyingVoid}
+        onClose={() => {
+          setVoidPassword('');
+          setVoidGoogleVerified(false);
+          setVoidAuthError('');
+          setVoidDeleteTargets([]);
+        }}
+      >
+        <p className="mb-3 text-sm text-[#334155]">
+          Data Void berikut akan dihapus secara permanen dari riwayat, detail, daftar Void, dan
+          ekspor laporan. Tindakan ini tidak dapat dibatalkan.
+        </p>
+        <div className="max-h-[240px] overflow-auto rounded-xl border border-[#e2e8f0]">
+          <table className="w-full border-collapse text-left text-xs">
+            <thead>
+              <tr className="bg-[#f8fafc] font-bold text-[#64748b]">
+                <th className="px-3 py-2">Nomor transaksi</th>
+                <th className="px-3 py-2">Customer</th>
+                <th className="px-3 py-2">Tanggal</th>
+                <th className="px-3 py-2">Total nominal</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[#f1f5f9]">
+              {voidDeleteTargets.map((s) => (
+                <tr key={s.ref_id}>
+                  <td className="px-3 py-2 text-[#0f172a]">{saleNumber(rows, s)}</td>
+                  <td className="px-3 py-2 text-[#334155]">{s.detail || '—'}</td>
+                  <td className="px-3 py-2 text-[#64748b]">{fmtDateTime(s.date)}</td>
+                  <td className="px-3 py-2 font-mono-num text-[#0f172a]">
+                    {money(saleTotal(s))}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <p className="mt-3 mb-3 text-xs text-[#64748b]">
+          Stok Void sudah dikembalikan saat transaksi dibatalkan; penghapusan tidak mengoreksi
+          stok lagi. Catatan pembayaran hutang yang sah tidak dihapus.
+        </p>
+
+        <DeleteAuthSection
+          requiresPassword={voidRequiresPassword}
+          accountEmail={accountEmail}
+          hasPasswordProvider={hasPasswordProvider}
+          password={voidPassword}
+          onPasswordChange={(val) => {
+            setVoidPassword(val);
+            setVoidAuthError('');
+          }}
+          googleVerified={voidGoogleVerified}
+          onVerifyGoogleClick={handleVerifyVoidGoogle}
+          verifying={verifyingVoid}
+          disabled={deletingVoids}
+          authError={voidAuthError}
+          itemLabel="transaksi"
+        />
+
+        <div className="mt-5 flex justify-end gap-2">
+          <button
+            type="button"
+            disabled={deletingVoids || verifyingVoid}
+            onClick={() => {
+              setVoidPassword('');
+              setVoidGoogleVerified(false);
+              setVoidAuthError('');
+              setVoidDeleteTargets([]);
+            }}
+            className="rounded-xl border border-[#e2e8f0] bg-white px-4 py-2 text-xs font-semibold text-[#0f172a] hover:bg-[#f8fafc]"
+          >
+            Batal
+          </button>
+          <button
+            type="button"
+            disabled={
+              deletingVoids ||
+              verifyingVoid ||
+              (voidRequiresPassword &&
+                (hasPasswordProvider ? !voidPassword : !voidGoogleVerified))
+            }
+            onClick={confirmVoidDelete}
+            className="rounded-xl bg-[#dc2626] px-4 py-2 text-xs font-semibold text-white hover:bg-[#b91c1c] disabled:opacity-50"
+          >
+            {verifyingVoid
+              ? 'Memverifikasi...'
+              : deletingVoids
+              ? 'Menghapus...'
+              : `Hapus ${voidDeleteTargets.length} Data Void`}
+          </button>
+        </div>
+      </Modal>
+
+      {/* Single Sale Delete Confirmation Modal */}
+      <Modal
+        open={Boolean(saleDeleteTarget)}
+        title="Hapus Transaksi dari Riwayat?"
+        disableClose={deletingSale || verifyingSale}
+        onClose={() => {
+          setSalePassword('');
+          setSaleGoogleVerified(false);
+          setSaleAuthError('');
+          setSaleDeleteTarget(null);
+        }}
+      >
+        {saleDeleteTarget && (
+          <div className="space-y-3.5 text-sm text-[#0f172a]">
+            <div
+              role="alert"
+              className="flex items-start gap-3 rounded-xl border border-[#fecaca] bg-[#fef2f2] p-3.5 text-[#991b1b]"
+            >
+              <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-[#dc2626]" />
+              <div className="space-y-1 text-xs leading-relaxed">
+                <p className="font-extrabold text-[#b91c1c]">
+                  Yakin ingin menghapus transaksi {saleNumber(rows, saleDeleteTarget)}?
+                </p>
+                <p>
+                  Transaksi ini akan dihapus permanen dari riwayat, laporan omzet, dan laba rugi.
+                  Stok produk yang terjual pada transaksi ini akan dikembalikan otomatis.
+                </p>
+              </div>
+            </div>
+
+            <div className="rounded-xl border border-[#e2e8f0] bg-[#f8fafc] p-3 text-xs space-y-1.5">
+              <div className="flex justify-between gap-2">
+                <span className="text-[#64748b]">Waktu</span>
+                <strong className="text-[#0f172a]">{fmtDateTime(saleDeleteTarget.date)}</strong>
+              </div>
+              <div className="flex justify-between gap-2">
+                <span className="text-[#64748b]">Metode / Customer</span>
+                <strong className="text-[#0f172a]">
+                  {saleDeleteTarget.category === 'Hutang'
+                    ? `Hutang · ${saleDeleteTarget.detail}`
+                    : saleDeleteTarget.category || 'Tunai'}
+                </strong>
+              </div>
+              <div className="flex justify-between gap-2">
+                <span className="text-[#64748b]">Total Transaksi</span>
+                <strong className="font-mono-num text-[#dc2626]">
+                  {money(saleTotal(saleDeleteTarget))}
+                </strong>
+              </div>
+              <div className="border-t border-[#e2e8f0] pt-1.5 text-[#334155]">
+                <span className="text-[#64748b]">Produk: </span>
+                {parseLines(saleDeleteTarget)
+                  .map((l) => `${l.name} × ${Number(l.qty)}`)
+                  .join(', ')}
+              </div>
+            </div>
+
+            <DeleteAuthSection
+              requiresPassword={saleRequiresPassword}
+              accountEmail={accountEmail}
+              hasPasswordProvider={hasPasswordProvider}
+              password={salePassword}
+              onPasswordChange={(val) => {
+                setSalePassword(val);
+                setSaleAuthError('');
+              }}
+              googleVerified={saleGoogleVerified}
+              onVerifyGoogleClick={handleVerifySaleGoogle}
+              verifying={verifyingSale}
+              disabled={deletingSale}
+              authError={saleAuthError}
+              itemLabel="transaksi"
+            />
+
+            <div className="mt-4 flex justify-end gap-2">
+              <button
+                type="button"
+                disabled={deletingSale || verifyingSale}
+                onClick={() => {
+                  setSalePassword('');
+                  setSaleGoogleVerified(false);
+                  setSaleAuthError('');
+                  setSaleDeleteTarget(null);
+                }}
+                className="rounded-xl border border-[#e2e8f0] bg-white px-4 py-2 text-xs font-semibold text-[#0f172a] hover:bg-[#f8fafc]"
+              >
+                Batal
+              </button>
+              <button
+                type="button"
+                disabled={
+                  deletingSale ||
+                  verifyingSale ||
+                  busy ||
+                  (saleRequiresPassword &&
+                    (hasPasswordProvider ? !salePassword : !saleGoogleVerified))
+                }
+                onClick={confirmSaleDelete}
+                className="rounded-xl bg-[#dc2626] px-4 py-2 text-xs font-semibold text-white hover:bg-[#b91c1c] disabled:opacity-50"
+              >
+                {verifyingSale
+                  ? 'Memverifikasi...'
+                  : deletingSale
+                  ? 'Menghapus...'
+                  : 'Ya, Hapus Transaksi'}
+              </button>
+            </div>
+          </div>
+        )}
+      </Modal>
+    </section>
+  );
+}
