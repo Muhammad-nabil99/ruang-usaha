@@ -346,7 +346,7 @@ export function ReportsPage({
   return (
     <section className="pt-5">
       <div className="print-only-header">
-        <h1 className="text-xl font-bold">Laporan Penjualan — Ruang Usaha</h1>
+        <h1 className="text-xl font-bold">Laporan Penjualan — Kura Flow-In</h1>
         <p className="text-sm text-[#64748b]">
           {modeLabel} · {effectiveValue}
         </p>

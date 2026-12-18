@@ -85,7 +85,7 @@ export function ReceiptModal({
   const pays = customerPayments(rows, sale);
   const status = customerStatus(rows, sale);
 
-  const storeName = store?.businessName?.trim() || 'Ruang Usaha';
+  const storeName = store?.businessName?.trim() || 'Kura Flow-In';
   const showLogo = isSafeLogoSrc(store?.logoUrl);
   const storeInitials =
     storeName
@@ -94,7 +94,7 @@ export function ReceiptModal({
       .slice(0, 2)
       .map((w) => w[0])
       .join('')
-      .toUpperCase() || 'RU';
+      .toUpperCase() || 'KF';
   const isBwPreview = colorMode === 'bw';
 
   const handleBluetoothPrint = async (forceNewDevice = false) => {

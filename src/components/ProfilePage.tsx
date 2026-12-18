@@ -160,8 +160,8 @@ export function ProfilePage({
                       className="h-full w-full object-contain rounded-xl"
                     />
                   ) : (
-                    <span className="grid h-full w-full place-items-center rounded-xl bg-gradient-to-br from-[#2563eb] to-[#ec4899] text-lg font-extrabold text-white">
-                      {(businessName || displayName || 'RU').slice(0, 2).toUpperCase()}
+                    <span className="grid h-full w-full place-items-center rounded-xl bg-gradient-to-br from-[#2563EB] to-[#0284C7] text-lg font-extrabold text-white">
+                      {(businessName || displayName || 'KF').slice(0, 2).toUpperCase()}
                     </span>
                   )}
                 </div>
@@ -358,8 +358,8 @@ export function ProfilePage({
                   className="h-11 w-11 shrink-0 rounded-xl border border-[#e2e8f0] bg-white object-contain p-0.5"
                 />
               ) : (
-                <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-[#2563eb] to-[#ec4899] text-sm font-extrabold text-white">
-                  {(profile?.businessName || 'RU').slice(0, 2).toUpperCase()}
+                <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-[#2563EB] to-[#0284C7] text-sm font-extrabold text-white">
+                  {(profile?.businessName || 'KF').slice(0, 2).toUpperCase()}
                 </span>
               )}
               <div className="min-w-0">

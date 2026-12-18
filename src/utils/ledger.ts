@@ -911,7 +911,7 @@ export function printableDocumentHTML(doc: ExportDocumentData): string {
       )
       .join('')}</tbody></table>`;
 
-  return `<h2>${esc(doc.title)} — Ruang Usaha</h2><p>${esc(doc.filters)}<br>Dibuat: ${esc(
+  return `<h2>${esc(doc.title)} — Kura Flow-In</h2><p>${esc(doc.filters)}<br>Dibuat: ${esc(
     stamp
   )}</p>${
     doc.metrics
@@ -1017,7 +1017,7 @@ export async function compressProductImage(file: File): Promise<string> {
 }
 
 function receiptBrandHeaderHTML(store: StoreReceiptBrand | undefined, subtitle: string): string {
-  const storeName = store?.businessName?.trim() || 'Ruang Usaha';
+  const storeName = store?.businessName?.trim() || 'Kura Flow-In';
   const initials =
     storeName
       .split(/\s+/)
@@ -1025,7 +1025,7 @@ function receiptBrandHeaderHTML(store: StoreReceiptBrand | undefined, subtitle: 
       .slice(0, 2)
       .map((w) => w[0])
       .join('')
-      .toUpperCase() || 'RU';
+      .toUpperCase() || 'KF';
   const logoHtml = isSafeLogoSrc(store?.logoUrl)
     ? `<div class="receipt-logo-wrap"><img src="${esc(store!.logoUrl)}" alt="${esc(storeName)}" class="receipt-logo" /></div>`
     : `<div class="receipt-logo-wrap"><div class="receipt-logo-monogram" aria-hidden="true">${esc(initials)}</div></div>`;
@@ -1187,7 +1187,7 @@ export function buildDailyWhatsappReportText(
 
   const lines: string[] = [
     `*LAPORAN KEUANGAN HARIAN*`,
-    `Usaha: *${businessName || 'Ruang Usaha'}*`,
+    `Usaha: *${businessName || 'Kura Flow-In'}*`,
     `Tanggal: ${dateLabel}`,
     ``,
     `*Ringkasan Hari Ini*`,
@@ -1224,7 +1224,7 @@ export function buildDailyWhatsappReportText(
   }
 
   lines.push(``);
-  lines.push(`_Laporan otomatis pukul 22.00 · Ruang Usaha_`);
+  lines.push(`_Laporan otomatis pukul 22.00 · Kura Flow-In_`);
 
   return lines.join('\n').slice(0, 1950);
 }

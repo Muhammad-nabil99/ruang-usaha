@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
+  ArrowLeft,
   ArrowRight,
   CheckCircle2,
   Lock,
@@ -14,10 +15,14 @@ import {
 import { supabase } from '../lib/supabaseClient';
 import { getCurrentAppUser, type AppUser } from '../lib/supabaseAuth';
 import { isValidWhatsappNumber, normalizeWhatsappNumber } from '../utils/ledger';
+import { BrandIcon } from './BrandIcon';
 import { PWAInstallButton } from './PWAInstallButton';
 
 interface AuthScreenProps {
   unverifiedUser: AppUser | null;
+  initialMode?: 'login' | 'register';
+  selectedPlanBadge?: string;
+  onBackToLanding?: () => void;
   onVerificationReloaded: () => Promise<void>;
   onPendingProfileMeta: (
     uid: string,
@@ -105,15 +110,22 @@ function mapAuthError(err: unknown): { message: string; showProviderHint: boolea
 }
 
 function getAuthRedirectUrl(): string {
-  return typeof window !== 'undefined' ? window.location.origin : '';
+  return typeof window !== 'undefined' ? `${window.location.origin}/dashboard` : '';
 }
 
 export function AuthScreen({
   unverifiedUser,
+  initialMode = 'login',
+  selectedPlanBadge = '',
+  onBackToLanding,
   onVerificationReloaded,
   onPendingProfileMeta,
 }: AuthScreenProps) {
-  const [mode, setMode] = useState<'login' | 'register'>('login');
+  const [mode, setMode] = useState<'login' | 'register'>(initialMode);
+
+  useEffect(() => {
+    setMode(initialMode);
+  }, [initialMode]);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [displayName, setDisplayName] = useState('');
@@ -278,27 +290,31 @@ export function AuthScreen({
   }
 
   return (
-    <div className="auth-root min-h-screen bg-transparent flex flex-col lg:grid lg:grid-cols-[1.05fr_1fr]">
-      {/* Left Brand Panel */}
-      <div className="bg-gradient-to-br from-[#1e3a8a] via-[#2563eb] to-[#be185d] text-white px-6 py-10 md:px-12 md:py-14 flex flex-col justify-between">
-        <div>
-          <div className="flex items-center gap-3 text-[22px] font-extrabold tracking-tight">
-            <span className="grid h-10 w-10 place-items-center rounded-xl bg-white text-[#2563eb] font-extrabold shadow-xs">
-              R
-            </span>
-            <span>
-              ruangusaha<span className="text-[#f9a8d4]">.</span>
-            </span>
+    <div className="auth-root min-h-screen bg-blue-mesh flex flex-col lg:grid lg:grid-cols-[1.05fr_1fr]">
+      {/* Left Brand Panel (Matching Kura Flow-In FinalCtaBanner Cobalt-Sky Gradient) */}
+      <div className="relative overflow-hidden bg-gradient-to-br from-[#0F172A] via-[#1D4ED8] to-[#0284C7] text-white px-6 py-10 md:px-12 md:py-14 flex flex-col justify-between">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -top-24 -right-24 h-80 w-80 rounded-full bg-[#7DD3FC]/30 blur-3xl"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -bottom-24 -left-20 h-72 w-72 rounded-full bg-[#38BDF8]/20 blur-3xl"
+        />
+        <div className="relative z-10">
+          <div className="flex items-center gap-3 text-[22px] font-display font-extrabold tracking-tight">
+            <BrandIcon size="md" className="ring-1 ring-white/25" />
+            <span>Kura Flow-In</span>
           </div>
 
           <div className="mt-10 max-w-[460px]">
-            <p className="text-xs font-semibold uppercase tracking-wider text-[#fbcfe8]">
-              POS &amp; Pembukuan Usaha
+            <p className="text-xs font-semibold uppercase tracking-wider text-[#BAE6FD]">
+              Platform Manajemen Cashflow &amp; POS Bisnis
             </p>
-            <h1 className="mt-2.5 text-3xl md:text-[36px] font-extrabold leading-[1.15] tracking-tight text-white">
+            <h1 className="mt-2.5 font-display text-3xl md:text-[36px] font-bold leading-[1.15] tracking-tight text-white">
               Setiap usaha punya ruang pembukuan terpisah.
             </h1>
-            <p className="mt-4 text-sm leading-relaxed text-[#eff6ff]/90">
+            <p className="mt-4 text-sm leading-relaxed text-[#E0F2FE]/90">
               Masuk atau daftar untuk mengelola kasir, stok barang, produksi batch, piutang
               pelanggan, serta laporan laba rugi dalam akun Anda sendiri yang terisolasi aman di
               Supabase.
@@ -306,18 +322,18 @@ export function AuthScreen({
           </div>
         </div>
 
-        <div className="mt-10 grid grid-cols-1 sm:grid-cols-2 gap-3.5 max-w-[480px]">
-          <div className="rounded-2xl border border-white/20 bg-white/10 p-4 backdrop-blur-xs">
-            <ShieldCheck className="h-5 w-5 text-[#f9a8d4]" />
+        <div className="relative z-10 mt-10 grid grid-cols-1 sm:grid-cols-2 gap-3.5 max-w-[480px]">
+          <div className="rounded-2xl border border-white/20 bg-white/10 p-4 backdrop-blur-md">
+            <ShieldCheck className="h-5 w-5 text-[#7DD3FC]" />
             <h2 className="mt-2.5 text-sm font-bold text-white">Isolasi Data Per Akun</h2>
-            <p className="mt-1 text-xs leading-relaxed text-[#eff6ff]/85">
+            <p className="mt-1 text-xs leading-relaxed text-[#E0F2FE]/85">
               Data produk, stok, penjualan, dan kas dilindungi Row Level Security per pemiliknya.
             </p>
           </div>
-          <div className="rounded-2xl border border-white/20 bg-white/10 p-4 backdrop-blur-xs">
-            <Store className="h-5 w-5 text-[#93c5fd]" />
+          <div className="rounded-2xl border border-white/20 bg-white/10 p-4 backdrop-blur-md">
+            <Store className="h-5 w-5 text-[#BAE6FD]" />
             <h2 className="mt-2.5 text-sm font-bold text-white">Sinkron Lintas Perangkat</h2>
-            <p className="mt-1 text-xs leading-relaxed text-[#eff6ff]/85">
+            <p className="mt-1 text-xs leading-relaxed text-[#E0F2FE]/85">
               Buka kasir dan pembukuan Anda dari perangkat mana saja dengan akun yang sama.
             </p>
           </div>
@@ -326,7 +342,19 @@ export function AuthScreen({
 
       {/* Right Auth Panel */}
       <div className="flex flex-col items-center justify-center gap-3 px-6 py-10 md:px-12">
-        <div className="auth-card w-full max-w-[430px] rounded-2xl border border-[#bfdbfe] bg-white p-6 md:p-8">
+        {onBackToLanding && (
+          <div className="w-full max-w-[430px] flex justify-start">
+            <button
+              type="button"
+              onClick={onBackToLanding}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-[#bfdbfe] bg-white/85 px-3.5 py-1.5 text-xs font-bold text-[#1e3a8a] shadow-xs transition-colors hover:bg-[#eff6ff] hover:text-[#2563eb]"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" />
+              Kembali ke Beranda
+            </button>
+          </div>
+        )}
+        <div className="auth-card w-full max-w-[430px] rounded-3xl glass-surface-strong p-6 md:p-8">
           {unverifiedUser ? (
             <div>
               <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br from-[#eff6ff] to-[#fdf2f8] text-[#2563eb]">
@@ -417,7 +445,7 @@ export function AuthScreen({
                   }}
                   className={`rounded-lg py-2 text-xs font-bold transition-colors ${
                     mode === 'register'
-                      ? 'bg-white text-[#db2777] shadow-xs'
+                      ? 'bg-white text-[#0284C7] shadow-xs'
                       : 'text-[#64748b] hover:text-[#0f172a]'
                   }`}
                 >
@@ -425,9 +453,14 @@ export function AuthScreen({
                 </button>
               </div>
 
-              <h2 className="mt-5 text-xl font-extrabold tracking-tight text-[#0f172a]">
-                {mode === 'login' ? 'Masuk ke Ruang Usaha' : 'Buat Ruang Usaha Baru'}
+              <h2 className="mt-5 font-display text-xl font-extrabold tracking-tight text-[#0F172A]">
+                {mode === 'login' ? 'Masuk ke Kura Flow-In' : 'Buat Akun Kura Flow-In'}
               </h2>
+              {mode === 'register' && selectedPlanBadge && (
+                <div className="mt-2 inline-flex items-center gap-1.5 rounded-lg border border-[#bfdbfe] bg-[#eff6ff] px-2.5 py-1 text-[11px] font-bold text-[#1d4ed8]">
+                  <span>Paket dipilih: {selectedPlanBadge} · Uji Coba Gratis 14 Hari</span>
+                </div>
+              )}
               <p className="mt-1 text-xs text-[#64748b]">
                 {mode === 'login'
                   ? 'Akses catatan transaksi, produk, dan kas usaha Anda.'
@@ -611,7 +644,7 @@ export function AuthScreen({
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#2563eb] to-[#db2777] px-4 py-2.5 text-sm font-semibold text-white shadow-xs transition-opacity hover:opacity-95 disabled:opacity-50"
+                  className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#2563EB] to-[#0284C7] px-4 py-2.5 text-sm font-semibold text-white shadow-[0_10px_24px_-8px_rgba(37,99,235,0.5)] transition-all hover:from-[#1D4ED8] hover:to-[#0369A1] disabled:opacity-50"
                 >
                   <span>
                     {submitting

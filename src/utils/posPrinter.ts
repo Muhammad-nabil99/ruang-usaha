@@ -498,7 +498,7 @@ export function buildSaleReceiptEscPos(
   logoBytes?: Uint8Array | null
 ): Uint8Array {
   const cols = escPosColsForPaper(paperMode);
-  const storeName = store?.businessName?.trim() || 'Ruang Usaha';
+  const storeName = store?.businessName?.trim() || 'Kura Flow-In';
   const total = saleTotal(sale);
   const paid = Number(sale.paid) || 0;
   const itemLines = parseLines(sale);
@@ -566,7 +566,7 @@ export function buildPaymentReceiptEscPos(
   logoBytes?: Uint8Array | null
 ): Uint8Array {
   const cols = escPosColsForPaper(paperMode);
-  const storeName = store?.businessName?.trim() || 'Ruang Usaha';
+  const storeName = store?.businessName?.trim() || 'Kura Flow-In';
 
   const b = new EscPosBuilder().init();
   if (logoBytes && logoBytes.length > 0) {

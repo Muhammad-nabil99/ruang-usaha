@@ -238,7 +238,7 @@ async function startServer() {
   }
 
   app.listen(PORT, '0.0.0.0', () => {
-    console.log(`Ruang Usaha server running at http://0.0.0.0:${PORT}`);
+    console.log(`Kura Flow-In server running at http://0.0.0.0:${PORT}`);
   });
 }
 

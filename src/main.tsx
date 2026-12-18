@@ -7,7 +7,7 @@ if (typeof window !== 'undefined' && 'serviceWorker' in navigator) {
   registerSW({
     immediate: true,
     onOfflineReady() {
-      console.info('Ruang Usaha siap digunakan secara offline.');
+      console.info('Kura Flow-In siap digunakan secara offline.');
     },
   });
 }

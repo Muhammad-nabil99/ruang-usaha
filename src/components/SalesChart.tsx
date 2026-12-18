@@ -198,7 +198,7 @@ export function CashFlowLineChart({
     <div className="relative w-full">
       <svg
         viewBox={`0 0 ${width} ${height}`}
-        className="w-full h-[118px] overflow-visible"
+        className="w-full h-[78px] xl:h-[94px] overflow-visible"
         role="img"
         aria-label="Grafik garis arus kas bulanan"
         onMouseLeave={() => setHoveredMonth(null)}
@@ -206,7 +206,7 @@ export function CashFlowLineChart({
         <defs>
           <linearGradient id="ru-cash-line-grad" x1="0%" y1="0%" x2="100%" y2="0%">
             <stop offset="0%" stopColor="#2563eb" />
-            <stop offset="100%" stopColor="#ec4899" />
+            <stop offset="100%" stopColor="#0284c7" />
           </linearGradient>
         </defs>
 
@@ -228,7 +228,7 @@ export function CashFlowLineChart({
             y1={activePoint.y}
             x2={activePoint.x}
             y2={padTop + plotH}
-            stroke="#f472b6"
+            stroke="#38bdf8"
             strokeDasharray="2.5 2.5"
             strokeWidth="1"
           />
@@ -257,7 +257,7 @@ export function CashFlowLineChart({
                   cx={pt.x}
                   cy={pt.y}
                   r={7}
-                  fill="#ec4899"
+                  fill="#0284c7"
                   fillOpacity={0.16}
                 />
               )}
@@ -265,8 +265,8 @@ export function CashFlowLineChart({
                 cx={pt.x}
                 cy={pt.y}
                 r={isActive ? 4.2 : 3}
-                fill={isActive ? '#ec4899' : '#ffffff'}
-                stroke={isActive ? '#ec4899' : '#3b82f6'}
+                fill={isActive ? '#2563eb' : '#ffffff'}
+                stroke={isActive ? '#0284c7' : '#3b82f6'}
                 strokeWidth="2"
               />
               <text
@@ -355,7 +355,7 @@ export function CashInOutMiniBars({
     <div>
       <svg
         viewBox={`0 0 ${width} ${height}`}
-        className="w-full h-[76px] overflow-visible"
+        className="w-full h-[46px] xl:h-[58px] overflow-visible"
         role="img"
         aria-label="Perbandingan kas masuk dan keluar"
         onMouseLeave={() => setHoveredMonth(null)}
@@ -389,7 +389,7 @@ export function CashInOutMiniBars({
                 width={barW}
                 height={outH}
                 rx={3}
-                fill={active ? '#ec4899' : '#fbcfe8'}
+                fill={active ? '#0f172a' : '#bae6fd'}
                 className="transition-colors"
               />
               <rect
@@ -409,13 +409,13 @@ export function CashInOutMiniBars({
         <span>{visible[visible.length - 1]?.label || 'Des'}</span>
       </div>
 
-      <div className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] font-medium text-[#475569]">
+      <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[10px] xl:text-[11px] font-medium text-[#475569]">
         <span className="inline-flex items-center gap-1.5 font-mono-num">
           <span className="h-2 w-2 rounded-full bg-[#2563eb]" />
           Masuk <strong className="text-[#0f172a]">{money(totalIn)}</strong>
         </span>
         <span className="inline-flex items-center gap-1.5 font-mono-num">
-          <span className="h-2 w-2 rounded-full bg-[#ec4899]" />
+          <span className="h-2 w-2 rounded-full bg-[#38bdf8]" />
           Keluar <strong className="text-[#0f172a]">{money(totalOut)}</strong>
         </span>
       </div>
@@ -466,7 +466,7 @@ export function MonthlyRevenuePillChart({
           <span className="font-sans font-semibold text-[#334155]">RATA2</span>
         </span>
         {activeBucket && (
-          <span className="font-mono-num font-semibold text-[#db2777]">
+          <span className="font-mono-num font-semibold text-[#0284c7]">
             {activeBucket.label}: {formatCompactRp(activeBucket.income)}
           </span>
         )}
@@ -474,7 +474,7 @@ export function MonthlyRevenuePillChart({
 
       <svg
         viewBox={`0 0 ${width} ${height}`}
-        className="w-full h-[138px] overflow-visible"
+        className="w-full h-[86px] xl:h-[104px] overflow-visible"
         role="img"
         aria-label="Grafik pemasukan per bulan"
         onMouseLeave={() => setHoveredMonth(null)}
@@ -482,7 +482,7 @@ export function MonthlyRevenuePillChart({
         <defs>
           <linearGradient id="ru-rev-active-grad" x1="0%" y1="0%" x2="0%" y2="100%">
             <stop offset="0%" stopColor="#2563eb" />
-            <stop offset="100%" stopColor="#ec4899" />
+            <stop offset="100%" stopColor="#0284c7" />
           </linearGradient>
         </defs>
 
@@ -514,9 +514,9 @@ export function MonthlyRevenuePillChart({
                 width={barW}
                 height={barH}
                 rx={5}
-                fill={isSelected ? 'url(#ru-rev-active-grad)' : '#fce7f3'}
-                stroke={isSelected ? 'none' : '#f9a8d4'}
-                strokeOpacity={0.35}
+                fill={isSelected ? 'url(#ru-rev-active-grad)' : '#dbeafe'}
+                stroke={isSelected ? 'none' : '#93c5fd'}
+                strokeOpacity={0.5}
                 className="transition-all duration-150"
               />
 

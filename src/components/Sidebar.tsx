@@ -4,6 +4,7 @@ import {
   BookOpen,
   ChevronDown,
   Database,
+  Globe,
   History,
   Home,
   LogOut,
@@ -19,6 +20,7 @@ import {
 } from 'lucide-react';
 import type { PageId, UserProfile } from '../types';
 import { isSafeLogoSrc } from '../utils/ledger';
+import { BrandIcon } from './BrandIcon';
 import { PWAInstallButton } from './PWAInstallButton';
 
 interface SidebarProps {
@@ -29,6 +31,7 @@ interface SidebarProps {
   dueSoonCount?: number;
   onNavigate: (page: PageId) => void;
   onOpenProfileModal?: () => void;
+  onGoToLanding?: () => void;
   onSignOut: () => void;
 }
 
@@ -58,7 +61,7 @@ const UTILITY_NAV_ITEMS: {
 ];
 
 function getInitials(profile: UserProfile | null): string {
-  const source = profile?.displayName || profile?.businessName || profile?.email || 'RU';
+  const source = profile?.displayName || profile?.businessName || profile?.email || 'KF';
   const words = source.trim().split(/\s+/).filter(Boolean);
   if (words.length >= 2) {
     return (words[0][0] + words[1][0]).toUpperCase();
@@ -88,11 +91,12 @@ export function Sidebar({
   dueSoonCount = 0,
   onNavigate,
   onOpenProfileModal,
+  onGoToLanding,
   onSignOut,
 }: SidebarProps) {
   const [collapsed, setCollapsed] = useState<boolean>(loadInitialCollapsed);
   const isPosWorkspace = activePage === 'pos';
-  const businessLabel = profile?.businessName || 'Ruang Usaha';
+  const businessLabel = profile?.businessName || 'Kura Flow-In';
 
   useEffect(() => {
     try {
@@ -126,7 +130,7 @@ export function Sidebar({
 
       <aside
         aria-label="Navigasi samping"
-        className={`no-print sticky top-0 flex h-screen shrink-0 flex-col overflow-y-auto overflow-x-hidden border-r border-[#bfdbfe]/80 bg-gradient-to-b from-[#eff6ff]/95 via-white/92 to-[#fdf2f8]/95 text-[#334155] shadow-[8px_0_32px_-10px_rgba(37,99,235,0.18)] backdrop-blur-md transition-[width] duration-200 ${
+        className={`no-print sticky top-0 flex h-screen shrink-0 flex-col overflow-y-auto overflow-x-hidden border-r border-white/80 bg-white/65 text-[#0F172A] shadow-[8px_0_30px_-14px_rgba(37,99,235,0.14)] backdrop-blur-xl transition-[width] duration-200 ${
           collapsed
             ? 'z-20 w-[68px] md:w-[76px] items-center px-2 py-3.5 gap-3'
             : 'fixed inset-y-0 left-0 z-40 w-[248px] md:static md:z-auto md:w-[248px] px-3.5 py-4 gap-3.5'
@@ -168,15 +172,10 @@ export function Sidebar({
                 <img
                   src={profile!.logoUrl}
                   alt={businessLabel}
-                  className="h-7 w-7 shrink-0 rounded-lg border border-[#e2e8f0] bg-white object-contain p-0.5 shadow-xs"
+                  className="h-7 w-7 shrink-0 rounded-lg border border-[#2563EB]/15 bg-white object-contain p-0.5 shadow-xs"
                 />
               ) : (
-                <span
-                  aria-hidden="true"
-                  className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-gradient-to-br from-[#2563eb] to-[#ec4899] text-white font-extrabold text-[13px] tracking-tight shadow-xs"
-                >
-                  R
-                </span>
+                <BrandIcon size="sm" />
               )}
               {!collapsed && (
                 <span className="truncate text-[14px] font-bold tracking-tight text-[#0f172a]">
@@ -227,7 +226,7 @@ export function Sidebar({
           >
             <ShoppingCart
               className={`h-3.5 w-3.5 shrink-0 ${
-                isPosWorkspace ? 'text-[#ec4899]' : 'text-[#94a3b8]'
+                isPosWorkspace ? 'text-[#2563EB]' : 'text-[#94a3b8]'
               }`}
             />
             {!collapsed && <span>Kasir</span>}
@@ -281,7 +280,7 @@ export function Sidebar({
                     : 'justify-between gap-2.5 px-3 py-2'
                 } ${
                   active
-                    ? 'bg-gradient-to-r from-[#dbeafe] via-[#eff6ff] to-[#fce7f3] text-[#0f172a] font-bold ring-1 ring-[#93c5fd]'
+                    ? 'bg-[#DBEAFE]/80 text-[#1D4ED8] font-bold border border-white/90'
                     : 'bg-white/75 text-[#334155] hover:bg-[#eff6ff] hover:text-[#0f172a]'
                 }`}
               >
@@ -306,7 +305,7 @@ export function Sidebar({
                       collapsed
                         ? 'absolute -top-1 -right-1 h-4 min-w-[16px] px-1 text-[9px]'
                         : 'h-5 min-w-[20px] px-1.5 text-[11px]'
-                    } ${item.id === 'products' ? 'bg-[#ec4899]' : 'bg-[#2563eb]'}`}
+                    } ${item.id === 'products' ? 'bg-[#0284C7]' : 'bg-[#2563EB]'}`}
                   >
                     {badgeCount}
                   </span>
@@ -359,15 +358,15 @@ export function Sidebar({
                   collapsed ? 'justify-center px-0 py-2.5' : 'gap-2.5 px-3 py-2'
                 } ${
                   active
-                    ? 'bg-gradient-to-r from-[#dbeafe] via-[#eff6ff] to-[#fce7f3] text-[#0f172a] font-bold ring-1 ring-[#93c5fd]'
-                    : 'bg-white/75 text-[#334155] hover:bg-[#fdf2f8] hover:text-[#0f172a]'
+                    ? 'bg-[#DBEAFE]/80 text-[#1D4ED8] font-bold border border-white/90'
+                    : 'bg-white/60 text-[#334155] hover:bg-[#DBEAFE]/55 hover:text-[#1D4ED8]'
                 }`}
               >
                 <Icon
                   className={`h-4 w-4 shrink-0 ${
                     active
-                      ? 'text-[#db2777]'
-                      : 'text-[#475569] group-hover:text-[#db2777]'
+                      ? 'text-[#2563EB]'
+                      : 'text-[#475569] group-hover:text-[#2563EB]'
                   }`}
                 />
                 {!collapsed ? (
@@ -390,14 +389,14 @@ export function Sidebar({
                 collapsed ? 'justify-center px-0 py-2.5' : 'justify-between gap-2 px-3 py-2'
               } ${
                 activePage === 'superadmin'
-                  ? 'bg-gradient-to-r from-[#2563eb] to-[#ec4899] text-white font-semibold shadow-xs'
-                  : 'border border-[#fbcfe8] bg-[#fdf2f8]/60 text-[#be185d] hover:bg-[#fdf2f8]'
+                  ? 'bg-gradient-to-r from-[#2563EB] to-[#0284C7] text-white font-semibold shadow-xs'
+                  : 'border border-[#93C5FD]/60 bg-[#EFF6FF]/70 text-[#1D4ED8] hover:bg-[#DBEAFE]/70'
               }`}
             >
               <span className={`flex items-center min-w-0 ${collapsed ? '' : 'gap-2.5'}`}>
                 <ShieldCheck
                   className={`h-4 w-4 shrink-0 ${
-                    activePage === 'superadmin' ? 'text-white' : 'text-[#db2777]'
+                    activePage === 'superadmin' ? 'text-white' : 'text-[#2563EB]'
                   }`}
                 />
                 {!collapsed ? (
@@ -411,7 +410,7 @@ export function Sidebar({
                   className={`rounded px-1.5 py-0.5 text-[9px] font-extrabold uppercase tracking-wider ${
                     activePage === 'superadmin'
                       ? 'bg-white/20 text-white'
-                      : 'bg-[#fce7f3] text-[#db2777]'
+                      : 'bg-[#DBEAFE] text-[#1D4ED8]'
                   }`}
                 >
                   ADMIN
@@ -421,7 +420,21 @@ export function Sidebar({
           )}
         </nav>
 
-        {/* Install PWA App Shortcut */}
+        {/* Back to Landing Page + Install PWA App Shortcut */}
+        {onGoToLanding && (
+          <button
+            type="button"
+            onClick={onGoToLanding}
+            title="Halaman Landing Page"
+            aria-label="Halaman Landing Page"
+            className={`flex items-center rounded-xl border border-[#bfdbfe]/75 bg-white/80 text-xs font-bold text-[#1e3a8a] transition-colors hover:bg-[#eff6ff] hover:text-[#2563eb] ${
+              collapsed ? 'h-9 w-9 justify-center p-0' : 'w-full gap-2.5 px-3 py-2'
+            }`}
+          >
+            <Globe className="h-4 w-4 shrink-0 text-[#2563eb]" />
+            {!collapsed && <span className="truncate">Halaman Utama</span>}
+          </button>
+        )}
         <div
           className={`flex w-full ${
             collapsed ? 'justify-center' : 'justify-stretch [&>button]:w-full'
@@ -445,9 +458,17 @@ export function Sidebar({
               collapsed ? 'h-9 w-9 justify-center p-0' : 'min-w-0 flex-1 gap-2.5 p-1.5'
             }`}
           >
-            <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-gradient-to-br from-[#dbeafe] to-[#fce7f3] text-[11px] font-extrabold text-[#1d4ed8] ring-1 ring-[#93c5fd]">
-              {getInitials(profile)}
-            </span>
+            {isSafeLogoSrc(profile?.logoUrl) ? (
+              <img
+                src={profile!.logoUrl}
+                alt={profile?.displayName || businessLabel}
+                className="h-8 w-8 shrink-0 rounded-full border border-[#2563EB]/20 bg-white object-cover shadow-xs"
+              />
+            ) : (
+              <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-[#DBEAFE] text-[11px] font-extrabold text-[#1E3A8A] ring-1 ring-white">
+                {getInitials(profile)}
+              </span>
+            )}
             {!collapsed && (
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-xs font-bold text-[#0f172a]">
@@ -465,7 +486,7 @@ export function Sidebar({
             onClick={onSignOut}
             title="Keluar Akun"
             aria-label="Keluar Akun"
-            className={`flex shrink-0 items-center justify-center rounded-lg border border-[#fbcfe8] bg-white text-[#db2777] transition-colors hover:bg-[#fdf2f8] ${
+            className={`flex shrink-0 items-center justify-center rounded-lg border border-[#2563EB]/20 bg-white/80 text-[#0F172A]/70 transition-colors hover:border-[#2563EB]/45 hover:bg-[#EFF6FF] hover:text-[#2563EB] ${
               collapsed ? 'h-9 w-9' : 'h-8 w-8'
             }`}
           >

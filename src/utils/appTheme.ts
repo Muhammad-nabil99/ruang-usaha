@@ -39,17 +39,17 @@ export interface ThemeColorPreset {
 export const APP_THEME_COLORS: ThemeColorPreset[] = [
   {
     id: 'blue',
-    name: 'Biru',
+    name: 'Biru Kura Flow-In',
     primary: '#2563eb',
     primaryHover: '#1d4ed8',
     primaryRgb: '37, 99, 235',
-    gradientPair: '#ec4899',
-    gradientPairRgb: '236, 72, 153',
+    gradientPair: '#0284c7',
+    gradientPairRgb: '2, 132, 199',
     softA: '#eff6ff',
     softB: '#dbeafe',
-    bgBase: '#eaf2ff',
-    border: 'rgba(147, 197, 253, 0.78)',
-    borderBottom: 'rgba(59, 130, 246, 0.85)',
+    bgBase: '#eef5ff',
+    border: 'rgba(255, 255, 255, 0.85)',
+    borderBottom: 'rgba(147, 197, 253, 0.55)',
   },
   {
     id: 'pink',

@@ -14,6 +14,7 @@ import {
   updateUserProfileApi,
 } from './api/recordsApi';
 import { AuthScreen } from './components/AuthScreen';
+import { BrandIcon } from './components/BrandIcon';
 import { DashboardPage } from './components/DashboardPage';
 import { DataPage } from './components/DataPage';
 import { DebtsPage } from './components/DebtsPage';
@@ -29,6 +30,7 @@ import { ReportsPage } from './components/ReportsPage';
 import { Sidebar } from './components/Sidebar';
 import { SuperAdminPage } from './components/SuperAdminPage';
 import { ThemePickerPanel } from './components/ThemePickerPanel';
+import { LandingPage } from './landing/LandingPage';
 import { supabase } from './lib/supabaseClient';
 import { getCurrentAppUser, toAppUser, type AppUser } from './lib/supabaseAuth';
 import { useOnlineStatus } from './hooks/useOnlineStatus';
@@ -106,7 +108,7 @@ const QUICK_MENU_ITEMS: { id: PageId; label: string; keywords: string }[] = [
 const PENDING_PROFILE_STORAGE_KEY = 'ru_pending_profile_meta';
 
 function getUserInitials(profile: UserProfile | null, user: AppUser | null): string {
-  const source = profile?.businessName || profile?.displayName || user?.displayName || user?.email || 'RU';
+  const source = profile?.businessName || profile?.displayName || user?.displayName || user?.email || 'KF';
   const words = source.trim().split(/\s+/).filter(Boolean);
   if (words.length >= 2) {
     return (words[0][0] + words[1][0]).toUpperCase();
@@ -151,8 +153,42 @@ function withNetworkTimeout<T>(promise: Promise<T>, ms = 5000): Promise<T> {
   });
 }
 
+function detectWorkspaceRouteFromLocation(): {
+  view: 'landing' | 'workspace';
+  authMode: 'login' | 'register';
+} {
+  if (typeof window === 'undefined') {
+    return { view: 'landing', authMode: 'login' };
+  }
+  const pathname = window.location.pathname.toLowerCase();
+  const search = window.location.search;
+  const hash = window.location.hash;
+  const isAuthCallback =
+    /[?&](code|token_hash|error_description)=/.test(search) ||
+    /access_token=|type=(signup|recovery|magiclink)/.test(hash);
+
+  if (pathname.startsWith('/register')) {
+    return { view: 'workspace', authMode: 'register' };
+  }
+  if (
+    isAuthCallback ||
+    pathname.startsWith('/dashboard') ||
+    pathname.startsWith('/app') ||
+    pathname.startsWith('/login')
+  ) {
+    return { view: 'workspace', authMode: 'login' };
+  }
+  return { view: 'landing', authMode: 'login' };
+}
+
 export default function App() {
   const isOnline = useOnlineStatus();
+  const initialRoute = useMemo(() => detectWorkspaceRouteFromLocation(), []);
+  const [appView, setAppView] = useState<'landing' | 'workspace'>(initialRoute.view);
+  const [initialAuthMode, setInitialAuthMode] = useState<'login' | 'register'>(
+    initialRoute.authMode
+  );
+  const [selectedPlanBadge, setSelectedPlanBadge] = useState('');
   const [authReady, setAuthReady] = useState(false);
   const [authUser, setAuthUser] = useState<AppUser | null>(null);
   const [authTick, setAuthTick] = useState(0);
@@ -202,6 +238,42 @@ export default function App() {
   useEffect(() => {
     applyAppTheme();
     return subscribeAppTheme(() => {});
+  }, []);
+
+  useEffect(() => {
+    const handlePopState = () => {
+      const nextRoute = detectWorkspaceRouteFromLocation();
+      setAppView(nextRoute.view);
+      setInitialAuthMode(nextRoute.authMode);
+    };
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
+
+  const navigateToWorkspace = useCallback(
+    (mode: 'login' | 'register' = 'login', planName?: string) => {
+      setInitialAuthMode(mode);
+      setSelectedPlanBadge(planName || '');
+      setAppView('workspace');
+      if (typeof window !== 'undefined') {
+        const targetPath = '/dashboard';
+        if (window.location.pathname !== targetPath) {
+          window.history.pushState({}, '', targetPath);
+        }
+        window.scrollTo({ top: 0, behavior: 'auto' });
+      }
+    },
+    []
+  );
+
+  const navigateToLanding = useCallback(() => {
+    setAppView('landing');
+    if (typeof window !== 'undefined') {
+      if (window.location.pathname !== '/') {
+        window.history.pushState({}, '', '/');
+      }
+      window.scrollTo({ top: 0, behavior: 'auto' });
+    }
   }, []);
 
   const showToast = useCallback((text: string) => {
@@ -391,10 +463,11 @@ export default function App() {
     try {
       await supabase.auth.signOut();
       setProfileModalOpen(false);
+      navigateToLanding();
     } catch (err) {
       showToast(formatReadableError(err, 'Gagal keluar dari akun.'));
     }
-  }, [showToast]);
+  }, [navigateToLanding, showToast]);
 
   useEffect(() => {
     const cleanupPrint = () => {
@@ -1260,14 +1333,23 @@ export default function App() {
     return results.slice(0, 7);
   }, [globalQuery, rows, isSuperAdmin]);
 
+  if (appView === 'landing') {
+    return (
+      <LandingPage
+        isAuthenticated={Boolean(authReady && authUser && authUser.emailVerified)}
+        onEnterApp={navigateToWorkspace}
+      />
+    );
+  }
+
   if (!authReady) {
     return (
-      <div className="min-h-screen bg-transparent grid place-items-center px-6">
-        <div className="rounded-2xl border border-[#bfdbfe] bg-gradient-to-br from-white via-[#eff6ff] to-[#fdf2f8] px-8 py-6 text-center shadow-[0_16px_36px_-10px_rgba(37,99,235,0.22)]">
-          <div className="mx-auto grid h-12 w-12 place-items-center rounded-xl bg-gradient-to-br from-[#2563eb] to-[#ec4899] text-white font-extrabold text-lg shadow-md">
-            R
+      <div className="min-h-screen bg-blue-mesh grid place-items-center px-6">
+        <div className="rounded-3xl glass-surface-strong px-8 py-6 text-center">
+          <div className="mx-auto flex justify-center">
+            <BrandIcon size="lg" />
           </div>
-          <p className="mt-3 text-sm font-bold text-[#1e293b]">Menyiapkan sesi akun...</p>
+          <p className="mt-3 text-sm font-bold text-[#0F172A]">Menyiapkan sesi Kura Flow-In...</p>
         </div>
       </div>
     );
@@ -1277,6 +1359,9 @@ export default function App() {
     return (
       <AuthScreen
         unverifiedUser={authUser && !authUser.emailVerified ? authUser : null}
+        initialMode={initialAuthMode}
+        selectedPlanBadge={selectedPlanBadge}
+        onBackToLanding={navigateToLanding}
         onVerificationReloaded={handleVerificationReloaded}
         onPendingProfileMeta={handlePendingProfileMeta}
       />
@@ -1285,7 +1370,12 @@ export default function App() {
 
   return (
     <>
-      <div id="app-shell" className="flex min-h-screen bg-transparent">
+      <div
+        id="app-shell"
+        className={`flex bg-transparent overflow-x-hidden ${
+          page === 'dashboard' ? 'min-h-dvh lg:h-dvh lg:overflow-hidden' : 'min-h-screen'
+        }`}
+      >
         <Sidebar
           activePage={page}
           profile={profile}
@@ -1294,11 +1384,22 @@ export default function App() {
           dueSoonCount={dueSoonCount}
           onNavigate={setPage}
           onOpenProfileModal={openProfileModal}
+          onGoToLanding={navigateToLanding}
           onSignOut={handleSignOut}
         />
 
-        <main className="min-w-0 flex-1 bg-transparent max-w-[1600px] mx-auto px-4 pt-3 pb-12 md:px-8 md:pt-5">
-          <header className="app-topbar flex min-h-[64px] flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#bfdbfe]/80 border-b-[3px] border-b-[#a5b4fc]/90 bg-gradient-to-r from-white/95 via-[#eff6ff]/92 to-[#fdf2f8]/92 px-4 py-2.5 shadow-[0_14px_30px_-10px_rgba(37,99,235,0.20),0_6px_14px_-4px_rgba(236,72,153,0.12),inset_0_1.5px_0_rgba(255,255,255,0.98)] backdrop-blur-md">
+        <main
+          className={`min-w-0 flex-1 bg-transparent max-w-[1600px] mx-auto px-3 sm:px-4 md:px-6 lg:px-7 ${
+            page === 'dashboard'
+              ? 'pt-2.5 pb-3 flex flex-col lg:h-dvh lg:overflow-hidden'
+              : 'pt-3 pb-12 md:pt-5'
+          }`}
+        >
+          <header
+            className={`app-topbar shrink-0 flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-white/85 bg-white/70 px-3.5 sm:px-4 shadow-[0_12px_30px_-14px_rgba(37,99,235,0.18)] backdrop-blur-xl ${
+              page === 'dashboard' ? 'min-h-[54px] py-1.5' : 'min-h-[64px] py-2.5'
+            }`}
+          >
             {/* Search Bar (Left) */}
             <div className="relative flex-1 min-w-[200px] max-w-[440px]">
               <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[#2563eb]" />
@@ -1463,7 +1564,7 @@ export default function App() {
               {page === 'dashboard' && (
                 <DashboardPage
                   rows={rows}
-                  businessName={profile?.businessName || 'Ruang Usaha'}
+                  businessName={profile?.businessName || 'Kura Flow-In'}
                   onNavigate={setPage}
                 />
               )}
@@ -1598,8 +1699,8 @@ export default function App() {
                   className="h-full w-full rounded-lg object-contain"
                 />
               ) : (
-                <span className="grid h-full w-full place-items-center rounded-lg bg-gradient-to-br from-[#2563eb] to-[#ec4899] text-sm font-extrabold text-white">
-                  {(editBusinessName || editDisplayName || 'RU').slice(0, 2).toUpperCase()}
+                <span className="grid h-full w-full place-items-center rounded-lg bg-gradient-to-br from-[#2563EB] to-[#0284C7] text-sm font-extrabold text-white">
+                  {(editBusinessName || editDisplayName || 'KF').slice(0, 2).toUpperCase()}
                 </span>
               )}
             </div>

@@ -903,7 +903,7 @@ export function HistoryPage({
               type="button"
               onClick={() =>
                 onPrintHtml(
-                  `<h2>Rekap Hutang Customer · Ruang Usaha</h2><table><thead><tr><th>Customer</th><th>Transaksi</th><th>Total</th><th>Terbayar</th><th>Sisa</th><th>Riwayat cicilan</th></tr></thead><tbody>${debtGroups
+                  `<h2>Rekap Hutang Customer · Kura Flow-In</h2><table><thead><tr><th>Customer</th><th>Transaksi</th><th>Total</th><th>Terbayar</th><th>Sisa</th><th>Riwayat cicilan</th></tr></thead><tbody>${debtGroups
                     .map(
                       (g) =>
                         `<tr>${[

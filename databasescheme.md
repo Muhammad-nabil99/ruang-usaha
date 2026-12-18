@@ -1,4 +1,4 @@
-# Ruang Usaha v3.0 — Enterprise PostgreSQL & Supabase Schema (`sqlquery.md`)
+# Ruang Usaha v3.0 — Enterprise PostgreSQL & Supabase Schema (`databasescheme.md`)
 
 Dokumen ini berisi **skema database PostgreSQL lengkap dan ternormalisasi (Enterprise v3.0)** untuk **Ruang Usaha — POS, Multi-Outlet, Manajemen Persediaan Dual-UOM, Produksi Batch, Hutang-Piutang & Pembukuan Akuntansi UMKM**, sekaligus menjaga kompatibilitas penuh (`profiles`, `records`, `wa_logs`, `admins`) dengan mesin sinkronisasi *offline-first* aplikasi saat ini.
 
@@ -94,12 +94,22 @@ create table if not exists public.profiles (
   updated_at              timestamptz not null default now()
 );
 
--- Pastikan kolom tambahan v3.0 tersedia jika tabel profiles sudah dibuat sebelumnya
-alter table public.profiles add column if not exists paper_scale_mode text not null default 'auto';
-alter table public.profiles add column if not exists print_color_mode text not null default 'color';
-alter table public.profiles add column if not exists theme_color text not null default 'blue';
-alter table public.profiles add column if not exists theme_mode text not null default 'gradient';
-alter table public.profiles add column if not exists timezone text not null default 'Asia/Makassar';
+-- Pastikan kolom tambahan v3.0 beserta CHECK constraint tersedia jika tabel profiles sudah dibuat sebelumnya
+alter table public.profiles
+  add column if not exists paper_scale_mode text not null default 'auto'
+    check (paper_scale_mode in ('auto', '58mm', '80mm', 'a4'));
+alter table public.profiles
+  add column if not exists print_color_mode text not null default 'color'
+    check (print_color_mode in ('bw', 'color'));
+alter table public.profiles
+  add column if not exists theme_color text not null default 'blue'
+    check (theme_color in ('blue', 'pink', 'emerald', 'indigo', 'orange', 'teal', 'red', 'amber', 'cyan', 'slate'));
+alter table public.profiles
+  add column if not exists theme_mode text not null default 'gradient'
+    check (theme_mode in ('gradient', 'solid'));
+alter table public.profiles
+  add column if not exists timezone text not null default 'Asia/Makassar'
+    check (char_length(timezone) <= 64);
 
 -- 1.2 Tabel Master Usaha / Entitas Bisnis (mendukung pemilik dengan >1 unit usaha)
 create table if not exists public.businesses (
@@ -935,6 +945,46 @@ drop trigger if exists on_auth_user_created on auth.users;
 create trigger on_auth_user_created
   after insert on auth.users
   for each row execute function private.handle_new_auth_user();
+
+-- Backfill otomatis bisnis utama & outlet pusat untuk akun lama yang sudah ada sebelum migrasi v3.0
+do $$
+declare
+  rec record;
+  v_biz_id uuid;
+  v_outlet_id uuid;
+begin
+  for rec in
+    select p.*
+    from public.profiles p
+    where not exists (
+      select 1 from public.businesses b where b.owner_id = p.uid and b.is_primary = true
+    )
+  loop
+    insert into public.businesses (
+      owner_id, name, phone, whatsapp_number, email, address, social_media, logo_url, is_primary
+    )
+    values (
+      rec.uid,
+      coalesce(nullif(trim(rec.business_name), ''), 'Usaha Saya'),
+      rec.phone_number,
+      rec.whatsapp_number,
+      rec.email,
+      rec.address,
+      rec.social_media,
+      rec.logo_url,
+      true
+    )
+    returning id into v_biz_id;
+
+    insert into public.outlets (business_id, owner_id, code, name, address, phone, is_main)
+    values (v_biz_id, rec.uid, 'PUSAT', 'Outlet Utama', rec.address, rec.phone_number, true)
+    returning id into v_outlet_id;
+
+    insert into public.business_members (business_id, outlet_id, user_id, role, is_active)
+    values (v_biz_id, v_outlet_id, rec.uid, 'owner', true)
+    on conflict (business_id, user_id) do nothing;
+  end loop;
+end $$;
 
 -- ============================================================================
 -- BAGIAN 8: FUNGSI HELPER OTORISASI DI SCHEMA PRIVAT (SECURITY DEFINER)

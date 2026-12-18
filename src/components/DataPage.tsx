@@ -104,7 +104,7 @@ export function DataPage({
   }
 
   function handleDownloadBackup() {
-    const filename = `ruang-usaha-backup-${dayKey(nowIso())}.json`;
+    const filename = `kura-flow-in-backup-${dayKey(nowIso())}.json`;
     downloadBlob(makeBackupJson(), filename, 'application/json;charset=utf-8');
     onToast(`Berkas ${filename} berhasil diunduh.`);
   }
@@ -122,7 +122,10 @@ export function DataPage({
       onToast('Berkas JSON tidak valid.');
       return;
     }
-    if (data.format !== 'ruang-usaha-v1' || !Array.isArray(data.records)) {
+    if (
+      (data.format !== 'ruang-usaha-v1' && data.format !== 'kura-flow-in-v1') ||
+      !Array.isArray(data.records)
+    ) {
       onToast('Format cadangan tidak dikenali.');
       return;
     }

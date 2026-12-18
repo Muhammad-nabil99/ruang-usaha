@@ -85,7 +85,7 @@ export function WhatsappReportPanel({
     () =>
       buildDailyWhatsappReportText(
         rows,
-        profile?.businessName || 'Ruang Usaha',
+        profile?.businessName || 'Kura Flow-In',
         effectiveDate
       ),
     [rows, profile?.businessName, effectiveDate]

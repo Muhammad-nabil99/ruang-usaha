@@ -28,7 +28,7 @@ export function PWAInstallButton({
         onClick={async () => {
           const accepted = await install();
           if (accepted && onInstalledToast) {
-            onInstalledToast('Aplikasi Ruang Usaha berhasil dipasang untuk akses offline.');
+            onInstalledToast('Aplikasi Kura Flow-In berhasil dipasang untuk akses offline.');
           }
         }}
         title="Pasang sebagai Aplikasi Offline di perangkat Anda"
@@ -66,7 +66,7 @@ export function PWAInstallButton({
         >
           <div className="space-y-3 text-xs leading-relaxed text-[#1e293b]">
             <p>
-              Agar <strong>Ruang Usaha</strong> bisa dibuka seperti aplikasi biasa dan tetap berjalan
+              Agar <strong>Kura Flow-In</strong> bisa dibuka seperti aplikasi biasa dan tetap berjalan
               saat mati lampu / tanpa internet:
             </p>
             <ol className="list-decimal space-y-2 pl-4 font-semibold">

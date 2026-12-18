@@ -526,7 +526,7 @@ export function SuperAdminPage({ currentUid, onPrintHtml, onToast }: SuperAdminP
     if (!selectedRecap) return '';
     const p = selectedRecap.profile;
     const lines = [
-      `*REKAPAN TRANSAKSI USER — RUANG USAHA*`,
+      `*REKAPAN TRANSAKSI USER — KURA FLOW-IN*`,
       ...(recapTitleNote.trim() ? [`Catatan Admin: ${recapTitleNote.trim()}`] : []),
       `Usaha: *${p.businessName}*`,
       `Pemilik: ${p.displayName} (${p.email})`,
