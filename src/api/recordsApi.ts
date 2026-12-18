@@ -1,22 +1,5 @@
-import type { User } from 'firebase/auth';
-import {
-  collection,
-  deleteDoc,
-  doc,
-  getDoc,
-  getDocFromCache,
-  getDocs,
-  onSnapshot,
-  query,
-  serverTimestamp,
-  setDoc,
-  Timestamp,
-  updateDoc,
-  where,
-  writeBatch,
-  type Unsubscribe,
-} from 'firebase/firestore';
-import { auth, db, handleFirestoreError, OperationType } from '../firebase';
+import { supabase } from '../lib/supabaseClient';
+import { handleDbError, OperationType, type AppUser } from '../lib/supabaseAuth';
 import type {
   AdminRole,
   AdminUserOverview,
@@ -34,6 +17,9 @@ import {
   saveCachedProfile,
 } from '../utils/offlineStore';
 
+type Unsubscribe = () => void;
+type DbRow = Record<string, unknown>;
+
 const ALLOWED_KINDS = new Set<string>([
   'product',
   'restock',
@@ -50,6 +36,11 @@ const ALLOWED_KINDS = new Set<string>([
 ]);
 
 const ID_PATTERN = /^[a-zA-Z0-9_-]{1,128}$/;
+const WA_TIME_PATTERN = /^([01][0-9]|2[0-3]):[0-5][0-9]$/;
+const SAFE_DATA_IMAGE_PATTERN = /^data:image\/(png|jpeg|jpg|webp|gif);base64,[A-Za-z0-9+/=]+$/;
+const SAFE_HTTPS_URL_PATTERN = /^https:\/\/[^\s]+$/;
+
+export const SUPER_ADMIN_EMAIL = 'infodikbudsultra@gmail.com';
 
 function sanitizeId(value: unknown, fallback?: string): string {
   const s = typeof value === 'string' ? value.trim() : '';
@@ -67,9 +58,6 @@ function safeNum(value: unknown): number {
   return Number.isFinite(n) ? n : 0;
 }
 
-const SAFE_DATA_IMAGE_PATTERN = /^data:image\/(png|jpeg|jpg|webp|gif);base64,[A-Za-z0-9+/=]+$/;
-const SAFE_HTTPS_URL_PATTERN = /^https:\/\/[^\s]+$/;
-
 function sanitizeLogoUrl(value: unknown): string {
   const s = typeof value === 'string' ? value.trim() : '';
   if (!s || s.length > 200000) return '';
@@ -85,7 +73,10 @@ function sanitizePlainValue(v: unknown): string | number | boolean | null {
   return String(v).slice(0, 200);
 }
 
-function sanitizeMap(obj: Record<string, unknown>, maxKeys = 20): Record<string, string | number | boolean | null> {
+function sanitizeMap(
+  obj: Record<string, unknown>,
+  maxKeys = 20
+): Record<string, string | number | boolean | null> {
   const result: Record<string, string | number | boolean | null> = {};
   const entries = Object.entries(obj).slice(0, maxKeys);
   for (const [k, v] of entries) {
@@ -107,7 +98,10 @@ function sanitizeMap(obj: Record<string, unknown>, maxKeys = 20): Record<string,
 function extractNativePayload(
   kind: string,
   payloadStr: unknown
-): { items?: Record<string, string | number | boolean | null>[]; meta?: Record<string, string | number | boolean | null> } {
+): {
+  items?: Record<string, string | number | boolean | null>[];
+  meta?: Record<string, string | number | boolean | null>;
+} {
   if (typeof payloadStr !== 'string' || !payloadStr.trim()) {
     return {};
   }
@@ -116,17 +110,20 @@ function extractNativePayload(
     if ((kind === 'sale' || kind === 'batch') && Array.isArray(parsed)) {
       const items = parsed
         .slice(0, 200)
-        .filter((el): el is Record<string, unknown> => Boolean(el) && typeof el === 'object' && !Array.isArray(el))
+        .filter(
+          (el): el is Record<string, unknown> =>
+            Boolean(el) && typeof el === 'object' && !Array.isArray(el)
+        )
         .map((el) => sanitizeMap(el, 12));
       return { items };
-    }
-    if (kind === 'restock' && parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
-      return { meta: sanitizeMap(parsed as Record<string, unknown>, 20) };
     }
     if (Array.isArray(parsed)) {
       const items = parsed
         .slice(0, 200)
-        .filter((el): el is Record<string, unknown> => Boolean(el) && typeof el === 'object' && !Array.isArray(el))
+        .filter(
+          (el): el is Record<string, unknown> =>
+            Boolean(el) && typeof el === 'object' && !Array.isArray(el)
+        )
         .map((el) => sanitizeMap(el, 12));
       return { items };
     }
@@ -139,18 +136,20 @@ function extractNativePayload(
   return {};
 }
 
-function buildFirestoreRecordData(
-  uid: string,
-  record: Partial<BusinessRecord>
-): Record<string, unknown> {
+function unwrap<T>(res: { data: T; error: unknown }): T {
+  if (res.error) throw res.error;
+  return res.data;
+}
+
+function buildRecordRow(uid: string, record: Partial<BusinessRecord>): DbRow {
   const kind = ALLOWED_KINDS.has(String(record.kind))
     ? (String(record.kind) as RecordKind)
     : 'expense';
   const refId = sanitizeId(record.ref_id);
   const { items, meta } = extractNativePayload(kind, record.payload);
 
-  const docData: Record<string, unknown> = {
-    ownerId: sanitizeId(uid),
+  const row: DbRow = {
+    owner_id: uid,
     kind,
     ref_id: refId,
     name: clampStr(record.name, 200),
@@ -166,17 +165,13 @@ function buildFirestoreRecordData(
     voided: Boolean(record.voided),
   };
 
-  if (items !== undefined) {
-    docData.items = items;
-  }
-  if (meta !== undefined) {
-    docData.meta = meta;
-  }
-
-  return docData;
+  if (items !== undefined) row.items = items;
+  if (meta !== undefined) row.meta = meta;
+  return row;
 }
 
-function mapSnapshotToRecord(id: string, data: Record<string, unknown>): BusinessRecord & { _sortMs: number } {
+function mapRowToRecord(data: DbRow): BusinessRecord & { _sortMs: number } {
+  const id = String(data.id ?? '');
   let payload = '';
   if (Array.isArray(data.items)) {
     payload = JSON.stringify(data.items);
@@ -185,9 +180,11 @@ function mapSnapshotToRecord(id: string, data: Record<string, unknown>): Busines
   }
 
   let sortMs = 0;
-  if (data.createdAt instanceof Timestamp) {
-    sortMs = data.createdAt.toMillis();
-  } else if (typeof data.date === 'string') {
+  if (typeof data.created_at === 'string') {
+    const parsed = Date.parse(data.created_at);
+    if (Number.isFinite(parsed)) sortMs = parsed;
+  }
+  if (!sortMs && typeof data.date === 'string') {
     const parsed = Date.parse(data.date);
     if (Number.isFinite(parsed)) sortMs = parsed;
   }
@@ -212,113 +209,144 @@ function mapSnapshotToRecord(id: string, data: Record<string, unknown>): Busines
   };
 }
 
-const WA_TIME_PATTERN = /^([01][0-9]|2[0-3]):[0-5][0-9]$/;
+function sortAndStrip(mapped: (BusinessRecord & { _sortMs: number })[]): BusinessRecord[] {
+  mapped.sort(
+    (a, b) => a._sortMs - b._sortMs || (a.__backendId || '').localeCompare(b.__backendId || '')
+  );
+  return mapped.map(({ _sortMs: _omit, ...rec }) => rec);
+}
+
+function mapRowToWaLog(data: DbRow, uid: string): WaReportLog {
+  const status =
+    data.status === 'sent' || data.status === 'pending_gateway' || data.status === 'failed'
+      ? data.status
+      : 'pending_gateway';
+  const triggerMode = data.trigger_mode === 'auto_2200' ? 'auto_2200' : 'manual_test';
+  return {
+    id: String(data.id ?? ''),
+    ownerId: String(data.owner_id || uid),
+    reportDate: String(data.report_date || ''),
+    phone: String(data.phone || ''),
+    status,
+    provider: String(data.provider || 'none'),
+    triggerMode,
+    summaryText: String(data.summary_text || ''),
+    errorMessage: String(data.error_message || ''),
+    createdAt:
+      typeof data.created_at === 'string' ? data.created_at : String(data.report_date || ''),
+  } as WaReportLog;
+}
+
+function mapRowToUserProfile(data: DbRow, fallbackUid = ''): UserProfile {
+  const rawPhone = normalizeWhatsappNumber(String(data.whatsapp_number || ''));
+  const rawTime = String(data.wa_report_time || '22:00');
+  return {
+    uid: String(data.uid || fallbackUid),
+    email: String(data.email || ''),
+    displayName: String(data.display_name || 'Pemilik Usaha'),
+    businessName: String(data.business_name || 'Usaha Saya'),
+    phoneNumber: clampStr(data.phone_number || rawPhone || '', 24),
+    address: clampStr(data.address || '', 300),
+    socialMedia: clampStr(data.social_media || '', 200),
+    logoUrl: sanitizeLogoUrl(data.logo_url),
+    whatsappNumber: rawPhone.slice(0, 24),
+    waDailyReportEnabled: Boolean(data.wa_daily_report_enabled),
+    waReportTime: WA_TIME_PATTERN.test(rawTime) ? rawTime : '22:00',
+    waLastSentDate: clampStr(data.wa_last_sent_date || '', 10),
+  };
+}
+
+function profileToRow(profile: UserProfile): DbRow {
+  return {
+    uid: profile.uid,
+    email: profile.email,
+    display_name: profile.displayName,
+    business_name: profile.businessName,
+    phone_number: profile.phoneNumber,
+    address: profile.address,
+    social_media: profile.socialMedia,
+    logo_url: profile.logoUrl,
+    whatsapp_number: profile.whatsappNumber,
+    wa_daily_report_enabled: profile.waDailyReportEnabled,
+    wa_report_time: profile.waReportTime,
+    wa_last_sent_date: profile.waLastSentDate,
+  };
+}
 
 export async function ensureUserProfile(
-  user: User,
+  user: AppUser,
   preferredDisplayName?: string,
   preferredBusinessName?: string,
   preferredWhatsappNumber?: string
 ): Promise<UserProfile> {
-  const path = `users/${user.uid}`;
-  const ref = doc(db, 'users', user.uid);
+  const path = `profiles/${user.uid}`;
   const isOnline = typeof navigator === 'undefined' ? true : navigator.onLine;
   try {
-    if (user.emailVerified && isOnline) {
-      try {
-        const tokenResult = await user.getIdTokenResult();
-        if (tokenResult.claims.email_verified !== true) {
-          await user.getIdToken(true);
-        }
-      } catch (tokenErr) {
-        if (!isNetworkOrOfflineError(tokenErr)) throw tokenErr;
-      }
-    }
-
-    let snap = null;
     if (!isOnline) {
-      try {
-        snap = await getDocFromCache(ref);
-      } catch {
-        snap = null;
-      }
-      if (!snap) {
-        const cached = await loadCachedProfile(user.uid);
-        if (cached) return cached;
-      }
+      const cached = await loadCachedProfile(user.uid);
+      if (cached) return cached;
     }
 
-    if (!snap) {
+    if (isOnline) {
+      let row: DbRow | null = null;
       try {
-        snap = await getDoc(ref);
+        row = unwrap(
+          await supabase.from('profiles').select().eq('uid', user.uid).maybeSingle()
+        ) as DbRow | null;
       } catch (getErr) {
         if (isNetworkOrOfflineError(getErr)) {
-          try {
-            snap = await getDocFromCache(ref);
-          } catch {
-            snap = null;
-          }
-          if (!snap) {
-            const cached = await loadCachedProfile(user.uid);
-            if (cached) return cached;
-          }
+          const cached = await loadCachedProfile(user.uid);
+          if (cached) return cached;
         } else {
           throw getErr;
         }
       }
+
+      if (row) {
+        const profile = mapRowToUserProfile(row, user.uid);
+        if (!profile.email) profile.email = user.email || '';
+        saveCachedProfile(user.uid, profile);
+        return profile;
+      }
     }
 
-    if (snap && snap.exists()) {
-      const data = snap.data();
-      const rawPhone = normalizeWhatsappNumber(String(data.whatsappNumber || ''));
-      const rawTime = String(data.waReportTime || '22:00');
-      const profile: UserProfile = {
-        uid: user.uid,
-        email: String(data.email || user.email || ''),
-        displayName: String(data.displayName || user.displayName || 'Pemilik Usaha'),
-        businessName: String(data.businessName || 'Usaha Saya'),
-        phoneNumber: clampStr(data.phoneNumber || rawPhone || '', 24),
-        address: clampStr(data.address || '', 300),
-        socialMedia: clampStr(data.socialMedia || '', 200),
-        logoUrl: sanitizeLogoUrl(data.logoUrl),
-        whatsappNumber: rawPhone.slice(0, 24),
-        waDailyReportEnabled: Boolean(data.waDailyReportEnabled),
-        waReportTime: WA_TIME_PATTERN.test(rawTime) ? rawTime : '22:00',
-        waLastSentDate: clampStr(data.waLastSentDate || '', 10),
-      };
-      saveCachedProfile(user.uid, profile);
-      return profile;
-    }
+    const meta = user.metadata || {};
+    const metaDisplay = typeof meta.display_name === 'string' ? meta.display_name : '';
+    const metaBusiness = typeof meta.business_name === 'string' ? meta.business_name : '';
+    const metaWhatsapp = typeof meta.whatsapp_number === 'string' ? meta.whatsapp_number : '';
 
     const email = clampStr(user.email || `${user.uid}@user.local`, 200);
     const fallbackName = email.includes('@') ? email.split('@')[0] : 'Pemilik Usaha';
     const displayName =
-      clampStr(preferredDisplayName?.trim() || user.displayName?.trim() || fallbackName, 120) ||
-      'Pemilik Usaha';
+      clampStr(
+        preferredDisplayName?.trim() ||
+          metaDisplay.trim() ||
+          user.displayName?.trim() ||
+          fallbackName,
+        120
+      ) || 'Pemilik Usaha';
     const businessName =
-      clampStr(preferredBusinessName?.trim() || `Usaha ${displayName}`, 120) || 'Usaha Saya';
-    const whatsappNumber = normalizeWhatsappNumber(preferredWhatsappNumber || '').slice(0, 24);
-    const phoneNumber = whatsappNumber;
-    const address = '';
-    const socialMedia = '';
-    const logoUrl = '';
-    const waDailyReportEnabled = whatsappNumber.length >= 8;
-    const waReportTime = '22:00';
-    const waLastSentDate = '';
+      clampStr(
+        preferredBusinessName?.trim() || metaBusiness.trim() || `Usaha ${displayName}`,
+        120
+      ) || 'Usaha Saya';
+    const whatsappNumber = normalizeWhatsappNumber(
+      preferredWhatsappNumber || metaWhatsapp || ''
+    ).slice(0, 24);
 
     const createdProfile: UserProfile = {
       uid: user.uid,
       email,
       displayName,
       businessName,
-      phoneNumber,
-      address,
-      socialMedia,
-      logoUrl,
+      phoneNumber: whatsappNumber,
+      address: '',
+      socialMedia: '',
+      logoUrl: '',
       whatsappNumber,
-      waDailyReportEnabled,
-      waReportTime,
-      waLastSentDate,
+      waDailyReportEnabled: whatsappNumber.length >= 8,
+      waReportTime: '22:00',
+      waLastSentDate: '',
     };
 
     if (!isOnline) {
@@ -326,22 +354,11 @@ export async function ensureUserProfile(
       return createdProfile;
     }
 
-    await setDoc(ref, {
-      uid: user.uid,
-      email,
-      displayName,
-      businessName,
-      phoneNumber,
-      address,
-      socialMedia,
-      logoUrl,
-      whatsappNumber,
-      waDailyReportEnabled,
-      waReportTime,
-      waLastSentDate,
-      createdAt: serverTimestamp(),
-      updatedAt: serverTimestamp(),
-    });
+    unwrap(
+      await supabase
+        .from('profiles')
+        .upsert(profileToRow(createdProfile), { onConflict: 'uid', ignoreDuplicates: true })
+    );
 
     saveCachedProfile(user.uid, createdProfile);
     return createdProfile;
@@ -350,7 +367,7 @@ export async function ensureUserProfile(
       const cached = await loadCachedProfile(user.uid);
       if (cached) return cached;
     }
-    handleFirestoreError(error, OperationType.WRITE, path);
+    handleDbError(error, OperationType.WRITE, path);
   }
 }
 
@@ -372,8 +389,7 @@ export async function updateUserProfileApi(
     >
   >
 ): Promise<UserProfile> {
-  const path = `users/${profile.uid}`;
-  const ref = doc(db, 'users', profile.uid);
+  const path = `profiles/${profile.uid}`;
   const displayName =
     updates.displayName !== undefined
       ? clampStr(updates.displayName.trim(), 120) || profile.displayName
@@ -415,36 +431,37 @@ export async function updateUserProfileApi(
       ? clampStr(updates.waLastSentDate, 10)
       : profile.waLastSentDate;
 
+  const next: UserProfile = {
+    ...profile,
+    displayName,
+    businessName,
+    phoneNumber,
+    address,
+    socialMedia,
+    logoUrl,
+    whatsappNumber,
+    waDailyReportEnabled,
+    waReportTime,
+    waLastSentDate,
+  };
+
   try {
-    await updateDoc(ref, {
-      displayName,
-      businessName,
-      phoneNumber,
-      address,
-      socialMedia,
-      logoUrl,
-      whatsappNumber,
-      waDailyReportEnabled,
-      waReportTime,
-      waLastSentDate,
-      updatedAt: serverTimestamp(),
-    });
-    return {
-      ...profile,
-      displayName,
-      businessName,
-      phoneNumber,
-      address,
-      socialMedia,
-      logoUrl,
-      whatsappNumber,
-      waDailyReportEnabled,
-      waReportTime,
-      waLastSentDate,
-    };
+    unwrap(await supabase.from('profiles').upsert(profileToRow(next), { onConflict: 'uid' }));
+    return next;
   } catch (error) {
-    handleFirestoreError(error, OperationType.UPDATE, path);
+    handleDbError(error, OperationType.UPDATE, path);
   }
+}
+
+async function fetchRecordRows(uid: string): Promise<DbRow[]> {
+  const { data, error } = await supabase
+    .from('records')
+    .select()
+    .eq('owner_id', uid)
+    .order('created_at', { ascending: true })
+    .range(0, 4999);
+  if (error) throw error;
+  return (data || []) as DbRow[];
 }
 
 export function subscribeUserRecords(
@@ -452,23 +469,83 @@ export function subscribeUserRecords(
   onData: (records: BusinessRecord[]) => void,
   onError: (err: Error) => void
 ): Unsubscribe {
-  const path = `users/${uid}/records`;
-  const q = query(collection(db, 'users', uid, 'records'), where('ownerId', '==', uid));
-  return onSnapshot(
-    q,
-    (snapshot) => {
-      const mapped = snapshot.docs.map((d) => mapSnapshotToRecord(d.id, d.data()));
-      mapped.sort((a, b) => a._sortMs - b._sortMs || (a.__backendId || '').localeCompare(b.__backendId || ''));
-      onData(mapped.map(({ _sortMs: _omit, ...rec }) => rec));
-    },
-    (error) => {
-      try {
-        handleFirestoreError(error, OperationType.LIST, path);
-      } catch (wrapped) {
-        onError(wrapped instanceof Error ? wrapped : new Error(String(wrapped)));
-      }
+  const path = `records?owner_id=${uid}`;
+  const byId = new Map<string, DbRow>();
+  let closed = false;
+  let initialLoaded = false;
+  const buffered: Array<{ eventType: string; newRow: DbRow; oldRow: DbRow }> = [];
+
+  const emit = () => {
+    if (closed) return;
+    onData(sortAndStrip(Array.from(byId.values()).map(mapRowToRecord)));
+  };
+
+  const applyChange = (eventType: string, newRow: DbRow, oldRow: DbRow) => {
+    if (eventType === 'DELETE') {
+      const id = String(oldRow.id ?? '');
+      if (id) byId.delete(id);
+    } else {
+      const id = String(newRow.id ?? '');
+      if (id) byId.set(id, newRow);
     }
-  );
+  };
+
+  const reportError = (error: unknown) => {
+    if (closed) return;
+    try {
+      handleDbError(error, OperationType.LIST, path);
+    } catch (wrapped) {
+      onError(wrapped instanceof Error ? wrapped : new Error(String(wrapped)));
+    }
+  };
+
+  const loadAll = async () => {
+    try {
+      const rows = await fetchRecordRows(uid);
+      if (closed) return;
+      byId.clear();
+      for (const r of rows) byId.set(String(r.id), r);
+      initialLoaded = true;
+      for (const ev of buffered.splice(0)) applyChange(ev.eventType, ev.newRow, ev.oldRow);
+      emit();
+    } catch (error) {
+      reportError(error);
+    }
+  };
+
+  const channel = supabase
+    .channel(`records:${uid}:${crypto.randomUUID()}`)
+    .on(
+      'postgres_changes',
+      { event: '*', schema: 'public', table: 'records', filter: `owner_id=eq.${uid}` },
+      (payload) => {
+        const ev = {
+          eventType: payload.eventType,
+          newRow: (payload.new || {}) as DbRow,
+          oldRow: (payload.old || {}) as DbRow,
+        };
+        if (!initialLoaded) {
+          buffered.push(ev);
+          return;
+        }
+        applyChange(ev.eventType, ev.newRow, ev.oldRow);
+        emit();
+      }
+    )
+    .subscribe((status) => {
+      if (status === 'SUBSCRIBED' && initialLoaded) void loadAll();
+    });
+
+  void loadAll();
+
+  const handleOnline = () => void loadAll();
+  if (typeof window !== 'undefined') window.addEventListener('online', handleOnline);
+
+  return () => {
+    closed = true;
+    if (typeof window !== 'undefined') window.removeEventListener('online', handleOnline);
+    void supabase.removeChannel(channel);
+  };
 }
 
 export async function createRecordApi(
@@ -477,17 +554,13 @@ export async function createRecordApi(
   explicitDocId?: string
 ): Promise<string> {
   const docId = explicitDocId ? sanitizeId(explicitDocId) : crypto.randomUUID();
-  const path = `users/${uid}/records/${docId}`;
-  const payload = buildFirestoreRecordData(uid, record);
+  const path = `records/${docId}`;
+  const row = buildRecordRow(uid, record);
   try {
-    await setDoc(doc(db, 'users', uid, 'records', docId), {
-      ...payload,
-      createdAt: serverTimestamp(),
-      updatedAt: serverTimestamp(),
-    });
+    unwrap(await supabase.from('records').upsert({ id: docId, ...row }, { onConflict: 'id' }));
     return docId;
   } catch (error) {
-    handleFirestoreError(error, OperationType.CREATE, path);
+    handleDbError(error, OperationType.CREATE, path);
   }
 }
 
@@ -496,19 +569,17 @@ export async function updateRecordApi(uid: string, record: BusinessRecord): Prom
     throw new Error('ID catatan tidak ditemukan.');
   }
   const docId = sanitizeId(record.__backendId);
-  const path = `users/${uid}/records/${docId}`;
-  const ref = doc(db, 'users', uid, 'records', docId);
+  const path = `records/${docId}`;
   try {
     if (record.voided) {
-      await updateDoc(ref, {
-        voided: true,
-        updatedAt: serverTimestamp(),
-      });
+      unwrap(
+        await supabase.from('records').update({ voided: true }).eq('id', docId).eq('owner_id', uid)
+      );
       return;
     }
 
-    const fullData = buildFirestoreRecordData(uid, record);
-    const updatePayload: Record<string, unknown> = {
+    const fullData = buildRecordRow(uid, record);
+    const updatePayload: DbRow = {
       name: fullData.name,
       category: fullData.category,
       buy: fullData.buy,
@@ -519,28 +590,25 @@ export async function updateRecordApi(uid: string, record: BusinessRecord): Prom
       date: fullData.date,
       due: fullData.due,
       detail: fullData.detail,
-      updatedAt: serverTimestamp(),
     };
-    if (fullData.items !== undefined) {
-      updatePayload.items = fullData.items;
-    }
-    if (fullData.meta !== undefined) {
-      updatePayload.meta = fullData.meta;
-    }
+    if (fullData.items !== undefined) updatePayload.items = fullData.items;
+    if (fullData.meta !== undefined) updatePayload.meta = fullData.meta;
 
-    await updateDoc(ref, updatePayload);
+    unwrap(
+      await supabase.from('records').update(updatePayload).eq('id', docId).eq('owner_id', uid)
+    );
   } catch (error) {
-    handleFirestoreError(error, OperationType.UPDATE, path);
+    handleDbError(error, OperationType.UPDATE, path);
   }
 }
 
 export async function deleteRecordApi(uid: string, backendId: string): Promise<void> {
   const docId = sanitizeId(backendId);
-  const path = `users/${uid}/records/${docId}`;
+  const path = `records/${docId}`;
   try {
-    await deleteDoc(doc(db, 'users', uid, 'records', docId));
+    unwrap(await supabase.from('records').delete().eq('id', docId).eq('owner_id', uid));
   } catch (error) {
-    handleFirestoreError(error, OperationType.DELETE, path);
+    handleDbError(error, OperationType.DELETE, path);
   }
 }
 
@@ -563,26 +631,20 @@ export async function restoreRecordsApi(
     throw new Error('Pemulihan melebihi batas 999 catatan.');
   }
 
-  const path = `users/${uid}/records`;
+  const path = 'records';
   const CHUNK_SIZE = 400;
   try {
     for (let i = 0; i < validIncoming.length; i += CHUNK_SIZE) {
       const slice = validIncoming.slice(i, i + CHUNK_SIZE);
-      const batch = writeBatch(db);
-      for (const item of slice) {
-        const docId = crypto.randomUUID();
-        const docData = buildFirestoreRecordData(uid, item);
-        batch.set(doc(db, 'users', uid, 'records', docId), {
-          ...docData,
-          createdAt: serverTimestamp(),
-          updatedAt: serverTimestamp(),
-        });
-      }
-      await batch.commit();
+      const rows = slice.map((item) => ({
+        id: crypto.randomUUID(),
+        ...buildRecordRow(uid, item),
+      }));
+      unwrap(await supabase.from('records').insert(rows));
     }
     return validIncoming.length;
   } catch (error) {
-    handleFirestoreError(error, OperationType.WRITE, path);
+    handleDbError(error, OperationType.WRITE, path);
   }
 }
 
@@ -590,21 +652,19 @@ export async function resetAllRecordsApi(
   uid: string,
   currentRows: BusinessRecord[]
 ): Promise<void> {
-  const targets = currentRows.filter((r) => Boolean(r.__backendId));
-  const path = `users/${uid}/records`;
-  const CHUNK_SIZE = 400;
+  const targets = currentRows
+    .map((r) => r.__backendId)
+    .filter((id): id is string => Boolean(id))
+    .map((id) => sanitizeId(id));
+  const path = 'records';
+  const CHUNK_SIZE = 200;
   try {
     for (let i = 0; i < targets.length; i += CHUNK_SIZE) {
       const slice = targets.slice(i, i + CHUNK_SIZE);
-      const batch = writeBatch(db);
-      for (const item of slice) {
-        if (!item.__backendId) continue;
-        batch.delete(doc(db, 'users', uid, 'records', sanitizeId(item.__backendId)));
-      }
-      await batch.commit();
+      unwrap(await supabase.from('records').delete().eq('owner_id', uid).in('id', slice));
     }
   } catch (error) {
-    handleFirestoreError(error, OperationType.DELETE, path);
+    handleDbError(error, OperationType.DELETE, path);
   }
 }
 
@@ -613,46 +673,46 @@ export function subscribeWaReportLogs(
   onData: (logs: WaReportLog[]) => void,
   onError: (err: Error) => void
 ): Unsubscribe {
-  const path = `users/${uid}/wa_logs`;
-  const q = query(collection(db, 'users', uid, 'wa_logs'), where('ownerId', '==', uid));
-  return onSnapshot(
-    q,
-    (snapshot) => {
-      const mapped = snapshot.docs.map((d) => {
-        const data = d.data();
-        const ts =
-          data.createdAt instanceof Timestamp
-            ? data.createdAt.toDate().toISOString()
-            : String(data.reportDate || '');
-        const status =
-          data.status === 'sent' || data.status === 'pending_gateway' || data.status === 'failed'
-            ? data.status
-            : 'pending_gateway';
-        const triggerMode = data.triggerMode === 'auto_2200' ? 'auto_2200' : 'manual_test';
-        return {
-          id: d.id,
-          ownerId: String(data.ownerId || uid),
-          reportDate: String(data.reportDate || ''),
-          phone: String(data.phone || ''),
-          status,
-          provider: String(data.provider || 'none'),
-          triggerMode,
-          summaryText: String(data.summaryText || ''),
-          errorMessage: String(data.errorMessage || ''),
-          createdAt: ts,
-        } as WaReportLog;
-      });
-      mapped.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-      onData(mapped.slice(0, 30));
-    },
-    (error) => {
+  const path = `wa_logs?owner_id=${uid}`;
+  let closed = false;
+
+  const load = async () => {
+    try {
+      const rows = unwrap(
+        await supabase
+          .from('wa_logs')
+          .select()
+          .eq('owner_id', uid)
+          .order('created_at', { ascending: false })
+          .limit(30)
+      ) as DbRow[] | null;
+      if (closed) return;
+      onData((rows || []).map((r) => mapRowToWaLog(r, uid)));
+    } catch (error) {
+      if (closed) return;
       try {
-        handleFirestoreError(error, OperationType.LIST, path);
+        handleDbError(error, OperationType.LIST, path);
       } catch (wrapped) {
         onError(wrapped instanceof Error ? wrapped : new Error(String(wrapped)));
       }
     }
-  );
+  };
+
+  const channel = supabase
+    .channel(`wa_logs:${uid}:${crypto.randomUUID()}`)
+    .on(
+      'postgres_changes',
+      { event: '*', schema: 'public', table: 'wa_logs', filter: `owner_id=eq.${uid}` },
+      () => void load()
+    )
+    .subscribe();
+
+  void load();
+
+  return () => {
+    closed = true;
+    void supabase.removeChannel(channel);
+  };
 }
 
 export async function createWaReportLogApi(
@@ -660,22 +720,24 @@ export async function createWaReportLogApi(
   log: Omit<WaReportLog, 'id' | 'ownerId' | 'createdAt'>
 ): Promise<void> {
   const docId = crypto.randomUUID();
-  const path = `users/${uid}/wa_logs/${docId}`;
+  const path = `wa_logs/${docId}`;
   const phone = normalizeWhatsappNumber(log.phone).slice(0, 24) || '0';
   try {
-    await setDoc(doc(db, 'users', uid, 'wa_logs', docId), {
-      ownerId: sanitizeId(uid),
-      reportDate: clampStr(log.reportDate || 'unknown', 16),
-      phone,
-      status: log.status,
-      provider: clampStr(log.provider || 'none', 40),
-      triggerMode: log.triggerMode,
-      summaryText: clampStr(log.summaryText || '-', 2000),
-      errorMessage: clampStr(log.errorMessage || '', 300),
-      createdAt: serverTimestamp(),
-    });
+    unwrap(
+      await supabase.from('wa_logs').insert({
+        id: docId,
+        owner_id: uid,
+        report_date: clampStr(log.reportDate || 'unknown', 16),
+        phone,
+        status: log.status,
+        provider: clampStr(log.provider || 'none', 40),
+        trigger_mode: log.triggerMode,
+        summary_text: clampStr(log.summaryText || '-', 2000),
+        error_message: clampStr(log.errorMessage || '', 300),
+      })
+    );
   } catch (error) {
-    handleFirestoreError(error, OperationType.CREATE, path);
+    handleDbError(error, OperationType.CREATE, path);
   }
 }
 
@@ -683,11 +745,15 @@ export async function fetchWhatsappGatewayStatusApi(): Promise<{
   configured: boolean;
   provider: string;
 }> {
-  const res = await fetch('/api/whatsapp/status');
-  if (!res.ok) {
+  try {
+    const res = await fetch('/api/whatsapp/status');
+    if (!res.ok) {
+      return { configured: false, provider: 'none' };
+    }
+    return res.json();
+  } catch {
     return { configured: false, provider: 'none' };
   }
-  return res.json();
 }
 
 export async function dispatchWhatsappDailyReportApi(params: {
@@ -697,12 +763,17 @@ export async function dispatchWhatsappDailyReportApi(params: {
   reportDate: string;
   businessName: string;
   triggerMode: 'auto_2200' | 'manual_test';
-}): Promise<{ delivered: boolean; provider: string; status: 'sent' | 'pending_gateway' | 'failed'; errorMessage: string }> {
-  const currentUser = auth.currentUser;
-  if (!currentUser) {
+}): Promise<{
+  delivered: boolean;
+  provider: string;
+  status: 'sent' | 'pending_gateway' | 'failed';
+  errorMessage: string;
+}> {
+  const { data: sessionData } = await supabase.auth.getSession();
+  const accessToken = sessionData.session?.access_token;
+  if (!accessToken) {
     throw new Error('Pengguna belum masuk.');
   }
-  const idToken = await currentUser.getIdToken();
   const normalizedPhone = normalizeWhatsappNumber(params.phone);
 
   let delivered = false;
@@ -715,7 +786,7 @@ export async function dispatchWhatsappDailyReportApi(params: {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        Authorization: `Bearer ${idToken}`,
+        Authorization: `Bearer ${accessToken}`,
       },
       body: JSON.stringify({
         phone: normalizedPhone,
@@ -759,107 +830,84 @@ export async function dispatchWhatsappDailyReportApi(params: {
   return { delivered, provider, status, errorMessage };
 }
 
-export const SUPER_ADMIN_EMAIL = 'infodikbudsultra@gmail.com';
-
-function mapDocToUserProfile(uid: string, data: Record<string, unknown>): UserProfile {
-  const rawPhone = normalizeWhatsappNumber(String(data.whatsappNumber || ''));
-  const rawTime = String(data.waReportTime || '22:00');
-  return {
-    uid: String(data.uid || uid),
-    email: String(data.email || ''),
-    displayName: String(data.displayName || 'Pemilik Usaha'),
-    businessName: String(data.businessName || 'Usaha Saya'),
-    phoneNumber: clampStr(data.phoneNumber || rawPhone || '', 24),
-    address: clampStr(data.address || '', 300),
-    socialMedia: clampStr(data.socialMedia || '', 200),
-    logoUrl: sanitizeLogoUrl(data.logoUrl),
-    whatsappNumber: rawPhone.slice(0, 24),
-    waDailyReportEnabled: Boolean(data.waDailyReportEnabled),
-    waReportTime: WA_TIME_PATTERN.test(rawTime) ? rawTime : '22:00',
-    waLastSentDate: clampStr(data.waLastSentDate || '', 10),
-  };
-}
-
-export async function checkIsSuperAdminApi(user: User): Promise<boolean> {
+export async function checkIsSuperAdminApi(user: AppUser): Promise<boolean> {
   if (!user.emailVerified) return false;
   if (user.email?.toLowerCase() === SUPER_ADMIN_EMAIL) {
     saveCachedIsAdmin(user.uid, true);
     return true;
   }
   const path = `admins/${user.uid}`;
-  const ref = doc(db, 'admins', sanitizeId(user.uid));
+  if (typeof navigator !== 'undefined' && !navigator.onLine) {
+    return loadCachedIsAdminSync(user.uid);
+  }
   try {
-    const snap =
-      typeof navigator !== 'undefined' && !navigator.onLine
-        ? await getDocFromCache(ref)
-        : await getDoc(ref);
-    const ok = snap.exists() && snap.data()?.role === 'super_admin';
+    const row = unwrap(
+      await supabase.from('admins').select('role').eq('uid', user.uid).maybeSingle()
+    ) as DbRow | null;
+    const ok = Boolean(row) && row?.role === 'super_admin';
     saveCachedIsAdmin(user.uid, ok);
     return ok;
   } catch (error) {
     if (isNetworkOrOfflineError(error)) {
       return loadCachedIsAdminSync(user.uid);
     }
-    handleFirestoreError(error, OperationType.GET, path);
+    handleDbError(error, OperationType.GET, path);
   }
 }
 
 export async function fetchAllUsersDirectoryApi(): Promise<UserProfile[]> {
-  const path = 'users';
+  const path = 'profiles';
   try {
-    const snap = await getDocs(collection(db, 'users'));
-    return snap.docs
-      .map((d) => mapDocToUserProfile(d.id, d.data() as Record<string, unknown>))
+    const rows = unwrap(
+      await supabase.from('profiles').select().range(0, 9999)
+    ) as DbRow[] | null;
+    return (rows || [])
+      .map((r) => mapRowToUserProfile(r))
       .sort((a, b) => a.businessName.localeCompare(b.businessName, 'id'));
   } catch (error) {
-    handleFirestoreError(error, OperationType.LIST, path);
+    handleDbError(error, OperationType.LIST, path);
   }
 }
 
 export async function fetchUserRecordsOnceApi(uid: string): Promise<BusinessRecord[]> {
   const safeUid = sanitizeId(uid);
-  const path = `users/${safeUid}/records`;
+  const path = `records?owner_id=${safeUid}`;
   try {
-    const q = query(collection(db, 'users', safeUid, 'records'), where('ownerId', '==', safeUid));
-    const snap = await getDocs(q);
-    const mapped = snap.docs.map((d) => mapSnapshotToRecord(d.id, d.data()));
-    mapped.sort((a, b) => a._sortMs - b._sortMs || (a.__backendId || '').localeCompare(b.__backendId || ''));
-    return mapped.map(({ _sortMs: _omit, ...rec }) => rec);
+    const rows = await fetchRecordRows(safeUid);
+    return sortAndStrip(rows.map(mapRowToRecord));
   } catch (error) {
-    handleFirestoreError(error, OperationType.LIST, path);
+    handleDbError(error, OperationType.LIST, path);
   }
 }
 
 export async function fetchUserWaLogsCountApi(uid: string): Promise<number> {
   const safeUid = sanitizeId(uid);
-  const path = `users/${safeUid}/wa_logs`;
+  const path = `wa_logs?owner_id=${safeUid}`;
   try {
-    const q = query(collection(db, 'users', safeUid, 'wa_logs'), where('ownerId', '==', safeUid));
-    const snap = await getDocs(q);
-    return snap.size;
+    const res = await supabase
+      .from('wa_logs')
+      .select('id', { count: 'exact', head: true })
+      .eq('owner_id', safeUid);
+    if (res.error) throw res.error;
+    return res.count ?? 0;
   } catch (error) {
-    handleFirestoreError(error, OperationType.LIST, path);
+    handleDbError(error, OperationType.LIST, path);
   }
 }
 
 export async function fetchAdminsListApi(): Promise<AdminRole[]> {
   const path = 'admins';
   try {
-    const snap = await getDocs(collection(db, 'admins'));
-    return snap.docs.map((d) => {
-      const data = d.data();
-      const createdAt =
-        data.createdAt instanceof Timestamp ? data.createdAt.toDate().toISOString() : '';
-      return {
-        uid: String(data.uid || d.id),
-        email: String(data.email || ''),
-        role: 'super_admin',
-        grantedBy: String(data.grantedBy || ''),
-        createdAt,
-      };
-    });
+    const rows = unwrap(await supabase.from('admins').select()) as DbRow[] | null;
+    return (rows || []).map((data) => ({
+      uid: String(data.uid || ''),
+      email: String(data.email || ''),
+      role: 'super_admin',
+      grantedBy: String(data.granted_by || ''),
+      createdAt: typeof data.created_at === 'string' ? data.created_at : '',
+    }));
   } catch (error) {
-    handleFirestoreError(error, OperationType.LIST, path);
+    handleDbError(error, OperationType.LIST, path);
   }
 }
 
@@ -890,15 +938,19 @@ export async function grantSuperAdminApi(
   const safeUid = sanitizeId(targetUser.uid);
   const path = `admins/${safeUid}`;
   try {
-    await setDoc(doc(db, 'admins', safeUid), {
-      uid: safeUid,
-      email: clampStr(targetUser.email, 200),
-      role: 'super_admin',
-      grantedBy: sanitizeId(grantedByUid),
-      createdAt: serverTimestamp(),
-    });
+    unwrap(
+      await supabase.from('admins').upsert(
+        {
+          uid: safeUid,
+          email: clampStr(targetUser.email, 200),
+          role: 'super_admin',
+          granted_by: sanitizeId(grantedByUid),
+        },
+        { onConflict: 'uid', ignoreDuplicates: true }
+      )
+    );
   } catch (error) {
-    handleFirestoreError(error, OperationType.CREATE, path);
+    handleDbError(error, OperationType.CREATE, path);
   }
 }
 
@@ -906,9 +958,8 @@ export async function revokeSuperAdminApi(targetUid: string): Promise<void> {
   const safeUid = sanitizeId(targetUid);
   const path = `admins/${safeUid}`;
   try {
-    await deleteDoc(doc(db, 'admins', safeUid));
+    unwrap(await supabase.from('admins').delete().eq('uid', safeUid));
   } catch (error) {
-    handleFirestoreError(error, OperationType.DELETE, path);
+    handleDbError(error, OperationType.DELETE, path);
   }
 }
-

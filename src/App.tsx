@@ -1,12 +1,4 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import {
-  EmailAuthProvider,
-  onAuthStateChanged,
-  reauthenticateWithCredential,
-  reauthenticateWithPopup,
-  signOut,
-  type User,
-} from 'firebase/auth';
 import { Bell, ImagePlus, Palette, RefreshCw, Search, Trash2, Wifi, WifiOff } from 'lucide-react';
 import {
   checkIsSuperAdminApi,
@@ -37,7 +29,8 @@ import { ReportsPage } from './components/ReportsPage';
 import { Sidebar } from './components/Sidebar';
 import { SuperAdminPage } from './components/SuperAdminPage';
 import { ThemePickerPanel } from './components/ThemePickerPanel';
-import { auth, googleProvider } from './firebase';
+import { supabase } from './lib/supabaseClient';
+import { getCurrentAppUser, toAppUser, type AppUser } from './lib/supabaseAuth';
 import { useOnlineStatus } from './hooks/useOnlineStatus';
 import type { BusinessRecord, PageId, UserProfile, WaReportLog } from './types';
 import { applyAppTheme, subscribeAppTheme } from './utils/appTheme';
@@ -112,7 +105,7 @@ const QUICK_MENU_ITEMS: { id: PageId; label: string; keywords: string }[] = [
 
 const PENDING_PROFILE_STORAGE_KEY = 'ru_pending_profile_meta';
 
-function getUserInitials(profile: UserProfile | null, user: User | null): string {
+function getUserInitials(profile: UserProfile | null, user: AppUser | null): string {
   const source = profile?.businessName || profile?.displayName || user?.displayName || user?.email || 'RU';
   const words = source.trim().split(/\s+/).filter(Boolean);
   if (words.length >= 2) {
@@ -161,7 +154,7 @@ function withNetworkTimeout<T>(promise: Promise<T>, ms = 5000): Promise<T> {
 export default function App() {
   const isOnline = useOnlineStatus();
   const [authReady, setAuthReady] = useState(false);
-  const [authUser, setAuthUser] = useState<User | null>(null);
+  const [authUser, setAuthUser] = useState<AppUser | null>(null);
   const [authTick, setAuthTick] = useState(0);
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [isSuperAdmin, setIsSuperAdmin] = useState(false);
@@ -232,8 +225,20 @@ export default function App() {
   );
 
   useEffect(() => {
-    const unsubscribeAuth = onAuthStateChanged(auth, (user) => {
-      setAuthUser(user);
+    const applyUser = (user: AppUser | null) => {
+      setAuthUser((prev) => {
+        // Keep the same object when nothing relevant changed (avoids re-subscribing on token refresh).
+        if (
+          prev &&
+          user &&
+          prev.uid === user.uid &&
+          prev.emailVerified === user.emailVerified &&
+          prev.email === user.email
+        ) {
+          return prev;
+        }
+        return user;
+      });
       setAuthReady(true);
       if (!user || !user.emailVerified) {
         setProfile(null);
@@ -245,8 +250,13 @@ export default function App() {
         setLoading(false);
         setPage('dashboard');
       }
+    };
+
+    void supabase.auth.getSession().then(({ data }) => applyUser(toAppUser(data.session?.user)));
+    const { data: authListener } = supabase.auth.onAuthStateChange((_event, session) => {
+      applyUser(toAppUser(session?.user));
     });
-    return () => unsubscribeAuth();
+    return () => authListener.subscription.unsubscribe();
   }, []);
 
   useEffect(() => {
@@ -371,18 +381,15 @@ export default function App() {
   }, [authReady, authUser, authTick, showToast]);
 
   const handleVerificationReloaded = useCallback(async () => {
-    if (!auth.currentUser) return;
-    await auth.currentUser.reload();
-    if (auth.currentUser.emailVerified) {
-      await auth.currentUser.getIdToken(true);
-    }
-    setAuthUser(auth.currentUser);
+    const { data, error } = await supabase.auth.refreshSession();
+    if (error) throw error;
+    setAuthUser(toAppUser(data.user ?? data.session?.user));
     setAuthTick((t) => t + 1);
   }, []);
 
   const handleSignOut = useCallback(async () => {
     try {
-      await signOut(auth);
+      await supabase.auth.signOut();
       setProfileModalOpen(false);
     } catch (err) {
       showToast(formatReadableError(err, 'Gagal keluar dari akun.'));
@@ -790,7 +797,7 @@ export default function App() {
 
   const handleVerifyAccountForReset = useCallback(
     async (password: string): Promise<{ ok: boolean; error?: string }> => {
-      const currentUser = auth.currentUser;
+      const currentUser = await getCurrentAppUser();
       if (!currentUser) {
         return { ok: false, error: 'Sesi akun tidak ditemukan. Silakan masuk ulang.' };
       }
@@ -810,8 +817,14 @@ export default function App() {
           return { ok: false, error: 'Masukkan password akun Anda untuk menyetujui tindakan ini.' };
         }
         try {
-          const credential = EmailAuthProvider.credential(currentUser.email, password);
-          await withNetworkTimeout(reauthenticateWithCredential(currentUser, credential), 10000);
+          const { data, error } = await withNetworkTimeout(
+            supabase.auth.signInWithPassword({ email: currentUser.email, password }),
+            10000
+          );
+          if (error) throw error;
+          if (data.user?.id !== currentUser.uid) {
+            return { ok: false, error: 'Akun yang diverifikasi berbeda dengan akun aktif.' };
+          }
           deleteAuthTimestampRef.current = Date.now();
           return { ok: true };
         } catch (err) {
@@ -819,23 +832,20 @@ export default function App() {
             typeof err === 'object' && err !== null && 'code' in err
               ? String((err as { code?: unknown }).code)
               : '';
-          if (
-            code === 'auth/wrong-password' ||
-            code === 'auth/invalid-credential' ||
-            code === 'auth/invalid-login-credentials'
-          ) {
+          const msg = err instanceof Error ? err.message : String(err);
+          if (code === 'invalid_credentials' || /invalid login credentials/i.test(msg)) {
             return {
               ok: false,
               error: 'Password akun salah. Persetujuan ditolak.',
             };
           }
-          if (code === 'auth/too-many-requests') {
+          if (code === 'over_request_rate_limit' || /rate limit|too many/i.test(msg)) {
             return {
               ok: false,
               error: 'Terlalu banyak percobaan password salah. Tunggu sebentar lalu coba lagi.',
             };
           }
-          if (code === 'auth/network-request-failed' || isNetworkOrOfflineError(err)) {
+          if (isNetworkOrOfflineError(err) || /failed to fetch/i.test(msg)) {
             return {
               ok: false,
               error: 'Gagal terhubung ke server autentikasi. Periksa koneksi internet Anda.',
@@ -849,41 +859,30 @@ export default function App() {
       }
 
       try {
-        await reauthenticateWithPopup(currentUser, googleProvider);
+        const { data, error } = await withNetworkTimeout(supabase.auth.getUser(), 10000);
+        if (error) throw error;
+        if (!data.user || data.user.id !== currentUser.uid) {
+          return {
+            ok: false,
+            error: 'Akun Google yang terverifikasi berbeda dengan akun yang sedang aktif.',
+          };
+        }
         deleteAuthTimestampRef.current = Date.now();
         return { ok: true };
       } catch (err) {
-        const code =
-          typeof err === 'object' && err !== null && 'code' in err
-            ? String((err as { code?: unknown }).code)
-            : '';
-        if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
+        const msg = err instanceof Error ? err.message : String(err);
+        if (isNetworkOrOfflineError(err) || /failed to fetch/i.test(msg)) {
           return {
             ok: false,
-            error: 'Verifikasi ulang akun Google dibatalkan sebelum selesai.',
-          };
-        }
-        if (code === 'auth/user-mismatch') {
-          return {
-            ok: false,
-            error: 'Akun Google yang dipilih berbeda dengan akun yang sedang aktif.',
-          };
-        }
-        if (code === 'auth/popup-blocked') {
-          return {
-            ok: false,
-            error: 'Popup verifikasi diblokir browser. Izinkan popup lalu coba lagi.',
-          };
-        }
-        if (code === 'auth/network-request-failed' || isNetworkOrOfflineError(err)) {
-          return {
-            ok: false,
-            error: 'Gagal terhubung ke Google untuk verifikasi akun. Periksa koneksi internet Anda.',
+            error: 'Gagal terhubung ke server untuk verifikasi akun. Periksa koneksi internet Anda.',
           };
         }
         return {
           ok: false,
-          error: formatReadableError(err, 'Verifikasi ulang akun Google gagal.'),
+          error: formatReadableError(
+            err,
+            'Verifikasi ulang akun Google gagal. Silakan masuk ulang.'
+          ),
         };
       }
     },
@@ -1023,7 +1022,7 @@ export default function App() {
           );
         }
       } catch {
-        // Logged via handleFirestoreError
+        // Logged via handleDbError
       } finally {
         waDispatchingRef.current = false;
       }

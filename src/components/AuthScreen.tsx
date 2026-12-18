@@ -1,20 +1,23 @@
 import React, { useState } from 'react';
 import {
-  createUserWithEmailAndPassword,
-  sendEmailVerification,
-  signInWithEmailAndPassword,
-  signInWithPopup,
-  signOut,
-  updateProfile,
-  type User,
-} from 'firebase/auth';
-import { ArrowRight, CheckCircle2, Lock, LogOut, Mail, Phone, RefreshCw, ShieldCheck, Store, User as UserIcon } from 'lucide-react';
-import { auth, googleProvider } from '../firebase';
+  ArrowRight,
+  CheckCircle2,
+  Lock,
+  LogOut,
+  Mail,
+  Phone,
+  RefreshCw,
+  ShieldCheck,
+  Store,
+  User as UserIcon,
+} from 'lucide-react';
+import { supabase } from '../lib/supabaseClient';
+import { getCurrentAppUser, type AppUser } from '../lib/supabaseAuth';
 import { isValidWhatsappNumber, normalizeWhatsappNumber } from '../utils/ledger';
 import { PWAInstallButton } from './PWAInstallButton';
 
 interface AuthScreenProps {
-  unverifiedUser: User | null;
+  unverifiedUser: AppUser | null;
   onVerificationReloaded: () => Promise<void>;
   onPendingProfileMeta: (
     uid: string,
@@ -29,68 +32,80 @@ function mapAuthError(err: unknown): { message: string; showProviderHint: boolea
     typeof err === 'object' && err !== null && 'code' in err
       ? String((err as { code?: unknown }).code)
       : '';
+  const rawMsg = err instanceof Error ? err.message : String(err ?? '');
 
-  switch (code) {
-    case 'auth/operation-not-allowed':
-    case 'auth/admin-restricted-operation':
-      return {
-        message:
-          'Login Email & Kata Sandi belum diaktifkan di Firebase Console untuk proyek ini. Anda dapat langsung masuk menggunakan Google, atau aktifkan provider Email/Password di Firebase Console.',
-        showProviderHint: true,
-      };
-    case 'auth/invalid-credential':
-    case 'auth/wrong-password':
-    case 'auth/user-not-found':
-      return {
-        message: 'Email atau kata sandi tidak sesuai. Periksa kembali lalu coba lagi.',
-        showProviderHint: false,
-      };
-    case 'auth/email-already-in-use':
-      return {
-        message: 'Email ini sudah terdaftar. Silakan pindah ke tab Masuk untuk login.',
-        showProviderHint: false,
-      };
-    case 'auth/weak-password':
-      return {
-        message: 'Kata sandi terlalu lemah. Gunakan minimal 6 karakter.',
-        showProviderHint: false,
-      };
-    case 'auth/invalid-email':
-      return {
-        message: 'Format alamat email tidak valid.',
-        showProviderHint: false,
-      };
-    case 'auth/too-many-requests':
-      return {
-        message: 'Terlalu banyak percobaan login. Tunggu beberapa saat sebelum mencoba lagi.',
-        showProviderHint: false,
-      };
-    case 'auth/popup-closed-by-user':
-    case 'auth/cancelled-popup-request':
-      return {
-        message: 'Jendela login Google ditutup sebelum proses selesai.',
-        showProviderHint: false,
-      };
-    case 'auth/popup-blocked':
-      return {
-        message: 'Popup login diblokir oleh browser. Izinkan popup untuk situs ini lalu coba lagi.',
-        showProviderHint: false,
-      };
-    case 'auth/unauthorized-domain':
-      return {
-        message:
-          'Domain ini belum terdaftar pada Authorized Domains di Firebase Authentication Console.',
-        showProviderHint: true,
-      };
-    default:
-      return {
-        message:
-          err instanceof Error
-            ? err.message
-            : 'Autentikasi gagal. Periksa koneksi internet Anda lalu coba lagi.',
-        showProviderHint: false,
-      };
+  if (
+    code === 'email_provider_disabled' ||
+    code === 'provider_disabled' ||
+    /provider is not enabled|unsupported provider/i.test(rawMsg)
+  ) {
+    return {
+      message: 'Metode login ini belum diaktifkan di Supabase Dashboard untuk proyek ini.',
+      showProviderHint: true,
+    };
   }
+  if (code === 'invalid_credentials' || /invalid login credentials/i.test(rawMsg)) {
+    return {
+      message: 'Email atau kata sandi tidak sesuai. Periksa kembali lalu coba lagi.',
+      showProviderHint: false,
+    };
+  }
+  if (code === 'email_not_confirmed' || /email not confirmed/i.test(rawMsg)) {
+    return {
+      message:
+        'Email Anda belum terverifikasi. Klik tautan verifikasi yang dikirim ke email Anda, lalu masuk kembali.',
+      showProviderHint: false,
+    };
+  }
+  if (
+    code === 'user_already_exists' ||
+    code === 'email_exists' ||
+    /already registered/i.test(rawMsg)
+  ) {
+    return {
+      message: 'Email ini sudah terdaftar. Silakan pindah ke tab Masuk untuk login.',
+      showProviderHint: false,
+    };
+  }
+  if (code === 'weak_password' || /password should be/i.test(rawMsg)) {
+    return {
+      message: 'Kata sandi terlalu lemah. Gunakan minimal 6 karakter.',
+      showProviderHint: false,
+    };
+  }
+  if (
+    code === 'email_address_invalid' ||
+    /invalid format|unable to validate email/i.test(rawMsg)
+  ) {
+    return {
+      message: 'Format alamat email tidak valid.',
+      showProviderHint: false,
+    };
+  }
+  if (
+    code === 'over_request_rate_limit' ||
+    code === 'over_email_send_rate_limit' ||
+    /rate limit|too many/i.test(rawMsg)
+  ) {
+    return {
+      message: 'Terlalu banyak percobaan. Tunggu beberapa saat sebelum mencoba lagi.',
+      showProviderHint: false,
+    };
+  }
+  if (/failed to fetch|network/i.test(rawMsg)) {
+    return {
+      message: 'Tidak dapat terhubung ke server. Periksa koneksi internet Anda lalu coba lagi.',
+      showProviderHint: false,
+    };
+  }
+  return {
+    message: rawMsg || 'Autentikasi gagal. Periksa koneksi internet Anda lalu coba lagi.',
+    showProviderHint: false,
+  };
+}
+
+function getAuthRedirectUrl(): string {
+  return typeof window !== 'undefined' ? window.location.origin : '';
 }
 
 export function AuthScreen({
@@ -115,7 +130,14 @@ export function AuthScreen({
     setShowProviderHint(false);
     setSubmitting(true);
     try {
-      await signInWithPopup(auth, googleProvider);
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider: 'google',
+        options: {
+          redirectTo: getAuthRedirectUrl(),
+          queryParams: { prompt: 'select_account' },
+        },
+      });
+      if (error) throw error;
     } catch (err) {
       const mapped = mapAuthError(err);
       setErrorMsg(mapped.message);
@@ -152,18 +174,45 @@ export function AuthScreen({
     setSubmitting(true);
     try {
       if (mode === 'login') {
-        await signInWithEmailAndPassword(auth, trimmedEmail, password);
+        const { error } = await supabase.auth.signInWithPassword({
+          email: trimmedEmail,
+          password,
+        });
+        if (error) throw error;
       } else {
-        const cred = await createUserWithEmailAndPassword(auth, trimmedEmail, password);
         const ownerName = displayName.trim().slice(0, 120);
         const storeName = businessName.trim().slice(0, 120);
         const waNormalized = normalizeWhatsappNumber(whatsappNumber).slice(0, 24);
-        await updateProfile(cred.user, { displayName: ownerName });
-        onPendingProfileMeta(cred.user.uid, ownerName, storeName, waNormalized);
-        await sendEmailVerification(cred.user);
-        setInfoMsg(
-          'Akun dibuat. Tautan verifikasi telah dikirim ke email Anda. Verifikasi email terlebih dahulu sebelum masuk ke ruang kerja.'
-        );
+        const { data, error } = await supabase.auth.signUp({
+          email: trimmedEmail,
+          password,
+          options: {
+            emailRedirectTo: getAuthRedirectUrl(),
+            data: {
+              display_name: ownerName,
+              business_name: storeName,
+              whatsapp_number: waNormalized,
+            },
+          },
+        });
+        if (error) throw error;
+        if (
+          data.user &&
+          Array.isArray(data.user.identities) &&
+          data.user.identities.length === 0
+        ) {
+          throw Object.assign(new Error('User already registered'), {
+            code: 'user_already_exists',
+          });
+        }
+        if (data.user) {
+          onPendingProfileMeta(data.user.id, ownerName, storeName, waNormalized);
+        }
+        if (!data.session) {
+          setInfoMsg(
+            'Akun dibuat. Tautan verifikasi telah dikirim ke email Anda. Verifikasi email terlebih dahulu, lalu masuk ke ruang kerja.'
+          );
+        }
       }
     } catch (err) {
       const mapped = mapAuthError(err);
@@ -175,13 +224,20 @@ export function AuthScreen({
   }
 
   async function handleResendVerification() {
-    if (!unverifiedUser) return;
+    if (!unverifiedUser?.email) return;
     setErrorMsg('');
     setInfoMsg('');
     setSubmitting(true);
     try {
-      await sendEmailVerification(unverifiedUser);
-      setInfoMsg('Email verifikasi baru telah dikirim. Periksa kotak masuk atau folder spam Anda.');
+      const { error } = await supabase.auth.resend({
+        type: 'signup',
+        email: unverifiedUser.email,
+        options: { emailRedirectTo: getAuthRedirectUrl() },
+      });
+      if (error) throw error;
+      setInfoMsg(
+        'Email verifikasi baru telah dikirim. Periksa kotak masuk atau folder spam Anda.'
+      );
     } catch (err) {
       const mapped = mapAuthError(err);
       setErrorMsg(mapped.message);
@@ -196,8 +252,11 @@ export function AuthScreen({
     setSubmitting(true);
     try {
       await onVerificationReloaded();
-      if (auth.currentUser && !auth.currentUser.emailVerified) {
-        setInfoMsg('Email Anda belum terverifikasi. Klik tautan pada email lalu coba muat ulang.');
+      const current = await getCurrentAppUser();
+      if (current && !current.emailVerified) {
+        setInfoMsg(
+          'Email Anda belum terverifikasi. Klik tautan pada email lalu coba muat ulang.'
+        );
       }
     } catch (err) {
       const mapped = mapAuthError(err);
@@ -212,7 +271,7 @@ export function AuthScreen({
     setInfoMsg('');
     setSubmitting(true);
     try {
-      await signOut(auth);
+      await supabase.auth.signOut();
     } finally {
       setSubmitting(false);
     }
@@ -242,7 +301,7 @@ export function AuthScreen({
             <p className="mt-4 text-sm leading-relaxed text-[#eff6ff]/90">
               Masuk atau daftar untuk mengelola kasir, stok barang, produksi batch, piutang
               pelanggan, serta laporan laba rugi dalam akun Anda sendiri yang terisolasi aman di
-              cloud.
+              Supabase.
             </p>
           </div>
         </div>
@@ -252,7 +311,7 @@ export function AuthScreen({
             <ShieldCheck className="h-5 w-5 text-[#f9a8d4]" />
             <h2 className="mt-2.5 text-sm font-bold text-white">Isolasi Data Per Akun</h2>
             <p className="mt-1 text-xs leading-relaxed text-[#eff6ff]/85">
-              Data produk, stok, penjualan, dan kas hanya dapat diakses oleh akun pemiliknya.
+              Data produk, stok, penjualan, dan kas dilindungi Row Level Security per pemiliknya.
             </p>
           </div>
           <div className="rounded-2xl border border-white/20 bg-white/10 p-4 backdrop-blur-xs">
@@ -416,10 +475,9 @@ export function AuthScreen({
                   {errorMsg}
                   {showProviderHint && (
                     <div className="mt-2 border-t border-[#fecaca] pt-2 text-[11px] leading-relaxed text-[#991b1b]">
-                      Untuk mengaktifkan Email &amp; Password: buka Firebase Console →{' '}
-                      <strong>Authentication</strong> → <strong>Sign-in method</strong> → klik{' '}
-                      <strong>Add new provider</strong> → pilih <strong>Email/Password</strong> dan
-                      aktifkan.
+                      Aktifkan provider di Supabase Dashboard →{' '}
+                      <strong>Authentication</strong> → <strong>Sign In / Providers</strong> →
+                      aktifkan <strong>Email</strong> dan/atau <strong>Google</strong>.
                     </div>
                   )}
                 </div>

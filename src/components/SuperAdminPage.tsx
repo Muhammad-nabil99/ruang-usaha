@@ -850,7 +850,7 @@ export function SuperAdminPage({ currentUid, onPrintHtml, onToast }: SuperAdminP
 
       {loading && usersData.length === 0 ? (
         <div className="rounded-2xl border border-[#e2e8f0] bg-white p-12 text-center text-sm text-[#64748b]">
-          Mengambil seluruh data user dan transaksi dari Firestore...
+          Mengambil seluruh data user dan transaksi dari Supabase...
         </div>
       ) : (
         <>

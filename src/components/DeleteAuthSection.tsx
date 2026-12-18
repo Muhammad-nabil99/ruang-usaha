@@ -95,7 +95,7 @@ export function DeleteAuthSection({
         <div className="space-y-2 text-xs text-[#334155]">
           <p className="leading-relaxed text-[#475569]">
             Akun Anda masuk menggunakan Google tanpa password email terpisah. Lakukan verifikasi
-            ulang akun Google untuk menyetujui penghapusan {itemLabel} hari sebelumnya.
+            ulang sesi akun Google untuk menyetujui penghapusan {itemLabel} hari sebelumnya.
           </p>
           {googleVerified ? (
             <div className="inline-flex items-center gap-1.5 rounded-xl border border-[#bbf7d0] bg-[#f0fdf4] px-3 py-2 text-xs font-bold text-[#15803d]">
