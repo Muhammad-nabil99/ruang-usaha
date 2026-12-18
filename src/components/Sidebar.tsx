@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import {
   BarChart3,
-  BookOpen,
   ChevronDown,
   Database,
   Globe,
@@ -95,7 +94,6 @@ export function Sidebar({
   onSignOut,
 }: SidebarProps) {
   const [collapsed, setCollapsed] = useState<boolean>(loadInitialCollapsed);
-  const isPosWorkspace = activePage === 'pos';
   const businessLabel = profile?.businessName || 'Kura Flow-In';
 
   useEffect(() => {
@@ -199,60 +197,6 @@ export function Sidebar({
               <PanelLeftClose className="h-4 w-4" />
             </button>
           )}
-        </div>
-
-        {/* Workspace Mode Switcher (Kasir vs Pembukuan) */}
-        <div
-          role="tablist"
-          aria-label="Mode ruang kerja"
-          className={`w-full rounded-xl border border-[#e2e8f0]/80 bg-[#eef2f7] p-1 ${
-            collapsed ? 'flex flex-col gap-1' : 'grid grid-cols-2 gap-1'
-          }`}
-        >
-          <button
-            type="button"
-            role="tab"
-            aria-selected={isPosWorkspace}
-            onClick={() => handleNavClick('pos')}
-            title="Mode Kasir"
-            aria-label="Mode Kasir"
-            className={`inline-flex items-center justify-center gap-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-all ${
-              collapsed ? 'py-2 px-0' : 'px-2.5 py-1.5'
-            } ${
-              isPosWorkspace
-                ? 'bg-white text-[#0f172a] shadow-xs ring-1 ring-[#e2e8f0]'
-                : 'text-[#64748b] hover:text-[#0f172a]'
-            }`}
-          >
-            <ShoppingCart
-              className={`h-3.5 w-3.5 shrink-0 ${
-                isPosWorkspace ? 'text-[#2563EB]' : 'text-[#94a3b8]'
-              }`}
-            />
-            {!collapsed && <span>Kasir</span>}
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={!isPosWorkspace}
-            onClick={() => handleNavClick('dashboard')}
-            title="Mode Pembukuan"
-            aria-label="Mode Pembukuan"
-            className={`inline-flex items-center justify-center gap-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-all ${
-              collapsed ? 'py-2 px-0' : 'px-2.5 py-1.5'
-            } ${
-              !isPosWorkspace
-                ? 'bg-white text-[#0f172a] shadow-xs ring-1 ring-[#e2e8f0]'
-                : 'text-[#64748b] hover:text-[#0f172a]'
-            }`}
-          >
-            <BookOpen
-              className={`h-3.5 w-3.5 shrink-0 ${
-                !isPosWorkspace ? 'text-[#2563eb]' : 'text-[#94a3b8]'
-              }`}
-            />
-            {!collapsed && <span>Pembukuan</span>}
-          </button>
         </div>
 
         {/* Strictly Vertical Navigation Menu */}
