@@ -2,6 +2,7 @@ import React, { useMemo, useRef, useState } from 'react';
 import { AlertTriangle, Bluetooth, Copy, Lock, Printer, Sheet, Trash2 } from 'lucide-react';
 import type { BusinessRecord, HistoryFilters, HistoryPeriodMode, UserProfile } from '../types';
 import {
+  batchResidual,
   byKind,
   cashReceived,
   copyToClipboard,
@@ -14,6 +15,7 @@ import {
   downloadBlob,
   esc,
   filteredHistory,
+  findProduct,
   fmtDate,
   fmtDateTime,
   historyRange,
@@ -22,8 +24,11 @@ import {
   money,
   moneyInput,
   nowIso,
+  parseBatchOutputs,
+  parseDeletedProductMeta,
   parseLines,
   parseMoney,
+  parseRestockPayload,
   printableDocumentHTML,
   receiptPrintHTML,
   saleCost,
@@ -31,6 +36,7 @@ import {
   saleTotal,
   spreadsheetXML,
   sum,
+  units,
 } from '../utils/ledger';
 import { loadPaperScaleMode, printHtmlBluetooth } from '../utils/posPrinter';
 import { CustomSelect } from './CustomSelect';
@@ -80,12 +86,23 @@ export function HistoryPage({
     debtStatus: '',
   });
   const [txCategoryTab, setTxCategoryTab] = useState<
-    'all' | 'Tunai' | 'QRIS' | 'Transfer' | 'Hutang' | 'void' | 'rekap_piutang'
+    | 'all'
+    | 'Tunai'
+    | 'QRIS'
+    | 'Transfer'
+    | 'Hutang'
+    | 'void'
+    | 'rekap_piutang'
+    | 'batch'
+    | 'restock'
+    | 'deleted_product'
   >('all');
   const [salesPage, setSalesPage] = useState(1);
   const [debtPage, setDebtPage] = useState(1);
+  const [productHistPage, setProductHistPage] = useState(1);
   const SALES_PAGE_SIZE = 6;
   const DEBT_PAGE_SIZE = 5;
+  const PRODUCT_HIST_PAGE_SIZE = 6;
   const [selectedVoids, setSelectedVoids] = useState<string[]>([]);
   const [exportStatus, setExportStatus] = useState('');
   const [receiptSaleId, setReceiptSaleId] = useState<string | null>(null);
@@ -142,6 +159,26 @@ export function HistoryPage({
   }, [list]);
   const summary = useMemo(() => historySummary(rows, categorizedList), [rows, categorizedList]);
   const debtGroups = useMemo(() => customerGroupRows(rows), [rows]);
+  const batchHistory = useMemo(
+    () => byKind(rows, 'batch').filter((b) => !b.voided).slice().reverse(),
+    [rows]
+  );
+  const restockHistory = useMemo(
+    () =>
+      rows
+        .filter((r) => (r.kind === 'restock' || r.kind === 'stock_adjustment') && !r.voided)
+        .slice()
+        .reverse(),
+    [rows]
+  );
+  const deletedProductHistory = useMemo(
+    () => byKind(rows, 'deleted_product').filter((d) => !d.voided).slice().reverse(),
+    [rows]
+  );
+  const isProductHistoryTab =
+    txCategoryTab === 'batch' ||
+    txCategoryTab === 'restock' ||
+    txCategoryTab === 'deleted_product';
   const safeSalesPage = Math.min(
     salesPage,
     Math.max(1, Math.ceil(categorizedList.length / SALES_PAGE_SIZE))
@@ -552,6 +589,9 @@ export function HistoryPage({
             { id: 'Hutang', label: 'Hutang / Kasbon', count: tabCounts.hutang },
             { id: 'void', label: 'Void', count: tabCounts.voidCount },
             { id: 'rekap_piutang', label: 'Rekap Piutang Customer', count: debtGroups.length },
+            { id: 'batch', label: 'Produksi / Batch', count: batchHistory.length },
+            { id: 'restock', label: 'Restok & Stok', count: restockHistory.length },
+            { id: 'deleted_product', label: 'Produk Dihapus', count: deletedProductHistory.length },
           ] as const
         ).map((tab) => {
           const active = txCategoryTab === tab.id;
@@ -565,6 +605,7 @@ export function HistoryPage({
                 setTxCategoryTab(tab.id);
                 setSalesPage(1);
                 setDebtPage(1);
+                setProductHistPage(1);
               }}
               className={`inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-semibold transition-all ${
                 active
@@ -799,7 +840,7 @@ export function HistoryPage({
         ))}
       </div>
 
-      {txCategoryTab !== 'rekap_piutang' && (
+      {txCategoryTab !== 'rekap_piutang' && !isProductHistoryTab && (
       <div className="overflow-hidden rounded-2xl border border-[#e2e8f0] bg-white shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
         <div className="overflow-x-auto">
         <table className="w-full min-w-[980px] border-collapse text-left">
@@ -1090,6 +1131,249 @@ export function HistoryPage({
           onPageChange={setDebtPage}
         />
       </div>
+      )}
+
+      {/* Riwayat Produksi / Batch */}
+      {txCategoryTab === 'batch' && (
+        <div className="overflow-hidden rounded-2xl border border-[#e2e8f0] bg-white shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
+          <div className="p-5 pb-3">
+            <h3 className="text-[15px] font-bold tracking-tight text-[#0f172a]">
+              Riwayat produksi / batch
+            </h3>
+          </div>
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[740px] border-collapse text-left">
+              <thead>
+                <tr className="bg-[#f8fafc] text-[11px] font-bold uppercase tracking-wider text-[#64748b]">
+                  <th className="px-4 py-3">Batch / tanggal</th>
+                  <th className="px-4 py-3">Biaya bahan baku</th>
+                  <th className="px-4 py-3">Alokasi produk &amp; output</th>
+                  <th className="px-4 py-3">Total dialokasikan</th>
+                  <th className="px-4 py-3">Sisa biaya bahan baku</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#f1f5f9] text-[13px]">
+                {batchHistory.length === 0 ? (
+                  <tr>
+                    <td colSpan={5} className="py-8 text-center text-xs text-[#64748b]">
+                      Belum ada riwayat produksi / batch.
+                    </td>
+                  </tr>
+                ) : (
+                  batchHistory
+                    .slice(
+                      (Math.min(productHistPage, Math.max(1, Math.ceil(batchHistory.length / PRODUCT_HIST_PAGE_SIZE))) - 1) * PRODUCT_HIST_PAGE_SIZE,
+                      Math.min(productHistPage, Math.max(1, Math.ceil(batchHistory.length / PRODUCT_HIST_PAGE_SIZE))) * PRODUCT_HIST_PAGE_SIZE
+                    )
+                    .map((b) => {
+                      const outputs = parseBatchOutputs(b);
+                      const allocated = sum(outputs, (x) => Number(x.cost));
+                      const residual = batchResidual(b);
+                      return (
+                        <tr key={b.__backendId || b.ref_id} className="hover:bg-[#f8fafc]/80">
+                          <td className="px-4 py-3">
+                            <strong className="block font-semibold text-[#0f172a]">{b.name}</strong>
+                            <span className="text-[11px] text-[#64748b]">
+                              {fmtDate(b.date)} · {b.category === 'tempo' ? 'Tempo' : 'Tunai'}
+                            </span>
+                          </td>
+                          <td className="px-4 py-3 font-mono-num text-[#0f172a]">{money(b.amount)}</td>
+                          <td className="px-4 py-3 text-[#334155]">
+                            {outputs.map((x, idx) => {
+                              const activeProd = findProduct(rows, x.id);
+                              return (
+                                <div key={idx}>
+                                  {activeProd?.name || x.name}
+                                  {!activeProd && (
+                                    <span className="ml-1 text-[11px] font-medium text-[#94a3b8]">
+                                      (produk dihapus)
+                                    </span>
+                                  )}{' '}
+                                  · {units(x.qty)} unit · {money(x.cost)}
+                                </div>
+                              );
+                            })}
+                          </td>
+                          <td className="px-4 py-3 font-mono-num text-[#0f172a]">{money(allocated)}</td>
+                          <td className="px-4 py-3 font-mono-num text-[#0f172a]">
+                            <strong>{money(residual)}</strong>
+                          </td>
+                        </tr>
+                      );
+                    })
+                )}
+              </tbody>
+            </table>
+          </div>
+          <TablePagination
+            page={Math.min(productHistPage, Math.max(1, Math.ceil(batchHistory.length / PRODUCT_HIST_PAGE_SIZE)))}
+            pageSize={PRODUCT_HIST_PAGE_SIZE}
+            totalItems={batchHistory.length}
+            onPageChange={setProductHistPage}
+          />
+        </div>
+      )}
+
+      {/* Riwayat Penambahan & Penyesuaian Stok */}
+      {txCategoryTab === 'restock' && (
+        <div className="overflow-hidden rounded-2xl border border-[#e2e8f0] bg-white shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
+          <div className="p-5 pb-3">
+            <h3 className="text-[15px] font-bold tracking-tight text-[#0f172a]">
+              Riwayat penambahan &amp; penyesuaian stok
+            </h3>
+          </div>
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[650px] border-collapse text-left">
+              <thead>
+                <tr className="bg-[#f8fafc] text-[11px] font-bold uppercase tracking-wider text-[#64748b]">
+                  <th className="px-4 py-3">Referensi / waktu</th>
+                  <th className="px-4 py-3">Produk</th>
+                  <th className="px-4 py-3">Sebelum</th>
+                  <th className="px-4 py-3">Perubahan</th>
+                  <th className="px-4 py-3">Sesudah</th>
+                  <th className="px-4 py-3">Modal / unit</th>
+                  <th className="px-4 py-3">Pemasok / catatan</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#f1f5f9] text-[13px]">
+                {restockHistory.length === 0 ? (
+                  <tr>
+                    <td colSpan={7} className="py-8 text-center text-xs text-[#64748b]">
+                      Belum ada penambahan atau penyesuaian stok.
+                    </td>
+                  </tr>
+                ) : (
+                  restockHistory
+                    .slice(
+                      (Math.min(productHistPage, Math.max(1, Math.ceil(restockHistory.length / PRODUCT_HIST_PAGE_SIZE))) - 1) * PRODUCT_HIST_PAGE_SIZE,
+                      Math.min(productHistPage, Math.max(1, Math.ceil(restockHistory.length / PRODUCT_HIST_PAGE_SIZE))) * PRODUCT_HIST_PAGE_SIZE
+                    )
+                    .map((r) => {
+                      const info = parseRestockPayload(r);
+                      const qtyDelta = Number(r.stock) || 0;
+                      const isReduction = qtyDelta < 0;
+                      return (
+                        <tr key={r.__backendId || r.ref_id} className="hover:bg-[#f8fafc]/80">
+                          <td className="px-4 py-3">
+                            <strong className="block font-mono text-xs text-[#0f172a]">
+                              {info.reference || r.__backendId?.slice(0, 8) || '—'}
+                            </strong>
+                            <span className="text-[11px] text-[#64748b]">
+                              {fmtDateTime(r.date)}
+                            </span>
+                          </td>
+                          <td className="px-4 py-3 font-medium text-[#0f172a]">
+                            <span>{r.name}</span>
+                            {!findProduct(rows, r.ref_id) && (
+                              <span className="ml-1.5 inline-block rounded bg-[#f1f5f9] px-1.5 py-0.5 text-[10px] font-semibold text-[#64748b]">
+                                Produk dihapus
+                              </span>
+                            )}
+                          </td>
+                          <td className="px-4 py-3 font-mono-num text-[#334155]">
+                            {info.before ?? '—'}
+                          </td>
+                          <td
+                            className={`px-4 py-3 font-mono-num font-semibold ${
+                              isReduction ? 'text-[#db2777]' : 'text-[#2563eb]'
+                            }`}
+                          >
+                            {qtyDelta >= 0 ? `+${units(qtyDelta)}` : units(qtyDelta)}
+                          </td>
+                          <td className="px-4 py-3 font-mono-num text-[#0f172a]">
+                            {info.after ?? '—'}
+                          </td>
+                          <td className="px-4 py-3 font-mono-num text-[#0f172a]">{money(r.buy)}</td>
+                          <td className="px-4 py-3 text-[#334155]">
+                            {r.detail || '—'}
+                            {info.note && info.note !== r.detail && (
+                              <span className="block text-[11px] text-[#64748b]">{info.note}</span>
+                            )}
+                          </td>
+                        </tr>
+                      );
+                    })
+                )}
+              </tbody>
+            </table>
+          </div>
+          <TablePagination
+            page={Math.min(productHistPage, Math.max(1, Math.ceil(restockHistory.length / PRODUCT_HIST_PAGE_SIZE)))}
+            pageSize={PRODUCT_HIST_PAGE_SIZE}
+            totalItems={restockHistory.length}
+            onPageChange={setProductHistPage}
+          />
+        </div>
+      )}
+
+      {/* Arsip Produk yang Pernah Dihapus */}
+      {txCategoryTab === 'deleted_product' && (
+        <div className="overflow-hidden rounded-2xl border border-[#e2e8f0] bg-white shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
+          <div className="p-5 pb-3">
+            <h3 className="text-[15px] font-bold tracking-tight text-[#0f172a]">
+              Catatan produk yang pernah dihapus
+            </h3>
+          </div>
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[700px] border-collapse text-left">
+              <thead>
+                <tr className="bg-[#f8fafc] text-[11px] font-bold uppercase tracking-wider text-[#64748b]">
+                  <th className="px-4 py-3">Waktu dihapus</th>
+                  <th className="px-4 py-3">Produk &amp; kategori</th>
+                  <th className="px-4 py-3">Harga terakhir</th>
+                  <th className="px-4 py-3">Total belanja restok</th>
+                  <th className="px-4 py-3">Catatan / alasan</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#f1f5f9] text-[13px]">
+                {deletedProductHistory.length === 0 ? (
+                  <tr>
+                    <td colSpan={5} className="py-8 text-center text-xs text-[#64748b]">
+                      Belum ada produk yang pernah dihapus.
+                    </td>
+                  </tr>
+                ) : (
+                  deletedProductHistory
+                    .slice(
+                      (Math.min(productHistPage, Math.max(1, Math.ceil(deletedProductHistory.length / PRODUCT_HIST_PAGE_SIZE))) - 1) * PRODUCT_HIST_PAGE_SIZE,
+                      Math.min(productHistPage, Math.max(1, Math.ceil(deletedProductHistory.length / PRODUCT_HIST_PAGE_SIZE))) * PRODUCT_HIST_PAGE_SIZE
+                    )
+                    .map((d) => {
+                      const meta = parseDeletedProductMeta(d);
+                      return (
+                        <tr key={d.__backendId || `${d.ref_id}-${d.date}`} className="hover:bg-[#f8fafc]/80">
+                          <td className="px-4 py-3 text-xs font-semibold text-[#0f172a]">
+                            {fmtDateTime(meta.deletedAt || d.date)}
+                          </td>
+                          <td className="px-4 py-3">
+                            <strong className="block font-semibold text-[#0f172a]">{d.name}</strong>
+                            <span className="text-[11px] text-[#64748b]">
+                              {d.category || 'Tanpa kategori'} · {meta.sellUnit}
+                            </span>
+                          </td>
+                          <td className="px-4 py-3 font-mono-num text-xs text-[#334155]">
+                            Beli {money(d.buy)} · Jual {money(d.sell)}
+                          </td>
+                          <td className="px-4 py-3 font-mono-num text-[#0f172a]">
+                            {money(meta.restockAmount)}
+                          </td>
+                          <td className="px-4 py-3 text-xs text-[#64748b]">
+                            {meta.reason || d.detail || '—'}
+                          </td>
+                        </tr>
+                      );
+                    })
+                )}
+              </tbody>
+            </table>
+          </div>
+          <TablePagination
+            page={Math.min(productHistPage, Math.max(1, Math.ceil(deletedProductHistory.length / PRODUCT_HIST_PAGE_SIZE)))}
+            pageSize={PRODUCT_HIST_PAGE_SIZE}
+            totalItems={deletedProductHistory.length}
+            onPageChange={setProductHistPage}
+          />
+        </div>
       )}
 
       <p className="mt-3 text-[11px] text-[#64748b]">
