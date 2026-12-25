@@ -198,6 +198,15 @@
   color: #ffffff !important;
 }
 
+/* Lock background scroll completely while any modal is open */
+html.kf-modal-open,
+body.kf-modal-open,
+body.kf-modal-open #app-shell,
+body.kf-modal-open #app-shell main {
+  overflow: hidden !important;
+  overscroll-behavior: none !important;
+}
+
 :root {
   --ink: #0f172a;
   --muted: #334155;

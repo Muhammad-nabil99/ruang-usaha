@@ -42,11 +42,17 @@ export function ActionModals({
 
   useEffect(() => {
     if (modal.type === 'closed') return;
+    document.documentElement.classList.add('kf-modal-open');
+    document.body.classList.add('kf-modal-open');
     const handleKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
     };
     window.addEventListener('keydown', handleKey);
-    return () => window.removeEventListener('keydown', handleKey);
+    return () => {
+      window.removeEventListener('keydown', handleKey);
+      document.documentElement.classList.remove('kf-modal-open');
+      document.body.classList.remove('kf-modal-open');
+    };
   }, [modal.type, onClose]);
 
   if (modal.type === 'closed') return null;
@@ -96,9 +102,13 @@ export function ActionModals({
       onClick={onClose}
     >
       <div
-        className="relative w-full max-w-lg rounded-3xl bg-white/88 backdrop-blur-2xl border border-white/95 shadow-[0_32px_80px_-20px_rgba(15,23,42,0.4)] overflow-hidden max-h-[90vh] overflow-y-auto"
+        className="kf-scrollbar fade-swap relative w-full max-w-lg rounded-3xl bg-white/95 backdrop-blur-2xl border border-white/95 shadow-[0_32px_80px_-20px_rgba(37,99,235,0.34)] overflow-hidden max-h-[90vh] overflow-y-auto"
         onClick={(e) => e.stopPropagation()}
       >
+        <div
+          aria-hidden="true"
+          className="h-1 w-full bg-gradient-to-r from-[#2563EB] via-[#38BDF8] to-[#0284C7]"
+        />
         <button
           type="button"
           onClick={onClose}
