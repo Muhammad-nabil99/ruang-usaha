@@ -19,7 +19,6 @@ import {
 } from 'lucide-react';
 import type { PageId, UserProfile } from '../types';
 import { isSafeLogoSrc } from '../utils/ledger';
-import { BrandIcon } from './BrandIcon';
 import { PWAInstallButton } from './PWAInstallButton';
 
 interface SidebarProps {
@@ -66,6 +65,24 @@ function getInitials(profile: UserProfile | null): string {
     return (words[0][0] + words[1][0]).toUpperCase();
   }
   return source.slice(0, 2).toUpperCase();
+}
+
+function getBusinessInitials(businessName: string): string {
+  const words = businessName
+    .trim()
+    .split(/\s+/)
+    .map((w) => w.replace(/^[^a-zA-Z0-9]+/, ''))
+    .filter(Boolean);
+  if (words.length >= 3) {
+    return (words[0][0] + words[1][0] + words[2][0]).toUpperCase();
+  }
+  if (words.length === 2) {
+    return (words[0][0] + words[1][0]).toUpperCase();
+  }
+  if (words.length === 1) {
+    return words[0].slice(0, 2).toUpperCase();
+  }
+  return 'US';
 }
 
 function loadInitialCollapsed(): boolean {
@@ -173,7 +190,19 @@ export function Sidebar({
                   className="h-7 w-7 shrink-0 rounded-lg border border-[#2563EB]/15 bg-white object-contain p-0.5 shadow-xs"
                 />
               ) : (
-                <BrandIcon size="sm" />
+                (() => {
+                  const initials = getBusinessInitials(businessLabel);
+                  return (
+                    <span
+                      aria-hidden="true"
+                      className={`grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-gradient-to-br from-[#2563EB] to-[#0284C7] font-extrabold tracking-tight text-white shadow-xs ${
+                        initials.length >= 3 ? 'text-[9.5px]' : 'text-[11px]'
+                      }`}
+                    >
+                      {initials}
+                    </span>
+                  );
+                })()
               )}
               {!collapsed && (
                 <span className="truncate text-[14px] font-bold tracking-tight text-[#0f172a]">
