@@ -93,6 +93,53 @@
   animation: kf-cursor-ripple 520ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
+.glass-card {
+  background: rgba(255, 255, 255, 0.78);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  box-shadow:
+    0 16px 38px -16px rgba(37, 99, 235, 0.22),
+    inset 0 1px 0 rgba(255, 255, 255, 0.95);
+}
+
+@keyframes kf-float-y {
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-9px);
+  }
+}
+
+@keyframes kf-fade-swap {
+  0% {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-float-1 {
+  animation: kf-float-y 5.2s ease-in-out infinite;
+}
+
+.animate-float-2 {
+  animation: kf-float-y 6.1s ease-in-out 0.8s infinite;
+}
+
+.animate-float-3 {
+  animation: kf-float-y 5.6s ease-in-out 1.4s infinite;
+}
+
+.fade-swap {
+  animation: kf-fade-swap 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
 :root {
   --ink: #0f172a;
   --muted: #334155;

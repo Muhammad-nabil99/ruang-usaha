@@ -31,7 +31,6 @@ import {
   CashFlowLineChart,
   CashInOutMiniBars,
   MONTH_FULL,
-  MONTH_SHORT,
   MonthlyRevenuePillChart,
   useMonthlyLedgerSeries,
   type DashboardPeriod,
@@ -52,7 +51,6 @@ const PERIOD_OPTIONS: { id: DashboardPeriod; label: string }[] = [
 
 export function DashboardPage({
   rows,
-  businessName = 'Kura Flow-In',
   onNavigate,
 }: DashboardPageProps) {
   const [period, setPeriod] = useState<DashboardPeriod>('all');
@@ -238,25 +236,19 @@ export function DashboardPage({
 
   return (
     <section className="flex flex-col gap-2.5 pt-2.5 min-w-0 w-full lg:flex-1 lg:min-h-0 lg:overflow-hidden">
-      {/* Header Title + Period Tabs */}
+      {/* Period Tabs */}
       <div className="shrink-0 flex flex-wrap items-center justify-between gap-2">
-        <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-2">
-            <h2 className="font-display text-xl sm:text-2xl xl:text-[26px] font-bold tracking-tight text-[#0F172A] leading-none truncate">
-              {businessName}
-            </h2>
-            <button
-              type="button"
-              onClick={() => onNavigate('finance')}
-              className="rounded-lg border border-white/90 bg-[#DBEAFE]/80 px-2 py-0.5 text-[11px] font-semibold text-[#1E3A8A] shadow-xs transition-colors hover:bg-[#BAE6FD]/80 hover:text-[#1D4ED8]"
-            >
-              Pembukuan
-            </button>
-            <span className="hidden sm:inline text-[11px] font-medium text-[#0F172A]/55">
-              · {dateRangeLabel}
-            </span>
-          </div>
-          <p className="sm:hidden mt-1 text-[11px] font-medium text-[#0F172A]/60">{dateRangeLabel}</p>
+        <div className="min-w-0 flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => onNavigate('finance')}
+            className="rounded-lg border border-white/90 bg-[#DBEAFE]/80 px-2.5 py-1 text-[11px] font-semibold text-[#1E3A8A] shadow-xs transition-colors hover:bg-[#BAE6FD]/80 hover:text-[#1D4ED8]"
+          >
+            Pembukuan
+          </button>
+          <span className="text-[11px] font-medium text-[#0F172A]/55">
+            · {dateRangeLabel}
+          </span>
         </div>
 
         <div
@@ -280,52 +272,6 @@ export function DashboardPage({
                 }`}
               >
                 {opt.label}
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
-      {/* 12-Month Timeline Ruler Strip (Responsive 6/12 grid — zero X-scroll) */}
-      <div className="shrink-0 w-full">
-        <div className="grid grid-cols-6 sm:grid-cols-12 items-end gap-1">
-          {MONTH_SHORT.map((label, mIdx) => {
-            const active = selectedMonthIdx === mIdx;
-            return (
-              <button
-                key={label}
-                type="button"
-                onClick={() => setSelectedMonthIdx(mIdx)}
-                className={`group flex flex-col items-stretch rounded-lg px-1 py-1 text-center transition-all focus-visible:outline-none ${
-                  active
-                    ? 'glass-blue-tint ring-1 ring-[#38BDF8]/70 shadow-xs'
-                    : 'bg-white/55 backdrop-blur-md border border-white/75 hover:bg-white/90'
-                }`}
-              >
-                <span
-                  className={`pb-0.5 text-[10px] xl:text-[11px] transition-colors ${
-                    active
-                      ? 'font-extrabold text-[#1D4ED8]'
-                      : 'font-semibold text-[#0F172A]/70 group-hover:text-[#2563EB]'
-                  }`}
-                >
-                  {label}
-                </span>
-                <div
-                  className={`h-2.5 xl:h-3 border-t transition-colors ${
-                    active
-                      ? 'rounded-sm border border-[#38BDF8]/70 bg-gradient-to-r from-[#2563EB] to-[#0284C7]'
-                      : 'border-[#2563EB]/15 flex justify-between px-1 pt-0.5'
-                  }`}
-                >
-                  {!active && (
-                    <>
-                      <span className="h-1 w-px bg-[#93C5FD]" />
-                      <span className="h-1.5 w-px bg-[#60A5FA]" />
-                      <span className="h-1 w-px bg-[#93C5FD]" />
-                    </>
-                  )}
-                </div>
               </button>
             );
           })}

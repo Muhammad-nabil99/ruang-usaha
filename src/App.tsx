@@ -1466,47 +1466,6 @@ export default function App() {
 
               <button
                 type="button"
-                onClick={() => setOfflineModalOpen(true)}
-                title="Status Koneksi, Mode Offline & Rekap Sinkronisasi"
-                className={`inline-flex h-9 items-center gap-1.5 rounded-xl border px-2.5 text-xs font-bold whitespace-nowrap transition-colors ${
-                  !isOnline
-                    ? 'border-[#f59e0b] bg-[#fffbeb] text-[#92400e]'
-                    : pendingQueue.length > 0
-                    ? 'border-[#f472b6] bg-[#fdf2f8] text-[#db2777]'
-                    : 'border-[#86efac] bg-[#f0fdf4] text-[#15803d]'
-                }`}
-              >
-                {syncing ? (
-                  <RefreshCw className="h-3.5 w-3.5 animate-spin" />
-                ) : isOnline ? (
-                  <Wifi className="h-3.5 w-3.5" />
-                ) : (
-                  <WifiOff className="h-3.5 w-3.5" />
-                )}
-                <span className="hidden sm:inline">
-                  {syncing
-                    ? 'Menyinkron...'
-                    : !isOnline
-                    ? `Offline (${pendingQueue.length})`
-                    : pendingQueue.length > 0
-                    ? `Rekap (${pendingQueue.length})`
-                    : 'Online · Terekap'}
-                </span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setThemeModalOpen(true)}
-                title="Ubah warna tema aplikasi (tunggal atau gradasi)"
-                aria-label="Ubah warna tema aplikasi"
-                className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-[#e2e8f0] bg-white px-2.5 text-xs font-semibold text-[#334155] transition-colors hover:border-[#bfdbfe] hover:bg-[#eff6ff]"
-              >
-                <Palette className="h-4 w-4 text-[#2563eb]" />
-                <span className="hidden sm:inline">Tema</span>
-              </button>
-
-              <button
-                type="button"
                 onClick={() => {
                   if (lowStockCount > 0) setPage('products');
                   else if (dueSoonCount > 0) setPage('debts');

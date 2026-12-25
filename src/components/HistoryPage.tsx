@@ -38,6 +38,7 @@ import { Modal } from './Modal';
 import { MoneyInput } from './MoneyInput';
 import { PaperScaleSelect, PrintColorSelect } from './PaperScaleSelect';
 import { ReceiptModal } from './ReceiptModal';
+import { TablePagination } from './TablePagination';
 
 interface HistoryPageProps {
   rows: BusinessRecord[];
@@ -77,6 +78,13 @@ export function HistoryPage({
     status: '',
     debtStatus: '',
   });
+  const [txCategoryTab, setTxCategoryTab] = useState<
+    'all' | 'Tunai' | 'QRIS' | 'Transfer' | 'Hutang' | 'void' | 'rekap_piutang'
+  >('all');
+  const [salesPage, setSalesPage] = useState(1);
+  const [debtPage, setDebtPage] = useState(1);
+  const SALES_PAGE_SIZE = 6;
+  const DEBT_PAGE_SIZE = 5;
   const [selectedVoids, setSelectedVoids] = useState<string[]>([]);
   const [exportStatus, setExportStatus] = useState('');
   const [receiptSaleId, setReceiptSaleId] = useState<string | null>(null);
@@ -107,8 +115,56 @@ export function HistoryPage({
   const tableRef = useRef<HTMLTableSectionElement>(null);
 
   const list = useMemo(() => filteredHistory(rows, filters), [rows, filters]);
-  const summary = useMemo(() => historySummary(rows, list), [rows, list]);
+  const categorizedList = useMemo(() => {
+    if (txCategoryTab === 'all' || txCategoryTab === 'rekap_piutang') return list;
+    if (txCategoryTab === 'void') return list.filter((s) => s.voided);
+    return list.filter((s) => !s.voided && (s.category || 'Tunai') === txCategoryTab);
+  }, [list, txCategoryTab]);
+  const tabCounts = useMemo(() => {
+    let tunai = 0;
+    let qris = 0;
+    let transfer = 0;
+    let hutang = 0;
+    let voidCount = 0;
+    for (const s of list) {
+      if (s.voided) {
+        voidCount += 1;
+      } else {
+        const cat = s.category || 'Tunai';
+        if (cat === 'Tunai') tunai += 1;
+        else if (cat === 'QRIS') qris += 1;
+        else if (cat === 'Transfer') transfer += 1;
+        else if (cat === 'Hutang') hutang += 1;
+      }
+    }
+    return { all: list.length, tunai, qris, transfer, hutang, voidCount };
+  }, [list]);
+  const summary = useMemo(() => historySummary(rows, categorizedList), [rows, categorizedList]);
   const debtGroups = useMemo(() => customerGroupRows(rows), [rows]);
+  const safeSalesPage = Math.min(
+    salesPage,
+    Math.max(1, Math.ceil(categorizedList.length / SALES_PAGE_SIZE))
+  );
+  const pagedSales = useMemo(
+    () =>
+      categorizedList.slice(
+        (safeSalesPage - 1) * SALES_PAGE_SIZE,
+        safeSalesPage * SALES_PAGE_SIZE
+      ),
+    [categorizedList, safeSalesPage]
+  );
+  const safeDebtPage = Math.min(
+    debtPage,
+    Math.max(1, Math.ceil(debtGroups.length / DEBT_PAGE_SIZE))
+  );
+  const pagedDebtGroups = useMemo(
+    () =>
+      debtGroups.slice(
+        (safeDebtPage - 1) * DEBT_PAGE_SIZE,
+        safeDebtPage * DEBT_PAGE_SIZE
+      ),
+    [debtGroups, safeDebtPage]
+  );
 
   // Clean out selected voids that no longer exist
   const validSelectedVoids = useMemo(
@@ -471,13 +527,63 @@ export function HistoryPage({
 
   return (
     <section className="pt-5">
-      <div className="mb-5">
+      <div className="mb-4">
         <h2 className="text-xl font-bold tracking-tight text-[#0f172a]">
           Riwayat transaksi
         </h2>
         <p className="mt-1 text-[13px] text-[#64748b]">
-          Telusuri transaksi, lihat struk, dan rekap penjualan aktif.
+          Semua transaksi dikelompokkan berdasarkan kategori metode bayar, status void, dan rekap piutang.
         </p>
+      </div>
+
+      {/* Pengelompokan Kategori Transaksi */}
+      <div
+        role="tablist"
+        aria-label="Kategori transaksi"
+        className="mb-4 flex flex-wrap items-center gap-2"
+      >
+        {(
+          [
+            { id: 'all', label: 'Semua', count: tabCounts.all },
+            { id: 'Tunai', label: 'Tunai', count: tabCounts.tunai },
+            { id: 'QRIS', label: 'QRIS', count: tabCounts.qris },
+            { id: 'Transfer', label: 'Transfer', count: tabCounts.transfer },
+            { id: 'Hutang', label: 'Hutang / Kasbon', count: tabCounts.hutang },
+            { id: 'void', label: 'Void', count: tabCounts.voidCount },
+            { id: 'rekap_piutang', label: 'Rekap Piutang Customer', count: debtGroups.length },
+          ] as const
+        ).map((tab) => {
+          const active = txCategoryTab === tab.id;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              role="tab"
+              aria-selected={active}
+              onClick={() => {
+                setTxCategoryTab(tab.id);
+                setSalesPage(1);
+                setDebtPage(1);
+              }}
+              className={`inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-semibold transition-all ${
+                active
+                  ? 'bg-[#2563EB] text-white shadow-xs'
+                  : 'border border-[#e2e8f0] bg-white text-[#334155] hover:border-[#bfdbfe] hover:text-[#2563EB]'
+              }`}
+            >
+              <span>{tab.label}</span>
+              <span
+                className={`rounded-md px-1.5 py-0.5 text-[10px] font-bold tabular-nums ${
+                  active
+                    ? 'bg-white/20 text-white'
+                    : 'bg-[#f1f5f9] text-[#475569]'
+                }`}
+              >
+                {tab.count}
+              </span>
+            </button>
+          );
+        })}
       </div>
 
       <div className="mb-4 flex flex-wrap items-end gap-3">
@@ -692,7 +798,9 @@ export function HistoryPage({
         ))}
       </div>
 
-      <div className="overflow-x-auto rounded-2xl border border-[#e2e8f0] bg-white shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
+      {txCategoryTab !== 'rekap_piutang' && (
+      <div className="overflow-hidden rounded-2xl border border-[#e2e8f0] bg-white shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
+        <div className="overflow-x-auto">
         <table className="w-full min-w-[980px] border-collapse text-left">
           <thead>
             <tr className="bg-[#f8fafc] text-[11px] font-bold uppercase tracking-wider text-[#64748b]">
@@ -712,14 +820,14 @@ export function HistoryPage({
             </tr>
           </thead>
           <tbody ref={tableRef} className="divide-y divide-[#f1f5f9] text-[13px]">
-            {list.length === 0 ? (
+            {pagedSales.length === 0 ? (
               <tr>
                 <td colSpan={13} className="py-10 text-center text-xs text-[#64748b]">
-                  Tidak ada transaksi yang cocok.
+                  Tidak ada transaksi yang cocok pada kategori ini.
                 </td>
               </tr>
             ) : (
-              list.map((s) => {
+              pagedSales.map((s) => {
                 const st = customerStatus(rows, s);
                 const rem = s.voided ? 0 : s.category === 'Hutang' ? customerRemaining(rows, s) : 0;
                 const paid = s.voided
@@ -854,11 +962,20 @@ export function HistoryPage({
             )}
           </tbody>
         </table>
+        </div>
+        <TablePagination
+          page={safeSalesPage}
+          pageSize={SALES_PAGE_SIZE}
+          totalItems={categorizedList.length}
+          onPageChange={setSalesPage}
+        />
       </div>
+      )}
 
       {/* Rekap Hutang Customer */}
-      <div className="mt-5 rounded-2xl border border-[#e2e8f0] bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+      {txCategoryTab === 'rekap_piutang' && (
+      <div className="overflow-hidden rounded-2xl border border-[#e2e8f0] bg-white shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
+        <div className="flex flex-wrap items-center justify-between gap-3 p-5 pb-3">
           <h3 className="text-[15px] font-bold tracking-tight text-[#0f172a]">
             Rekap hutang customer
           </h3>
@@ -940,14 +1057,14 @@ export function HistoryPage({
               </tr>
             </thead>
             <tbody className="divide-y divide-[#f1f5f9] text-[13px]">
-              {debtGroups.length === 0 ? (
+              {pagedDebtGroups.length === 0 ? (
                 <tr>
                   <td colSpan={6} className="py-8 text-center text-xs text-[#64748b]">
                     Belum ada transaksi hutang customer.
                   </td>
                 </tr>
               ) : (
-                debtGroups.map((g) => (
+                pagedDebtGroups.map((g) => (
                   <tr key={g.name} className="hover:bg-[#f8fafc]/80">
                     <td className="px-4 py-3 font-semibold text-[#0f172a]">{g.name}</td>
                     <td className="px-4 py-3 font-mono-num text-[#334155]">{g.count}</td>
@@ -965,7 +1082,14 @@ export function HistoryPage({
             </tbody>
           </table>
         </div>
+        <TablePagination
+          page={safeDebtPage}
+          pageSize={DEBT_PAGE_SIZE}
+          totalItems={debtGroups.length}
+          onPageChange={setDebtPage}
+        />
       </div>
+      )}
 
       <p className="mt-3 text-[11px] text-[#64748b]">
         Transaksi void tidak masuk ringkasan. PDF melalui dialog cetak browser; CSV disalin agar

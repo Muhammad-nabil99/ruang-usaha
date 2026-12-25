@@ -11,6 +11,7 @@ import {
   normalizeWhatsappNumber,
   nowIso,
 } from '../utils/ledger';
+import { TablePagination } from './TablePagination';
 
 interface WhatsappReportPanelProps {
   rows: BusinessRecord[];
@@ -80,6 +81,17 @@ export function WhatsappReportPanel({
     if (/^\d{4}-\d{2}-\d{2}$/.test(selectedDate)) return selectedDate;
     return dayKey(nowIso());
   }, [selectedDate]);
+
+  const [logsPage, setLogsPage] = useState(1);
+  const LOGS_PAGE_SIZE = 5;
+  const safeLogsPage = Math.min(
+    logsPage,
+    Math.max(1, Math.ceil(waLogs.length / LOGS_PAGE_SIZE))
+  );
+  const pagedWaLogs = waLogs.slice(
+    (safeLogsPage - 1) * LOGS_PAGE_SIZE,
+    safeLogsPage * LOGS_PAGE_SIZE
+  );
 
   const previewText = useMemo(
     () =>
@@ -342,14 +354,14 @@ export function WhatsappReportPanel({
               </tr>
             </thead>
             <tbody className="divide-y divide-[#f1f5f9] text-xs">
-              {waLogs.length === 0 ? (
+              {pagedWaLogs.length === 0 ? (
                 <tr>
                   <td colSpan={6} className="py-6 text-center text-[#64748b]">
                     Belum ada riwayat pengiriman laporan WhatsApp.
                   </td>
                 </tr>
               ) : (
-                waLogs.map((log) => (
+                pagedWaLogs.map((log) => (
                   <tr key={log.id} className="hover:bg-[#f8fafc]">
                     <td className="px-3.5 py-2.5">{fmtDateTime(log.createdAt)}</td>
                     <td className="px-3.5 py-2.5 font-mono-num">{log.reportDate}</td>
@@ -383,6 +395,12 @@ export function WhatsappReportPanel({
             </tbody>
           </table>
         </div>
+        <TablePagination
+          page={safeLogsPage}
+          pageSize={LOGS_PAGE_SIZE}
+          totalItems={waLogs.length}
+          onPageChange={setLogsPage}
+        />
       </div>
     </div>
   );

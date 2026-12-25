@@ -11,6 +11,7 @@ import {
 } from '../utils/ledger';
 import { Modal } from './Modal';
 import { MoneyInput } from './MoneyInput';
+import { TablePagination } from './TablePagination';
 
 interface FinancePageProps {
   rows: BusinessRecord[];
@@ -23,9 +24,19 @@ export function FinancePage({ rows, busy, onCreate, onToast }: FinancePageProps)
   const [entryKind, setEntryKind] = useState<'capital' | 'expense' | null>(null);
   const [entryName, setEntryName] = useState('');
   const [entryAmount, setEntryAmount] = useState('Rp 0');
+  const [eventsPage, setEventsPage] = useState(1);
+  const EVENTS_PAGE_SIZE = 6;
 
   const c = calcMetrics(rows);
-  const events = financeEvents(rows).slice(0, 40);
+  const events = financeEvents(rows);
+  const safeEventsPage = Math.min(
+    eventsPage,
+    Math.max(1, Math.ceil(events.length / EVENTS_PAGE_SIZE))
+  );
+  const pagedEvents = events.slice(
+    (safeEventsPage - 1) * EVENTS_PAGE_SIZE,
+    safeEventsPage * EVENTS_PAGE_SIZE
+  );
 
   function openEntry(kind: 'capital' | 'expense') {
     setEntryKind(kind);
@@ -104,7 +115,7 @@ export function FinancePage({ rows, busy, onCreate, onToast }: FinancePageProps)
       </div>
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-[1.7fr_1fr]">
-        <div className="rounded-2xl border border-[#e2e8f0] bg-white shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
+        <div className="overflow-hidden rounded-2xl border border-[#e2e8f0] bg-white shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
           <div className="p-5 pb-3">
             <h3 className="text-[15px] font-bold tracking-tight text-[#0f172a]">
               Arus kas terbaru
@@ -121,14 +132,14 @@ export function FinancePage({ rows, busy, onCreate, onToast }: FinancePageProps)
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#f1f5f9] text-[13px]">
-                {events.length === 0 ? (
+                {pagedEvents.length === 0 ? (
                   <tr>
                     <td colSpan={4} className="py-8 text-center text-xs text-[#64748b]">
                       Belum ada arus kas.
                     </td>
                   </tr>
                 ) : (
-                  events.map((ev, idx) => (
+                  pagedEvents.map((ev, idx) => (
                     <tr key={idx} className="hover:bg-[#f8fafc]">
                       <td className="px-4 py-3 text-[#334155]">{fmtDate(ev.date)}</td>
                       <td className="px-4 py-3 font-medium text-[#0f172a]">{ev.name}</td>
@@ -147,6 +158,12 @@ export function FinancePage({ rows, busy, onCreate, onToast }: FinancePageProps)
               </tbody>
             </table>
           </div>
+          <TablePagination
+            page={safeEventsPage}
+            pageSize={EVENTS_PAGE_SIZE}
+            totalItems={events.length}
+            onPageChange={setEventsPage}
+          />
         </div>
 
         <div className="rounded-2xl border border-[#e2e8f0] bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.03)]">

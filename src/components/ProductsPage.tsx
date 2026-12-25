@@ -53,6 +53,7 @@ import {
 import { DeleteAuthSection } from './DeleteAuthSection';
 import { Modal } from './Modal';
 import { MoneyInput } from './MoneyInput';
+import { TablePagination } from './TablePagination';
 
 interface ProductsPageProps {
   rows: BusinessRecord[];
@@ -93,6 +94,12 @@ export function ProductsPage({
   const [sortOrder, setSortOrder] = useState<
     'sales_desc' | 'sales_asc' | 'stock_desc' | 'stock_asc' | 'name_asc'
   >('sales_desc');
+  const [productsPage, setProductsPage] = useState(1);
+  const [batchPage, setBatchPage] = useState(1);
+  const [restockPage, setRestockPage] = useState(1);
+  const [deletedPage, setDeletedPage] = useState(1);
+  const PRODUCTS_PAGE_SIZE = 6;
+  const SUB_TABLE_PAGE_SIZE = 5;
 
   // Product modal state
   const [productModalOpen, setProductModalOpen] = useState(false);
@@ -1342,7 +1349,8 @@ export function ProductsPage({
         </div>
       </div>
 
-      <div className="overflow-x-auto rounded-2xl border border-[#e2e8f0] bg-white shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
+      <div className="overflow-hidden rounded-2xl border border-[#e2e8f0] bg-white shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
+        <div className="overflow-x-auto">
         <table className="w-full min-w-[840px] border-collapse text-left">
           <thead>
             <tr className="bg-[#f8fafc] text-[11px] font-bold uppercase tracking-wider text-[#64748b]">
@@ -1452,7 +1460,12 @@ export function ProductsPage({
                 </td>
               </tr>
             ) : (
-              rankedProducts.map(({ product: p, snap, rank }) => {
+              rankedProducts
+                .slice(
+                  (Math.min(productsPage, Math.max(1, Math.ceil(rankedProducts.length / PRODUCTS_PAGE_SIZE))) - 1) * PRODUCTS_PAGE_SIZE,
+                  Math.min(productsPage, Math.max(1, Math.ceil(rankedProducts.length / PRODUCTS_PAGE_SIZE))) * PRODUCTS_PAGE_SIZE
+                )
+                .map(({ product: p, snap, rank }) => {
                 const uom = parseProductUom(p);
                 const baseUnit = uom.deductionPerSale !== 1 ? uom.stockUnit : uom.sellUnit;
                 const stockState =
@@ -1618,6 +1631,13 @@ export function ProductsPage({
             )}
           </tbody>
         </table>
+        </div>
+        <TablePagination
+          page={Math.min(productsPage, Math.max(1, Math.ceil(rankedProducts.length / PRODUCTS_PAGE_SIZE)))}
+          pageSize={PRODUCTS_PAGE_SIZE}
+          totalItems={rankedProducts.length}
+          onPageChange={setProductsPage}
+        />
       </div>
 
       {/* Riwayat Produksi / Batch */}
@@ -1645,7 +1665,12 @@ export function ProductsPage({
                   </td>
                 </tr>
               ) : (
-                batchHistory.map((b) => {
+                batchHistory
+                  .slice(
+                    (Math.min(batchPage, Math.max(1, Math.ceil(batchHistory.length / SUB_TABLE_PAGE_SIZE))) - 1) * SUB_TABLE_PAGE_SIZE,
+                    Math.min(batchPage, Math.max(1, Math.ceil(batchHistory.length / SUB_TABLE_PAGE_SIZE))) * SUB_TABLE_PAGE_SIZE
+                  )
+                  .map((b) => {
                   const outputs = parseBatchOutputs(b);
                   const allocated = sum(outputs, (x) => Number(x.cost));
                   const residual = batchResidual(b);
@@ -1727,6 +1752,13 @@ export function ProductsPage({
             </tbody>
           </table>
         </div>
+        <TablePagination
+          page={Math.min(batchPage, Math.max(1, Math.ceil(batchHistory.length / SUB_TABLE_PAGE_SIZE)))}
+          pageSize={SUB_TABLE_PAGE_SIZE}
+          totalItems={batchHistory.length}
+          onPageChange={setBatchPage}
+          className="mt-3 rounded-xl border border-[#e2e8f0]/80"
+        />
       </div>
 
       {/* Riwayat Penambahan & Penyesuaian Stok */}
@@ -1755,7 +1787,12 @@ export function ProductsPage({
                   </td>
                 </tr>
               ) : (
-                restockHistory.map((r) => {
+                restockHistory
+                  .slice(
+                    (Math.min(restockPage, Math.max(1, Math.ceil(restockHistory.length / SUB_TABLE_PAGE_SIZE))) - 1) * SUB_TABLE_PAGE_SIZE,
+                    Math.min(restockPage, Math.max(1, Math.ceil(restockHistory.length / SUB_TABLE_PAGE_SIZE))) * SUB_TABLE_PAGE_SIZE
+                  )
+                  .map((r) => {
                   const info = parseRestockPayload(r);
                   const qtyDelta = Number(r.stock) || 0;
                   const isReduction = qtyDelta < 0;
@@ -1804,6 +1841,13 @@ export function ProductsPage({
             </tbody>
           </table>
         </div>
+        <TablePagination
+          page={Math.min(restockPage, Math.max(1, Math.ceil(restockHistory.length / SUB_TABLE_PAGE_SIZE)))}
+          pageSize={SUB_TABLE_PAGE_SIZE}
+          totalItems={restockHistory.length}
+          onPageChange={setRestockPage}
+          className="mt-3 rounded-xl border border-[#e2e8f0]/80"
+        />
       </div>
 
       {/* Catatan Produk yang Sudah Pernah Dihapus */}
@@ -1848,7 +1892,12 @@ export function ProductsPage({
                   </td>
                 </tr>
               ) : (
-                deletedProductHistory.map((d) => {
+                deletedProductHistory
+                  .slice(
+                    (Math.min(deletedPage, Math.max(1, Math.ceil(deletedProductHistory.length / SUB_TABLE_PAGE_SIZE))) - 1) * SUB_TABLE_PAGE_SIZE,
+                    Math.min(deletedPage, Math.max(1, Math.ceil(deletedProductHistory.length / SUB_TABLE_PAGE_SIZE))) * SUB_TABLE_PAGE_SIZE
+                  )
+                  .map((d) => {
                   const meta = parseDeletedProductMeta(d);
                   const baseUnit = meta.stockUnit || meta.sellUnit || 'unit';
                   const sameDayLog = isSameDayRecord(d.date);
@@ -1961,6 +2010,13 @@ export function ProductsPage({
             </tbody>
           </table>
         </div>
+        <TablePagination
+          page={Math.min(deletedPage, Math.max(1, Math.ceil(deletedProductHistory.length / SUB_TABLE_PAGE_SIZE)))}
+          pageSize={SUB_TABLE_PAGE_SIZE}
+          totalItems={deletedProductHistory.length}
+          onPageChange={setDeletedPage}
+          className="mt-3 rounded-xl border border-[#e2e8f0]/80"
+        />
       </div>
 
       {/* Modal Tambah / Edit Produk */}

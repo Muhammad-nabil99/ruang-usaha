@@ -27,6 +27,7 @@ import {
 } from '../utils/ledger';
 import { loadPaperScaleMode, printHtmlBluetooth } from '../utils/posPrinter';
 import { PaperScaleSelect, PrintColorSelect } from './PaperScaleSelect';
+import { TablePagination } from './TablePagination';
 import { WhatsappReportPanel } from './WhatsappReportPanel';
 
 interface ReportsPageProps {
@@ -57,6 +58,12 @@ export function ReportsPage({
   const [mode, setMode] = useState<PeriodMode>('day');
   const [dateVal, setDateVal] = useState(() => dayKey(nowIso()));
   const [exportStatus, setExportStatus] = useState('');
+  const [linesPage, setLinesPage] = useState(1);
+  const [stockPage, setStockPage] = useState(1);
+  const [yearPage, setYearPage] = useState(1);
+  const LINES_PAGE_SIZE = 5;
+  const STOCK_PAGE_SIZE = 5;
+  const YEAR_PAGE_SIZE = 6;
 
   const effectiveValue =
     dateVal ||
@@ -478,70 +485,97 @@ export function ReportsPage({
       </div>
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-[1.7fr_1fr]">
-        <div className="rounded-2xl border border-[#e2e8f0] bg-white shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
+        <div className="overflow-hidden rounded-2xl border border-[#e2e8f0] bg-white shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
           <div className="p-5 pb-3">
             <h3 className="text-[15px] font-bold tracking-tight text-[#0f172a]">
               Rincian transaksi
             </h3>
           </div>
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[540px] border-collapse text-left">
-              <thead>
-                <tr className="bg-[#f8fafc] text-[11px] font-bold uppercase tracking-wider text-[#64748b]">
-                  <th className="px-4 py-3">Tanggal</th>
-                  <th className="px-4 py-3">Produk</th>
-                  <th className="px-4 py-3">Jumlah</th>
-                  <th className="px-4 py-3">Omzet</th>
-                  <th className="px-4 py-3">HPP</th>
-                  <th className="px-4 py-3">Laba</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[#f1f5f9] text-[13px]">
-                {allLines.length === 0 && periodCustomerPayments.length === 0 ? (
-                  <tr>
-                    <td colSpan={6} className="py-8 text-center text-xs text-[#64748b]">
-                      Tidak ada pemasukan pada periode ini.
-                    </td>
-                  </tr>
-                ) : (
-                  <>
-                    {allLines.map((l, idx) => (
-                      <tr key={idx} className="hover:bg-[#f8fafc]/80">
-                        <td className="px-4 py-3 text-[#334155]">{fmtDate(l.date)}</td>
-                        <td className="px-4 py-3 font-medium text-[#0f172a]">{l.name}</td>
-                        <td className="px-4 py-3 font-mono-num text-[#334155]">{l.qty}</td>
-                        <td className="px-4 py-3 font-mono-num text-[#0f172a]">
-                          {money(l.category === 'Hutang' ? 0 : l.qty * l.sell)}
-                        </td>
-                        <td className="px-4 py-3 font-mono-num text-[#64748b]">
-                          {money(l.qty * l.buy)}
-                        </td>
-                        <td className="px-4 py-3 font-mono-num font-semibold text-[#2563eb]">
-                          {money(l.qty * (l.sell - l.buy))}
-                        </td>
+          {(() => {
+            const combinedEntries = [
+              ...allLines.map((l, idx) => ({ kind: 'line' as const, key: `l-${idx}`, l })),
+              ...periodCustomerPayments.map((p) => ({
+                kind: 'cpay' as const,
+                key: p.__backendId || p.ref_id,
+                p,
+              })),
+            ];
+            const safeLinesPage = Math.min(
+              linesPage,
+              Math.max(1, Math.ceil(combinedEntries.length / LINES_PAGE_SIZE))
+            );
+            const pagedEntries = combinedEntries.slice(
+              (safeLinesPage - 1) * LINES_PAGE_SIZE,
+              safeLinesPage * LINES_PAGE_SIZE
+            );
+            return (
+              <>
+                <div className="overflow-x-auto">
+                  <table className="w-full min-w-[540px] border-collapse text-left">
+                    <thead>
+                      <tr className="bg-[#f8fafc] text-[11px] font-bold uppercase tracking-wider text-[#64748b]">
+                        <th className="px-4 py-3">Tanggal</th>
+                        <th className="px-4 py-3">Produk</th>
+                        <th className="px-4 py-3">Jumlah</th>
+                        <th className="px-4 py-3">Omzet</th>
+                        <th className="px-4 py-3">HPP</th>
+                        <th className="px-4 py-3">Laba</th>
                       </tr>
-                    ))}
-                    {periodCustomerPayments.map((p) => (
-                      <tr key={p.__backendId || p.ref_id} className="hover:bg-[#f8fafc]/80">
-                        <td className="px-4 py-3 text-[#334155]">{fmtDate(p.date)}</td>
-                        <td className="px-4 py-3 font-medium text-[#0f172a]">
-                          Cicilan customer · {p.name} · {p.ref_id.slice(0, 8)}
-                        </td>
-                        <td className="px-4 py-3 text-[#64748b]">—</td>
-                        <td className="px-4 py-3 font-mono-num text-[#0f172a]">
-                          {money(p.amount)}
-                        </td>
-                        <td className="px-4 py-3 text-[#64748b]">—</td>
-                        <td className="px-4 py-3 font-mono-num font-semibold text-[#2563eb]">
-                          {money(p.amount)}
-                        </td>
-                      </tr>
-                    ))}
-                  </>
-                )}
-              </tbody>
-            </table>
-          </div>
+                    </thead>
+                    <tbody className="divide-y divide-[#f1f5f9] text-[13px]">
+                      {pagedEntries.length === 0 ? (
+                        <tr>
+                          <td colSpan={6} className="py-8 text-center text-xs text-[#64748b]">
+                            Tidak ada pemasukan pada periode ini.
+                          </td>
+                        </tr>
+                      ) : (
+                        pagedEntries.map((entry) =>
+                          entry.kind === 'line' ? (
+                            <tr key={entry.key} className="hover:bg-[#f8fafc]/80">
+                              <td className="px-4 py-3 text-[#334155]">{fmtDate(entry.l.date)}</td>
+                              <td className="px-4 py-3 font-medium text-[#0f172a]">{entry.l.name}</td>
+                              <td className="px-4 py-3 font-mono-num text-[#334155]">{entry.l.qty}</td>
+                              <td className="px-4 py-3 font-mono-num text-[#0f172a]">
+                                {money(entry.l.category === 'Hutang' ? 0 : entry.l.qty * entry.l.sell)}
+                              </td>
+                              <td className="px-4 py-3 font-mono-num text-[#64748b]">
+                                {money(entry.l.qty * entry.l.buy)}
+                              </td>
+                              <td className="px-4 py-3 font-mono-num font-semibold text-[#2563eb]">
+                                {money(entry.l.qty * (entry.l.sell - entry.l.buy))}
+                              </td>
+                            </tr>
+                          ) : (
+                            <tr key={entry.key} className="hover:bg-[#f8fafc]/80">
+                              <td className="px-4 py-3 text-[#334155]">{fmtDate(entry.p.date)}</td>
+                              <td className="px-4 py-3 font-medium text-[#0f172a]">
+                                Cicilan customer · {entry.p.name} · {entry.p.ref_id.slice(0, 8)}
+                              </td>
+                              <td className="px-4 py-3 text-[#64748b]">—</td>
+                              <td className="px-4 py-3 font-mono-num text-[#0f172a]">
+                                {money(entry.p.amount)}
+                              </td>
+                              <td className="px-4 py-3 text-[#64748b]">—</td>
+                              <td className="px-4 py-3 font-mono-num font-semibold text-[#2563eb]">
+                                {money(entry.p.amount)}
+                              </td>
+                            </tr>
+                          )
+                        )
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+                <TablePagination
+                  page={safeLinesPage}
+                  pageSize={LINES_PAGE_SIZE}
+                  totalItems={combinedEntries.length}
+                  onPageChange={setLinesPage}
+                />
+              </>
+            );
+          })()}
         </div>
 
         <div className="rounded-2xl border border-[#e2e8f0] bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
@@ -579,7 +613,7 @@ export function ReportsPage({
       </div>
 
       {/* Laporan Stok Produk */}
-      <div className="mt-4 rounded-2xl border border-[#e2e8f0] bg-white shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
+      <div className="mt-4 overflow-hidden rounded-2xl border border-[#e2e8f0] bg-white shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
         <div className="p-5 pb-3">
           <h3 className="text-[15px] font-bold tracking-tight text-[#0f172a]">
             Laporan stok produk
@@ -607,7 +641,12 @@ export function ReportsPage({
                   </td>
                 </tr>
               ) : (
-                products.map((p) => {
+                products
+                  .slice(
+                    (Math.min(stockPage, Math.max(1, Math.ceil(products.length / STOCK_PAGE_SIZE))) - 1) * STOCK_PAGE_SIZE,
+                    Math.min(stockPage, Math.max(1, Math.ceil(products.length / STOCK_PAGE_SIZE))) * STOCK_PAGE_SIZE
+                  )
+                  .map((p) => {
                   const s = stockSnapshot(rows, p, stockFrom, stockTo);
                   const allocated =
                     sum(
@@ -656,11 +695,17 @@ export function ReportsPage({
             </tbody>
           </table>
         </div>
+        <TablePagination
+          page={Math.min(stockPage, Math.max(1, Math.ceil(products.length / STOCK_PAGE_SIZE)))}
+          pageSize={STOCK_PAGE_SIZE}
+          totalItems={products.length}
+          onPageChange={setStockPage}
+        />
       </div>
 
       {/* Performa 12 Bulan */}
       {mode === 'year' && (
-        <div className="mt-4 rounded-2xl border border-[#e2e8f0] bg-white shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
+        <div className="mt-4 overflow-hidden rounded-2xl border border-[#e2e8f0] bg-white shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
           <div className="p-5 pb-3">
             <h3 className="text-[15px] font-bold tracking-tight text-[#0f172a]">
               Performa 12 bulan
@@ -679,7 +724,12 @@ export function ReportsPage({
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#f1f5f9] text-[13px]">
-                {yearlyBreakdown.map((m) => (
+                {yearlyBreakdown
+                  .slice(
+                    (Math.min(yearPage, Math.max(1, Math.ceil(yearlyBreakdown.length / YEAR_PAGE_SIZE))) - 1) * YEAR_PAGE_SIZE,
+                    Math.min(yearPage, Math.max(1, Math.ceil(yearlyBreakdown.length / YEAR_PAGE_SIZE))) * YEAR_PAGE_SIZE
+                  )
+                  .map((m) => (
                   <tr key={m.label} className="hover:bg-[#f8fafc]/80">
                     <td className="px-4 py-3 font-medium text-[#0f172a]">{m.label}</td>
                     <td className="px-4 py-3 font-mono-num text-[#334155]">{m.count}</td>
@@ -694,6 +744,12 @@ export function ReportsPage({
               </tbody>
             </table>
           </div>
+          <TablePagination
+            page={Math.min(yearPage, Math.max(1, Math.ceil(yearlyBreakdown.length / YEAR_PAGE_SIZE)))}
+            pageSize={YEAR_PAGE_SIZE}
+            totalItems={yearlyBreakdown.length}
+            onPageChange={setYearPage}
+          />
         </div>
       )}
 

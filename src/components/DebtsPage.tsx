@@ -17,6 +17,7 @@ import {
 } from '../utils/ledger';
 import { Modal } from './Modal';
 import { MoneyInput } from './MoneyInput';
+import { TablePagination } from './TablePagination';
 
 interface DebtsPageProps {
   rows: BusinessRecord[];
@@ -38,7 +39,18 @@ export function DebtsPage({ rows, busy, onCreate, onToast }: DebtsPageProps) {
   const [payAmount, setPayAmount] = useState('Rp 0');
   const [payDetail, setPayDetail] = useState('Pembayaran hutang');
 
+  const [debtsPage, setDebtsPage] = useState(1);
+  const DEBTS_PAGE_SIZE = 6;
+
   const ds = useMemo(() => allDebts(rows), [rows]);
+  const safeDebtsPage = Math.min(
+    debtsPage,
+    Math.max(1, Math.ceil(ds.length / DEBTS_PAGE_SIZE))
+  );
+  const pagedDs = ds.slice(
+    (safeDebtsPage - 1) * DEBTS_PAGE_SIZE,
+    safeDebtsPage * DEBTS_PAGE_SIZE
+  );
   const totalBill = useMemo(() => sum(ds, (d) => +d.amount), [ds]);
   const totalPaid = useMemo(() => sum(ds, (d) => debtPaid(rows, d.ref_id)), [ds, rows]);
   const totalRemaining = useMemo(
@@ -155,7 +167,8 @@ export function DebtsPage({ rows, busy, onCreate, onToast }: DebtsPageProps) {
         ))}
       </div>
 
-      <div className="overflow-x-auto rounded-2xl border border-[#e2e8f0] bg-white shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
+      <div className="overflow-hidden rounded-2xl border border-[#e2e8f0] bg-white shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
+        <div className="overflow-x-auto">
         <table className="w-full min-w-[760px] border-collapse text-left">
           <thead>
             <tr className="bg-[#f8fafc] text-[11px] font-bold uppercase tracking-wider text-[#64748b]">
@@ -170,14 +183,14 @@ export function DebtsPage({ rows, busy, onCreate, onToast }: DebtsPageProps) {
             </tr>
           </thead>
           <tbody className="divide-y divide-[#f1f5f9] text-[13px]">
-            {ds.length === 0 ? (
+            {pagedDs.length === 0 ? (
               <tr>
                 <td colSpan={8} className="py-10 text-center text-xs text-[#64748b]">
                   Belum ada hutang belanja.
                 </td>
               </tr>
             ) : (
-              ds.map((d) => {
+              pagedDs.map((d) => {
                 const rem = debtRemaining(rows, d);
                 const late =
                   rem > 0 && d.due && new Date(d.due + 'T23:59:59') < new Date();
@@ -241,6 +254,13 @@ export function DebtsPage({ rows, busy, onCreate, onToast }: DebtsPageProps) {
             )}
           </tbody>
         </table>
+        </div>
+        <TablePagination
+          page={safeDebtsPage}
+          pageSize={DEBTS_PAGE_SIZE}
+          totalItems={ds.length}
+          onPageChange={setDebtsPage}
+        />
       </div>
 
       {/* Add Debt Modal */}

@@ -36,6 +36,7 @@ import { DeleteAuthSection } from './DeleteAuthSection';
 import { Modal } from './Modal';
 import { MoneyInput } from './MoneyInput';
 import { ReceiptModal } from './ReceiptModal';
+import { TablePagination } from './TablePagination';
 
 interface PosPageProps {
   rows: BusinessRecord[];
@@ -317,6 +318,8 @@ export function PosPage({
     }
   }
 
+  const [debtPage, setDebtPage] = useState(1);
+  const DEBT_PAGE_SIZE = 6;
   const debtList = useMemo(() => {
     const q = debtSearch.toLocaleLowerCase('id-ID').trim();
     return activeSales(rows)
@@ -842,112 +845,6 @@ export function PosPage({
               </div>
             </div>
           </div>
-
-          <div className="mt-5 rounded-2xl border border-[#e2e8f0] bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
-            <h3 className="mb-4 text-[15px] font-bold tracking-tight text-[#0f172a]">
-              Riwayat transaksi
-            </h3>
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[650px] border-collapse text-left">
-                <thead>
-                  <tr className="bg-[#f8fafc] text-[11px] font-bold uppercase tracking-wider text-[#64748b]">
-                    <th className="px-4 py-3">Waktu / ID</th>
-                    <th className="px-4 py-3">Barang</th>
-                    <th className="px-4 py-3">Omzet</th>
-                    <th className="px-4 py-3">Laba kotor</th>
-                    <th className="px-4 py-3">Status</th>
-                    <th className="px-4 py-3">Aksi</th>
-                    <th className="px-4 py-3 text-center">Hapus</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-[#f1f5f9] text-[13px]">
-                  {recentSales.length === 0 ? (
-                    <tr>
-                      <td colSpan={7} className="py-8 text-center text-xs text-[#64748b]">
-                        Belum ada transaksi.
-                      </td>
-                    </tr>
-                  ) : (
-                    recentSales.map((s) => {
-                      const total = saleTotal(s);
-                      const cost = saleCost(s);
-                      return (
-                        <tr key={s.__backendId || s.ref_id} className="hover:bg-[#f8fafc]">
-                          <td className="px-4 py-3">
-                            <strong className="block font-semibold text-[#0f172a]">
-                              {fmtDate(s.date)}
-                            </strong>
-                            <span className="text-[11px] text-[#64748b]">
-                              {saleNumber(rows, s)} ·{' '}
-                              {new Date(s.date).toLocaleTimeString('id-ID', {
-                                hour: '2-digit',
-                                minute: '2-digit',
-                              })}
-                            </span>
-                          </td>
-                          <td className="px-4 py-3 text-[#334155]">
-                            {parseLines(s)
-                              .map((l) => `${l.name} × ${l.qty}`)
-                              .join(', ')}
-                          </td>
-                          <td className="px-4 py-3 font-mono-num text-[#0f172a]">
-                            {money(total)}
-                          </td>
-                          <td className="px-4 py-3 font-mono-num font-semibold text-[#2563eb]">
-                            {money(total - cost)}
-                          </td>
-                          <td className="px-4 py-3">
-                            <span
-                              className={`text-xs font-bold ${
-                                s.voided ? 'text-[#db2777]' : 'text-[#2563eb]'
-                              }`}
-                            >
-                              {s.voided ? 'Void' : 'Selesai'}
-                            </span>
-                          </td>
-                          <td className="px-4 py-3">
-                            <button
-                              type="button"
-                              onClick={() => setReceiptSaleId(s.ref_id)}
-                              className="text-xs font-semibold text-[#2563eb] hover:text-[#db2777] hover:underline"
-                            >
-                              Lihat struk
-                            </button>
-                          </td>
-                          <td className="px-4 py-3 text-center">
-                            {(() => {
-                              const sameDay = isSameDayRecord(s.date);
-                              return (
-                                <button
-                                  type="button"
-                                  disabled={busy || !onDelete || !s.__backendId}
-                                  onClick={() => openSaleDeleteModal(s)}
-                                  title={
-                                    sameDay
-                                      ? `Hapus transaksi ${saleNumber(rows, s)}`
-                                      : `Hapus transaksi hari sebelumnya (wajib password akun)`
-                                  }
-                                  aria-label={`Hapus transaksi ${saleNumber(rows, s)}`}
-                                  className="inline-flex items-center gap-1 rounded-xl border border-[#fecaca] bg-white px-2.5 py-1.5 text-xs font-semibold text-[#dc2626] transition-colors hover:bg-[#fef2f2] disabled:opacity-40 whitespace-nowrap"
-                                >
-                                  {sameDay ? (
-                                    <Trash2 className="h-3.5 w-3.5" />
-                                  ) : (
-                                    <Lock className="h-3.5 w-3.5" />
-                                  )}
-                                  <span>Hapus</span>
-                                </button>
-                              );
-                            })()}
-                          </td>
-                        </tr>
-                      );
-                    })
-                  )}
-                </tbody>
-              </table>
-            </div>
-          </div>
         </div>
       ) : (
         <div>
@@ -971,7 +868,8 @@ export function PosPage({
             </select>
           </div>
 
-          <div className="overflow-x-auto rounded-2xl border border-[#e2e8f0] bg-white shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
+          <div className="overflow-hidden rounded-2xl border border-[#e2e8f0] bg-white shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
+            <div className="overflow-x-auto">
             <table className="w-full min-w-[780px] border-collapse text-left">
               <thead>
                 <tr className="bg-[#f8fafc] text-[11px] font-bold uppercase tracking-wider text-[#64748b]">
@@ -994,7 +892,12 @@ export function PosPage({
                     </td>
                   </tr>
                 ) : (
-                  debtList.map((s) => {
+                  debtList
+                    .slice(
+                      (Math.min(debtPage, Math.max(1, Math.ceil(debtList.length / DEBT_PAGE_SIZE))) - 1) * DEBT_PAGE_SIZE,
+                      Math.min(debtPage, Math.max(1, Math.ceil(debtList.length / DEBT_PAGE_SIZE))) * DEBT_PAGE_SIZE
+                    )
+                    .map((s) => {
                     const st = customerStatus(rows, s);
                     return (
                       <tr key={s.ref_id} className="hover:bg-[#f8fafc]">
@@ -1051,6 +954,13 @@ export function PosPage({
                 )}
               </tbody>
             </table>
+            </div>
+            <TablePagination
+              page={Math.min(debtPage, Math.max(1, Math.ceil(debtList.length / DEBT_PAGE_SIZE)))}
+              pageSize={DEBT_PAGE_SIZE}
+              totalItems={debtList.length}
+              onPageChange={setDebtPage}
+            />
           </div>
 
           <div

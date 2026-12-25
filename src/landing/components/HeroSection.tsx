@@ -1,4 +1,4 @@
-import { ArrowRight, PlayCircle } from 'lucide-react';
+import { useEffect, useState } from 'react';
 
 interface HeroSectionProps {
   onStartTrial: () => void;
@@ -6,67 +6,238 @@ interface HeroSectionProps {
   highlightDemo?: boolean;
 }
 
-export function HeroSection({
-  onStartTrial,
-  onOpenDemo,
-}: HeroSectionProps) {
+const TOP_PILLS = [
+  'Kasir POS & Pembukuan Real-Time',
+  'Sinkron Cloud & Siap Offline PWA',
+  'Laporan Harian Auto-WhatsApp 22.00',
+] as const;
+
+const ROTATING_WORDS = ['Real-Time', 'Otomatis', 'Akurat', 'Terukur'] as const;
+
+const LEFT_POPUPS = [
+  {
+    meta: 'Pemasukan Baru • Baru saja',
+    amount: '+ Rp 4.850.000',
+    note: 'Pelunasan Invoice #204',
+  },
+  {
+    meta: 'Kasir QRIS • 1 menit lalu',
+    amount: '+ Rp 640.000',
+    note: '14 Transaksi Terverifikasi',
+  },
+  {
+    meta: 'Order Grosir • 3 menit lalu',
+    amount: '+ Rp 2.150.000',
+    note: 'Stok Dual-UOM Otomatis',
+  },
+] as const;
+
+const RIGHT_POPUPS = [
+  {
+    meta: 'Proyeksi Laba Bersih',
+    value: '+24,5% Bulan Ini',
+    note: 'Arus kas sangat sehat',
+  },
+  {
+    meta: 'Smart Alert Persediaan',
+    value: '98% Stok Terjaga',
+    note: 'Notifikasi otomatis < 5 unit',
+  },
+  {
+    meta: 'Auto-Laporan WA 22.00',
+    value: 'Terkirim ke Owner',
+    note: 'Rekap omzet & laba harian',
+  },
+] as const;
+
+const MINI_STATUSES = [
+  'Rekap otomatis selesai dalam 0,4 dtk',
+  'Mode Offline PWA aktif · Siap sinkron',
+  'Ekspor PDF & Excel siap dalam 1 klik',
+] as const;
+
+export function HeroSection({ onStartTrial, onOpenDemo }: HeroSectionProps) {
+  const [tick, setTick] = useState(0);
+
+  useEffect(() => {
+    const interval = window.setInterval(() => {
+      setTick((prev) => prev + 1);
+    }, 3200);
+    return () => window.clearInterval(interval);
+  }, []);
+
+  const topPill = TOP_PILLS[tick % TOP_PILLS.length];
+  const rotatingWord = ROTATING_WORDS[tick % ROTATING_WORDS.length];
+  const leftPopup = LEFT_POPUPS[tick % LEFT_POPUPS.length];
+  const rightPopup = RIGHT_POPUPS[tick % RIGHT_POPUPS.length];
+  const miniStatus = MINI_STATUSES[tick % MINI_STATUSES.length];
+
   return (
     <section className="relative overflow-hidden">
-      {/* Soft luminous glassmorphism orbs behind hero */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -top-24 -left-24 w-[420px] h-[420px] rounded-full bg-[#93C5FD]/40 blur-3xl"
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute top-12 right-0 w-[520px] h-[520px] rounded-full bg-[#7DD3FC]/38 blur-3xl"
-      />
+      <div className="relative max-w-7xl mx-auto px-6 pt-16 pb-24">
+        {/* Ambient Glow Blobs */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -top-10 left-1/4 w-96 h-96 bg-blue-400/20 rounded-full blur-3xl"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute top-20 right-1/4 w-80 h-80 bg-cyan-300/20 rounded-full blur-3xl"
+        />
 
-      <div className="relative z-10 max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 pt-16 pb-20 sm:pt-24 sm:pb-28 lg:pt-28 lg:pb-32">
-        <div className="flex flex-col items-center text-center space-y-6">
-          <h1 className="font-display text-[clamp(2.35rem,4.5vw,3.75rem)] font-bold leading-[1.09] tracking-tight text-[#0F172A] text-balance">
+        {/* Container Heading + Floating Pop-Ups */}
+        <div className="relative flex flex-col items-center text-center">
+          {/* Pop-up Badge Atas */}
+          <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/80 border border-blue-200/80 shadow-sm text-xs font-semibold text-blue-700 mb-6">
+            <span className="relative flex h-2 w-2">
+              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
+              <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500" />
+            </span>
+            <span key={`pill-${tick}`} className="fade-swap">
+              {topPill}
+            </span>
+          </div>
+
+          {/* FLOATING POP-UP 1: Kiri Atas (Transaksi Masuk) */}
+          <div className="hidden lg:flex items-center gap-3 glass-card rounded-2xl p-3.5 w-64 text-left absolute left-2 top-8 animate-float-1">
+            <div className="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-600 flex items-center justify-center shrink-0">
+              <svg
+                className="w-5 h-5"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.2"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  d="M19 14l-7 7m0 0l-7-7m7 7V3"
+                />
+              </svg>
+            </div>
+            <div key={`left-${tick}`} className="fade-swap overflow-hidden">
+              <p className="text-[11px] font-medium text-slate-500 truncate">
+                {leftPopup.meta}
+              </p>
+              <p className="text-sm font-bold text-slate-900 truncate tabular-nums">
+                {leftPopup.amount}
+              </p>
+              <p className="text-[11px] text-emerald-600 font-semibold truncate">
+                {leftPopup.note}
+              </p>
+            </div>
+          </div>
+
+          {/* FLOATING POP-UP 2: Kanan Atas (Peringatan / Insight) */}
+          <div className="hidden lg:flex items-center gap-3 glass-card rounded-2xl p-3.5 w-64 text-left absolute right-2 top-16 animate-float-2">
+            <div className="w-10 h-10 rounded-xl bg-blue-100 text-blue-600 flex items-center justify-center shrink-0">
+              <svg
+                className="w-5 h-5"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.2"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"
+                />
+              </svg>
+            </div>
+            <div key={`right-${tick}`} className="fade-swap overflow-hidden">
+              <p className="text-[11px] font-medium text-slate-500 truncate">
+                {rightPopup.meta}
+              </p>
+              <p className="text-sm font-bold text-slate-900 truncate tabular-nums">
+                {rightPopup.value}
+              </p>
+              <p className="text-[11px] text-blue-600 font-semibold truncate">
+                {rightPopup.note}
+              </p>
+            </div>
+          </div>
+
+          {/* FLOATING POP-UP 3: Kiri Bawah (Status Otomatis) */}
+          <div className="hidden lg:flex items-center gap-2.5 glass-card rounded-full px-4 py-2 text-left absolute left-12 bottom-4 animate-float-3">
+            <span className="w-2.5 h-2.5 rounded-full bg-amber-400 shrink-0" />
+            <p
+              key={`mini-${tick}`}
+              className="text-xs font-semibold text-slate-700 fade-swap"
+            >
+              {miniStatus}
+            </p>
+          </div>
+
+          {/* Main Heading */}
+          <h1 className="text-4xl sm:text-5xl md:text-6xl font-extrabold tracking-tight text-slate-900 leading-[1.15] max-w-3xl text-balance">
             Pantau Arus Kas Bisnis Secara{' '}
-            <span className="relative inline-block">
-              <span className="relative z-10 px-1 text-[#1D4ED8]">Real-Time,</span>
-              <span
-                aria-hidden="true"
-                className="absolute inset-x-0 bottom-1 h-3.5 sm:h-4 bg-[#BAE6FD]/85 -z-0 rounded-sm"
-              />
-            </span>{' '}
-            Tanpa Ribet Rekap Manual.
+            <span
+              key={`word-${tick}`}
+              className="inline-block text-transparent bg-clip-text bg-gradient-to-r from-blue-600 to-cyan-500 fade-swap"
+            >
+              {rotatingWord}
+            </span>
+            , Tanpa Ribet Rekap Manual.
           </h1>
 
-          <p className="text-base sm:text-lg text-[#0F172A]/72 leading-relaxed max-w-2xl">
+          {/* Subheading */}
+          <p className="mt-6 text-base sm:text-lg text-slate-600 max-w-2xl leading-relaxed">
             Kura Flow-In membantu pemilik bisnis mencatat pemasukan, mengontrol
-            pengeluaran, dan membaca proyeksi laba bersih dalam satu dashboard
-            otomatis.
+            pengeluaran, dan membaca proyeksi laba bersih dalam satu dashboard otomatis.
           </p>
 
           {/* CTA Buttons */}
-          <div className="flex flex-wrap items-center justify-center gap-3.5 pt-2">
+          <div className="mt-9 flex flex-wrap items-center justify-center gap-4">
             <button
               type="button"
               onClick={onStartTrial}
-              className="inline-flex items-center justify-center gap-2 px-7 py-3.5 text-sm sm:text-base font-semibold text-white bg-gradient-to-r from-[#2563EB] to-[#0284C7] rounded-xl shadow-[0_12px_28px_-8px_rgba(37,99,235,0.52)] hover:from-[#1D4ED8] hover:to-[#0369A1] transition-all duration-150 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F172A]"
+              className="px-7 py-3.5 rounded-full bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm sm:text-base shadow-lg shadow-blue-600/30 flex items-center gap-2 transition hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
             >
-              Mulai
-              <ArrowRight className="w-4 h-4" />
+              Mulai Sekarang
+              <svg
+                className="w-4 h-4"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.5"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  d="M5 12h14m-7-7l7 7-7 7"
+                />
+              </svg>
             </button>
-
             <button
               type="button"
               onClick={onOpenDemo}
-              className="inline-flex items-center justify-center gap-2 px-6 py-3.5 text-sm sm:text-base font-semibold text-[#0F172A] bg-white/70 backdrop-blur-xl border border-white/90 shadow-[0_10px_24px_-12px_rgba(37,99,235,0.22)] rounded-xl hover:bg-white/95 hover:border-[#60A5FA]/60 transition-all duration-150 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]"
+              className="px-7 py-3.5 rounded-full bg-white hover:bg-slate-50 text-slate-800 font-semibold text-sm sm:text-base border border-slate-200 shadow-sm flex items-center gap-2 transition hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
             >
-              <PlayCircle className="w-4 h-4 text-[#2563EB]" />
+              <svg
+                className="w-5 h-5 text-blue-600"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"
+                />
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
+                />
+              </svg>
               Lihat Demo Interaktif
             </button>
           </div>
 
-          {/* Micro-trust */}
-          <p className="text-xs sm:text-sm font-medium text-[#0F172A]/62 pt-1">
-            Tanpa kartu kredit <span aria-hidden="true" className="mx-1.5">•</span> Siap
-            pakai dalam 5 menit
+          <p className="mt-4 text-xs text-slate-500 font-medium">
+            Tanpa kartu kredit &bull; Siap pakai dalam 5 menit &bull; Ekspor PDF &amp; Excel
           </p>
         </div>
       </div>
