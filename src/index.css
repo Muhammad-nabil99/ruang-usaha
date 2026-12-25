@@ -395,8 +395,7 @@ textarea:focus-visible {
       inset 0 1px 0 rgba(255, 255, 255, 0.9);
   }
 
-  /* Frosted Ice Tab Trays Matching HeroDashboard & PricingSection */
-  #app-shell div[role="tablist"],
+  /* Auth Tab Tray */
   .auth-card div.grid.rounded-xl {
     background: rgba(219, 234, 254, 0.58);
     background-image: none;
@@ -404,6 +403,15 @@ textarea:focus-visible {
     -webkit-backdrop-filter: blur(14px);
     border: 1px solid rgba(255, 255, 255, 0.88);
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  }
+
+  /* Clean Borderless & Shadowless Tab Lists Across All Dashboard Menus */
+  #app-shell div[role="tablist"] {
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
   }
 
   /* Error & Alert Banners */
