@@ -726,76 +726,76 @@ export function PosPage({
             </div>
 
             {cartEntries.length > 0 && (
-            <div className="fade-swap">
-              <div className="rounded-2xl border border-[#e2e8f0] bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
-                <h3 className="mb-3 text-[15px] font-bold tracking-tight text-[#0f172a]">
-                  Keranjang belanja
-                </h3>
-                {cartEntries.length === 0 ? (
-                  <div className="py-8 text-center text-xs text-[#64748b]">
-                    Keranjang masih kosong.
-                  </div>
-                ) : (
-                  <div className="divide-y divide-[#f1f5f9]">
-                    {cartEntries.map(({ p, qty }) => {
-                      const uom = parseProductUom(p);
-                      const imageUrl = parseProductImage(p);
-                      return (
-                        <div key={p.ref_id} className="flex items-center gap-2.5 py-3">
-                          {imageUrl ? (
-                            <img
-                              src={imageUrl}
-                              alt={p.name}
-                              className="h-11 w-11 shrink-0 rounded-xl border border-[#bfdbfe] bg-white object-cover shadow-2xs"
-                            />
-                          ) : (
-                            <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-[#e2e8f0] bg-gradient-to-br from-[#eff6ff] to-[#fdf2f8] text-xs font-extrabold text-[#2563eb]">
-                              {p.name.slice(0, 2).toUpperCase()}
-                            </span>
-                          )}
-                          <div className="min-w-0 flex-1">
-                            <strong className="block truncate text-xs font-bold text-[#0f172a]">
-                              {p.name}
-                            </strong>
-                            <small className="block text-[11px] text-[#64748b] font-mono-num">
-                              {money(p.sell)} / {uom.sellUnit}
-                            </small>
-                          </div>
-                          <div className="flex items-center gap-2">
-                            <button
-                              type="button"
-                              aria-label={`Kurangi ${p.name}`}
-                              onClick={() => updateQty(p.ref_id, -1)}
-                              className="h-7 w-7 rounded-lg border border-[#e2e8f0] bg-white font-bold text-[#0f172a] hover:border-[#fbcfe8] hover:bg-[#fdf2f8] hover:text-[#db2777]"
-                            >
-                              −
-                            </button>
-                            <b className="w-5 text-center font-mono-num text-xs text-[#0f172a]">
-                              {qty}
-                            </b>
-                            <button
-                              type="button"
-                              aria-label={`Tambah ${p.name}`}
-                              onClick={() => updateQty(p.ref_id, 1)}
-                              className="h-7 w-7 rounded-lg border border-[#e2e8f0] bg-white font-bold text-[#0f172a] hover:border-[#bfdbfe] hover:bg-[#eff6ff] hover:text-[#2563eb]"
-                            >
-                              +
-                            </button>
-                          </div>
+            <div className="fade-swap lg:sticky lg:top-20">
+              <div className="flex h-[560px] max-h-[calc(100dvh-145px)] flex-col overflow-hidden rounded-2xl border border-[#e2e8f0] bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
+                <div className="mb-3 flex shrink-0 items-center justify-between gap-2">
+                  <h3 className="text-[15px] font-bold tracking-tight text-[#0f172a]">
+                    Keranjang belanja
+                  </h3>
+                  <span className="rounded-lg bg-[#EFF6FF] px-2 py-0.5 text-[11px] font-bold text-[#2563EB] tabular-nums">
+                    {cartEntries.reduce((acc, item) => acc + item.qty, 0)} item
+                  </span>
+                </div>
+                <div className="no-scrollbar min-h-0 flex-1 divide-y divide-[#f1f5f9] overflow-y-auto pr-0.5">
+                  {cartEntries.map(({ p, qty }) => {
+                    const uom = parseProductUom(p);
+                    const imageUrl = parseProductImage(p);
+                    return (
+                      <div key={p.ref_id} className="flex items-center gap-2.5 py-2.5">
+                        {imageUrl ? (
+                          <img
+                            src={imageUrl}
+                            alt={p.name}
+                            className="h-10 w-10 shrink-0 rounded-xl border border-[#bfdbfe] bg-white object-cover shadow-2xs"
+                          />
+                        ) : (
+                          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-[#e2e8f0] bg-gradient-to-br from-[#eff6ff] to-[#dbeafe] text-xs font-extrabold text-[#2563eb]">
+                            {p.name.slice(0, 2).toUpperCase()}
+                          </span>
+                        )}
+                        <div className="min-w-0 flex-1">
+                          <strong className="block truncate text-xs font-bold text-[#0f172a]">
+                            {p.name}
+                          </strong>
+                          <small className="block text-[11px] text-[#64748b] font-mono-num">
+                            {money(p.sell)} / {uom.sellUnit}
+                          </small>
                         </div>
-                      );
-                    })}
-                  </div>
-                )}
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            aria-label={`Kurangi ${p.name}`}
+                            onClick={() => updateQty(p.ref_id, -1)}
+                            className="h-7 w-7 rounded-lg border border-[#e2e8f0] bg-white font-bold text-[#0f172a] hover:border-[#fbcfe8] hover:bg-[#fdf2f8] hover:text-[#db2777]"
+                          >
+                            −
+                          </button>
+                          <b className="w-5 text-center font-mono-num text-xs text-[#0f172a]">
+                            {qty}
+                          </b>
+                          <button
+                            type="button"
+                            aria-label={`Tambah ${p.name}`}
+                            onClick={() => updateQty(p.ref_id, 1)}
+                            className="h-7 w-7 rounded-lg border border-[#e2e8f0] bg-white font-bold text-[#0f172a] hover:border-[#bfdbfe] hover:bg-[#eff6ff] hover:text-[#2563eb]"
+                          >
+                            +
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
 
-                <div className="my-4 flex items-center justify-between border-t border-[#f1f5f9] pt-4 font-bold">
+                <div className="mt-3 shrink-0 border-t border-[#f1f5f9] pt-3">
+                <div className="mb-3 flex items-center justify-between font-bold">
                   <span className="text-sm text-[#334155]">Total bayar</span>
                   <strong className="font-mono-num text-[22px] font-bold text-[#0f172a]">
                     {money(cartTotal)}
                   </strong>
                 </div>
 
-                <div className="my-3.5 space-y-3">
+                <div className="mb-3 space-y-2.5">
                   <div>
                     <label
                       htmlFor="payment-method"
@@ -906,6 +906,7 @@ export function PosPage({
                     <Check className="h-4 w-4" />
                     {checkoutPending ? 'Menyimpan...' : 'Selesaikan Transaksi'}
                   </button>
+                </div>
                 </div>
               </div>
             </div>
