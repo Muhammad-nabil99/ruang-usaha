@@ -1352,7 +1352,7 @@ export function ProductsPage({
 
       <div className="overflow-hidden rounded-2xl border border-[#e2e8f0] bg-white shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
         <div className="overflow-x-auto">
-        <table className="w-full min-w-[840px] border-collapse text-left">
+        <table className="w-full min-w-[980px] border-collapse text-left">
           <thead>
             <tr className="bg-[#f8fafc] text-[11px] font-bold uppercase tracking-wider text-[#64748b]">
               <th className="px-4 py-3.5">Peringkat</th>

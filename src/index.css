@@ -412,19 +412,84 @@ textarea:focus-visible {
     box-shadow: 0 8px 20px -10px rgba(220, 38, 38, 0.18);
   }
 
-  /* Table Headers — Clean Cobalt Ice Glass */
+  /* Table Polish — Clean, Spacious, Zero Collapse Across All Pages */
+  #app-shell .overflow-x-auto,
+  [role="dialog"] .overflow-x-auto {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(37, 99, 235, 0.28) transparent;
+    overscroll-behavior-x: contain;
+  }
+
+  #app-shell .overflow-x-auto::-webkit-scrollbar,
+  [role="dialog"] .overflow-x-auto::-webkit-scrollbar {
+    height: 6px;
+    width: 6px;
+  }
+
+  #app-shell .overflow-x-auto::-webkit-scrollbar-track,
+  [role="dialog"] .overflow-x-auto::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  #app-shell .overflow-x-auto::-webkit-scrollbar-thumb,
+  [role="dialog"] .overflow-x-auto::-webkit-scrollbar-thumb {
+    background: rgba(37, 99, 235, 0.24);
+    border-radius: 9999px;
+  }
+
+  #app-shell .overflow-x-auto:hover::-webkit-scrollbar-thumb,
+  [role="dialog"] .overflow-x-auto:hover::-webkit-scrollbar-thumb {
+    background: rgba(37, 99, 235, 0.45);
+  }
+
+  #app-shell table,
+  [role="dialog"] table {
+    border-collapse: separate;
+    border-spacing: 0;
+  }
+
   #app-shell table thead tr,
   [role="dialog"] table thead tr {
     background-image: linear-gradient(
       90deg,
-      rgba(219, 234, 254, 0.65) 0%,
-      rgba(224, 242, 254, 0.55) 100%
+      rgba(219, 234, 254, 0.72) 0%,
+      rgba(224, 242, 254, 0.62) 100%
     );
   }
 
   #app-shell table thead th,
   [role="dialog"] table thead th {
     color: #0f172a;
+    white-space: nowrap;
+    vertical-align: middle;
+    border-bottom: 1px solid rgba(37, 99, 235, 0.14);
+    padding-top: 0.8rem;
+    padding-bottom: 0.8rem;
+  }
+
+  #app-shell table tbody td,
+  [role="dialog"] table tbody td {
+    vertical-align: middle;
+    line-height: 1.45;
+    border-bottom: 1px solid rgba(226, 232, 240, 0.72);
+  }
+
+  #app-shell table tbody tr:last-child td,
+  [role="dialog"] table tbody tr:last-child td {
+    border-bottom: none;
+  }
+
+  #app-shell table tbody tr:hover,
+  [role="dialog"] table tbody tr:hover {
+    background-color: rgba(239, 246, 255, 0.65);
+  }
+
+  #app-shell table td.font-mono-num,
+  #app-shell table td .font-mono-num,
+  #app-shell table td button,
+  [role="dialog"] table td.font-mono-num,
+  [role="dialog"] table td button {
+    white-space: nowrap;
   }
 
   /* Form Controls Matching Kura Flow-In Inputs */
