@@ -512,7 +512,13 @@ export function PosPage({
 
       {mode === 'sale' ? (
         <div>
-          <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(300px,1fr)]">
+          <div
+            className={`grid grid-cols-1 gap-4 transition-all duration-300 ${
+              cartEntries.length > 0
+                ? 'lg:grid-cols-[minmax(0,1.6fr)_minmax(320px,1fr)]'
+                : ''
+            }`}
+          >
             <div>
               <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                 <input
@@ -586,42 +592,63 @@ export function PosPage({
                           {catItems.length} produk
                         </span>
                       </div>
-                      <div className="grid grid-cols-1 gap-1.5">
+                      <div
+                        className={`grid grid-cols-1 gap-2 ${
+                          cartEntries.length > 0
+                            ? 'sm:grid-cols-2'
+                            : 'sm:grid-cols-2 lg:grid-cols-3'
+                        }`}
+                      >
                         {catItems.map((p) => {
                           const uom = parseProductUom(p);
                           const imageUrl = parseProductImage(p);
                           const available = Math.floor(stockLeft(rows, p) / uom.deductionPerSale);
+                          const inCartQty = cart[p.ref_id] || 0;
                           return (
                             <button
                               key={p.ref_id}
                               type="button"
                               disabled={available <= 0}
                               onClick={() => addToCart(p)}
-                              className="flex min-h-[50px] w-full items-center justify-between gap-2.5 overflow-hidden rounded-2xl border border-[#e2e8f0] bg-white px-3 py-1.5 text-left shadow-[0_1px_2px_rgba(15,23,42,0.03)] transition-colors hover:border-[#93c5fd] hover:bg-[#eff6ff]/40 disabled:cursor-not-allowed disabled:opacity-50"
+                              className={`pos-item-card group flex min-h-[58px] w-full items-center justify-between gap-2.5 overflow-hidden rounded-2xl border px-3.5 py-2 text-left transition-all duration-200 ease-out hover:-translate-y-0.5 hover:scale-[1.01] hover:border-[#2563EB] hover:bg-[#2563EB] hover:text-white hover:shadow-[0_14px_28px_-10px_rgba(37,99,235,0.45)] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:translate-y-0 disabled:hover:scale-100 disabled:hover:bg-white ${
+                                inCartQty > 0
+                                  ? 'border-[#2563EB]/65 bg-[#EFF6FF]/75 shadow-xs'
+                                  : 'border-[#e2e8f0] bg-white shadow-[0_1px_2px_rgba(15,23,42,0.03)]'
+                              }`}
                             >
                               <div className="flex min-w-0 flex-1 items-center gap-2.5">
                                 {imageUrl && (
                                   <img
                                     src={imageUrl}
                                     alt={p.name}
-                                    className="h-9 w-9 shrink-0 rounded-lg border border-[#bfdbfe]/80 bg-white object-cover shadow-2xs"
+                                    className="h-9 w-9 shrink-0 rounded-lg border border-[#bfdbfe]/80 bg-white object-cover shadow-2xs transition-transform duration-200 group-hover:scale-105 group-hover:border-white/60"
                                   />
                                 )}
                                 <div className="min-w-0 flex-1">
-                                  <strong className="block truncate text-[13px] font-bold leading-tight text-[#0f172a]">
-                                    {p.name}
-                                  </strong>
-                                  <span className="mt-0.5 block truncate text-[11px] font-medium text-[#64748b]">
+                                  <div className="flex items-center gap-1.5">
+                                    <strong className="block truncate text-[13px] font-bold leading-tight text-[#0f172a] transition-colors group-hover:text-white">
+                                      {p.name}
+                                    </strong>
+                                    {inCartQty > 0 && (
+                                      <span className="pos-item-pill shrink-0 rounded-md bg-[#2563EB] px-1.5 py-0.5 text-[10px] font-bold text-white tabular-nums transition-colors group-hover:bg-white group-hover:text-[#2563EB]">
+                                        ×{inCartQty}
+                                      </span>
+                                    )}
+                                  </div>
+                                  <span className="mt-0.5 block truncate text-[11px] font-medium text-[#64748b] transition-colors group-hover:text-white/85">
                                     {p.category} · Stok {available} {uom.sellUnit}
                                   </span>
                                 </div>
                               </div>
                               <div className="shrink-0 text-right">
-                                <b className="block font-mono-num text-[13px] font-bold leading-tight text-[#2563eb]">
+                                <b className="block font-mono-num text-[13px] font-bold leading-tight text-[#2563eb] transition-colors group-hover:text-white">
                                   {money(p.sell)}
                                 </b>
-                                <span className="block text-[10px] font-medium text-[#64748b]">
-                                  / {uom.sellUnit}
+                                <span className="mt-0.5 inline-flex items-center justify-end gap-1 text-[10px] font-semibold text-[#64748b] transition-colors group-hover:text-white">
+                                  <span className="group-hover:hidden">/ {uom.sellUnit}</span>
+                                  <span className="pos-item-pill hidden rounded-md bg-white px-1.5 py-0.5 text-[10px] font-bold text-[#2563EB] group-hover:inline-block">
+                                    + Tambah
+                                  </span>
                                 </span>
                               </div>
                             </button>
@@ -632,42 +659,63 @@ export function PosPage({
                   ))}
                 </div>
               ) : (
-                <div className="grid grid-cols-1 gap-1.5 max-h-[640px] overflow-y-auto pr-1 pb-1">
+                <div
+                  className={`grid grid-cols-1 gap-2 max-h-[640px] overflow-y-auto pr-1 pb-1 ${
+                    cartEntries.length > 0
+                      ? 'sm:grid-cols-2'
+                      : 'sm:grid-cols-2 lg:grid-cols-3'
+                  }`}
+                >
                   {filteredProducts.map((p) => {
                     const uom = parseProductUom(p);
                     const imageUrl = parseProductImage(p);
                     const available = Math.floor(stockLeft(rows, p) / uom.deductionPerSale);
+                    const inCartQty = cart[p.ref_id] || 0;
                     return (
                       <button
                         key={p.ref_id}
                         type="button"
                         disabled={available <= 0}
                         onClick={() => addToCart(p)}
-                        className="flex min-h-[50px] w-full items-center justify-between gap-2.5 overflow-hidden rounded-2xl border border-[#e2e8f0] bg-white px-3 py-1.5 text-left shadow-[0_1px_2px_rgba(15,23,42,0.03)] transition-colors hover:border-[#93c5fd] hover:bg-[#eff6ff]/40 disabled:cursor-not-allowed disabled:opacity-50"
+                        className={`pos-item-card group flex min-h-[58px] w-full items-center justify-between gap-2.5 overflow-hidden rounded-2xl border px-3.5 py-2 text-left transition-all duration-200 ease-out hover:-translate-y-0.5 hover:scale-[1.01] hover:border-[#2563EB] hover:bg-[#2563EB] hover:text-white hover:shadow-[0_14px_28px_-10px_rgba(37,99,235,0.45)] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:translate-y-0 disabled:hover:scale-100 disabled:hover:bg-white ${
+                          inCartQty > 0
+                            ? 'border-[#2563EB]/65 bg-[#EFF6FF]/75 shadow-xs'
+                            : 'border-[#e2e8f0] bg-white shadow-[0_1px_2px_rgba(15,23,42,0.03)]'
+                        }`}
                       >
                         <div className="flex min-w-0 flex-1 items-center gap-2.5">
                           {imageUrl && (
                             <img
                               src={imageUrl}
                               alt={p.name}
-                              className="h-9 w-9 shrink-0 rounded-lg border border-[#bfdbfe]/80 bg-white object-cover shadow-2xs"
+                              className="h-9 w-9 shrink-0 rounded-lg border border-[#bfdbfe]/80 bg-white object-cover shadow-2xs transition-transform duration-200 group-hover:scale-105 group-hover:border-white/60"
                             />
                           )}
                           <div className="min-w-0 flex-1">
-                            <strong className="block truncate text-[13px] font-bold leading-tight text-[#0f172a]">
-                              {p.name}
-                            </strong>
-                            <span className="mt-0.5 block truncate text-[11px] font-medium text-[#64748b]">
+                            <div className="flex items-center gap-1.5">
+                              <strong className="block truncate text-[13px] font-bold leading-tight text-[#0f172a] transition-colors group-hover:text-white">
+                                {p.name}
+                              </strong>
+                              {inCartQty > 0 && (
+                                <span className="pos-item-pill shrink-0 rounded-md bg-[#2563EB] px-1.5 py-0.5 text-[10px] font-bold text-white tabular-nums transition-colors group-hover:bg-white group-hover:text-[#2563EB]">
+                                  ×{inCartQty}
+                                </span>
+                              )}
+                            </div>
+                            <span className="mt-0.5 block truncate text-[11px] font-medium text-[#64748b] transition-colors group-hover:text-white/85">
                               {p.category} · Stok {available} {uom.sellUnit}
                             </span>
                           </div>
                         </div>
                         <div className="shrink-0 text-right">
-                          <b className="block font-mono-num text-[13px] font-bold leading-tight text-[#2563eb]">
+                          <b className="block font-mono-num text-[13px] font-bold leading-tight text-[#2563eb] transition-colors group-hover:text-white">
                             {money(p.sell)}
                           </b>
-                          <span className="block text-[10px] font-medium text-[#64748b]">
-                            / {uom.sellUnit}
+                          <span className="mt-0.5 inline-flex items-center justify-end gap-1 text-[10px] font-semibold text-[#64748b] transition-colors group-hover:text-white">
+                            <span className="group-hover:hidden">/ {uom.sellUnit}</span>
+                            <span className="pos-item-pill hidden rounded-md bg-white px-1.5 py-0.5 text-[10px] font-bold text-[#2563EB] group-hover:inline-block">
+                              + Tambah
+                            </span>
                           </span>
                         </div>
                       </button>
@@ -677,7 +725,8 @@ export function PosPage({
               )}
             </div>
 
-            <div>
+            {cartEntries.length > 0 && (
+            <div className="fade-swap">
               <div className="rounded-2xl border border-[#e2e8f0] bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
                 <h3 className="mb-3 text-[15px] font-bold tracking-tight text-[#0f172a]">
                   Keranjang belanja
@@ -833,17 +882,34 @@ export function PosPage({
                   )}
                 </div>
 
-                <button
-                  type="button"
-                  disabled={!cartEntries.length || checkoutPending || busy}
-                  onClick={handleCheckout}
-                  className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#2563eb] to-[#ec4899] px-4 py-2.5 text-sm font-semibold text-white shadow-xs transition-opacity hover:opacity-95 disabled:cursor-not-allowed disabled:opacity-50"
-                >
-                  <Check className="h-4 w-4" />
-                  {checkoutPending ? 'Menyimpan...' : 'Selesaikan Transaksi'}
-                </button>
+                <div className="grid grid-cols-[auto_1fr] gap-2">
+                  <button
+                    type="button"
+                    disabled={checkoutPending || busy}
+                    onClick={() => {
+                      setCart({});
+                      setCashPaid(moneyInput(0));
+                      setCustomerName('');
+                      setCustomerDue('');
+                      onToast('Transaksi dibatalkan.');
+                    }}
+                    className="inline-flex items-center justify-center rounded-xl border border-[#fecaca] bg-white px-4 py-2.5 text-sm font-semibold text-[#dc2626] transition-colors hover:bg-[#fef2f2] disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    Batal
+                  </button>
+                  <button
+                    type="button"
+                    disabled={!cartEntries.length || checkoutPending || busy}
+                    onClick={handleCheckout}
+                    className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#2563EB] to-[#0284C7] px-4 py-2.5 text-sm font-semibold text-white shadow-xs transition-opacity hover:opacity-95 disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    <Check className="h-4 w-4" />
+                    {checkoutPending ? 'Menyimpan...' : 'Selesaikan Transaksi'}
+                  </button>
+                </div>
               </div>
             </div>
+            )}
           </div>
         </div>
       ) : (
