@@ -527,7 +527,7 @@ export function PosPage({
                   onChange={(e) => setPosSearch(e.target.value)}
                   aria-label="Cari produk di kasir"
                   placeholder="Cari produk..."
-                  className="min-h-[38px] w-full max-w-[280px] rounded-xl border border-[#e2e8f0] bg-white px-3.5 py-1.5 text-sm text-[#0f172a] placeholder:text-[#94a3b8] focus:border-[#2563eb] focus:outline-none"
+                  className="kf-filter-field min-h-[38px] w-full max-w-[280px] rounded-xl bg-white px-3.5 py-1.5 text-sm text-[#0f172a] placeholder:text-[#94a3b8] focus:outline-none"
                 />
                 {isCategorizedMode && (
                   <span className="text-xs font-semibold text-[#475569]">
@@ -918,13 +918,13 @@ export function PosPage({
               onChange={(e) => setDebtSearch(e.target.value)}
               aria-label="Cari nama customer atau nomor transaksi"
               placeholder="Cari customer atau nomor transaksi..."
-              className="min-h-[40px] w-full max-w-[270px] rounded-xl border border-[#e2e8f0] bg-white px-3 py-2 text-sm text-[#0f172a] placeholder:text-[#94a3b8] focus:border-[#2563eb] focus:outline-none"
+              className="kf-filter-field min-h-[40px] w-full max-w-[270px] rounded-xl bg-white px-3 py-2 text-sm text-[#0f172a] placeholder:text-[#94a3b8] focus:outline-none"
             />
             <CustomSelect
               value={debtFilter}
               onChange={(e) => setDebtFilter(e.target.value)}
               aria-label="Filter status hutang"
-              className="min-h-[40px] w-full max-w-[190px] rounded-xl border border-[#e2e8f0] bg-white px-3 py-2 text-sm text-[#0f172a] focus:border-[#2563eb] focus:outline-none"
+              className="kf-filter-field min-h-[40px] w-full max-w-[190px] rounded-xl bg-white px-3 py-2 text-sm text-[#0f172a] focus:outline-none"
             >
               <option value="">Semua status</option>
               <option value="Belum Lunas">Belum Lunas</option>

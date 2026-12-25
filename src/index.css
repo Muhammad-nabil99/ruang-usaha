@@ -492,6 +492,19 @@ textarea:focus-visible {
     white-space: nowrap;
   }
 
+  /* Borderless Clean Filter Controls Across All Dashboard Pages */
+  #app-shell .kf-filter-field {
+    border: none !important;
+    background-color: rgba(255, 255, 255, 0.92);
+    box-shadow: 0 4px 14px -8px rgba(37, 99, 235, 0.2);
+  }
+
+  #app-shell .kf-filter-field:focus,
+  #app-shell .kf-filter-field[aria-expanded="true"] {
+    outline: none;
+    box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.22), 0 6px 16px -8px rgba(37, 99, 235, 0.28);
+  }
+
   /* Form Controls Matching Kura Flow-In Inputs */
   #app-shell input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
   #app-shell select,

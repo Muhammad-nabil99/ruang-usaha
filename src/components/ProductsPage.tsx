@@ -1255,13 +1255,13 @@ export function ProductsPage({
           onChange={(e) => setSearch(e.target.value)}
           aria-label="Cari produk"
           placeholder="Cari nama produk..."
-          className="min-h-[40px] w-full max-w-[240px] rounded-xl border border-[#e2e8f0] bg-white px-3 py-2 text-sm text-[#0f172a] placeholder:text-[#94a3b8] focus:border-[#2563eb] focus:outline-none"
+          className="kf-filter-field min-h-[40px] w-full max-w-[240px] rounded-xl bg-white px-3 py-2 text-sm text-[#0f172a] placeholder:text-[#94a3b8] focus:outline-none"
         />
         <CustomSelect
           value={categoryFilter}
           onChange={(e) => setCategoryFilter(e.target.value)}
           aria-label="Filter kategori"
-          className="min-h-[40px] w-full max-w-[230px] rounded-xl border border-[#e2e8f0] bg-white px-3 py-2 text-sm text-[#0f172a] focus:border-[#2563eb] focus:outline-none"
+          className="kf-filter-field min-h-[40px] w-full max-w-[230px] rounded-xl bg-white px-3 py-2 text-sm text-[#0f172a] focus:outline-none"
         >
           <option value="">Semua kategori</option>
           {CATEGORY_GROUPS.map((groupName) => (
@@ -1296,7 +1296,7 @@ export function ProductsPage({
             )
           }
           aria-label="Urutkan peringkat stok"
-          className="min-h-[40px] w-full max-w-[260px] rounded-xl border border-[#e2e8f0] bg-white px-3 py-2 text-sm font-semibold text-[#0f172a] focus:border-[#2563eb] focus:outline-none"
+          className="kf-filter-field min-h-[40px] w-full max-w-[260px] rounded-xl bg-white px-3 py-2 text-sm font-semibold text-[#0f172a] focus:outline-none"
         >
           <option value="sales_desc">Ranking: Penjualan Tertinggi → Terendah</option>
           <option value="sales_asc">Ranking: Penjualan Terendah → Tertinggi</option>
@@ -1312,7 +1312,7 @@ export function ProductsPage({
           type="date"
           value={stockFrom}
           onChange={(e) => setStockFrom(e.target.value)}
-          className="min-h-[40px] rounded-xl border border-[#e2e8f0] bg-white px-3 py-2 text-sm text-[#0f172a] focus:border-[#2563eb] focus:outline-none"
+          className="kf-filter-field min-h-[40px] rounded-xl bg-white px-3 py-2 text-sm text-[#0f172a] focus:outline-none"
         />
         <label htmlFor="stock-to" className="text-xs font-semibold text-[#64748b] ml-1">
           Sampai tanggal
@@ -1322,7 +1322,7 @@ export function ProductsPage({
           type="date"
           value={stockTo}
           onChange={(e) => setStockTo(e.target.value)}
-          className="min-h-[40px] rounded-xl border border-[#e2e8f0] bg-white px-3 py-2 text-sm text-[#0f172a] focus:border-[#2563eb] focus:outline-none"
+          className="kf-filter-field min-h-[40px] rounded-xl bg-white px-3 py-2 text-sm text-[#0f172a] focus:outline-none"
         />
       </div>
 

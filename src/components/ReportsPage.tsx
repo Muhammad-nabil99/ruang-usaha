@@ -397,7 +397,7 @@ export function ReportsPage({
               else if (nextMode === 'year') setDateVal(String(new Date().getFullYear()));
               else setDateVal(dayKey(nowIso()));
             }}
-            className="min-h-[40px] min-w-[145px] rounded-xl border border-[#e2e8f0] bg-white px-3 py-2 text-sm text-[#0f172a] focus:border-[#2563eb] focus:outline-none"
+            className="kf-filter-field min-h-[40px] min-w-[145px] rounded-xl bg-white px-3 py-2 text-sm text-[#0f172a] focus:outline-none"
           >
             <option value="day">Harian</option>
             <option value="week">Mingguan</option>
@@ -418,7 +418,7 @@ export function ReportsPage({
             max={mode === 'year' ? 2100 : undefined}
             value={effectiveValue}
             onChange={(e) => setDateVal(e.target.value)}
-            className="min-h-[40px] min-w-[165px] rounded-xl border border-[#e2e8f0] bg-white px-3 py-2 text-sm text-[#0f172a] focus:border-[#2563eb] focus:outline-none"
+            className="kf-filter-field min-h-[40px] min-w-[165px] rounded-xl bg-white px-3 py-2 text-sm text-[#0f172a] focus:outline-none"
           />
         </div>
       </div>

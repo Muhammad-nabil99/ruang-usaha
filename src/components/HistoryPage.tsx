@@ -653,9 +653,9 @@ export function HistoryPage({
         })}
       </div>
 
-      {/* Neat Compact Filter Bar (Shown for Sales Tabs) */}
+      {/* Neat Compact Borderless Filter Bar (Shown for Sales Tabs) */}
       {!isProductHistoryTab && txCategoryTab !== 'rekap_piutang' && (
-        <div className="shrink-0 grid grid-cols-2 gap-2 rounded-2xl border border-white/85 bg-white/75 p-2.5 shadow-2xs backdrop-blur-md sm:grid-cols-4 lg:grid-cols-7">
+        <div className="shrink-0 grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-7">
           <div className="min-w-0">
             <label htmlFor="h-search" className="mb-1 block text-[10px] font-bold uppercase tracking-wider text-[#64748b]">
               Cari
@@ -668,7 +668,7 @@ export function HistoryPage({
                 setSalesPage(1);
               }}
               placeholder="Nomor / produk..."
-              className="h-9 w-full rounded-xl border border-[#e2e8f0] bg-white px-2.5 text-xs text-[#0f172a] placeholder:text-[#94a3b8] focus:border-[#2563eb] focus:outline-none"
+              className="kf-filter-field h-9 w-full rounded-xl bg-white px-2.5 text-xs text-[#0f172a] placeholder:text-[#94a3b8] focus:outline-none"
             />
           </div>
           <div className="min-w-0">
@@ -688,7 +688,7 @@ export function HistoryPage({
                 }));
                 setSalesPage(1);
               }}
-              className="h-9 w-full rounded-xl border border-[#e2e8f0] bg-white px-2.5 text-xs text-[#0f172a] focus:border-[#2563eb] focus:outline-none"
+              className="kf-filter-field h-9 w-full rounded-xl bg-white px-2.5 text-xs text-[#0f172a] focus:outline-none"
             >
               <option value="all">Semua waktu</option>
               <option value="day">Harian</option>
@@ -710,7 +710,7 @@ export function HistoryPage({
                 setFilters((f) => ({ ...f, from: e.target.value }));
                 setSalesPage(1);
               }}
-              className="h-9 w-full rounded-xl border border-[#e2e8f0] bg-white px-2 text-xs text-[#0f172a] focus:border-[#2563eb] focus:outline-none"
+              className="kf-filter-field h-9 w-full rounded-xl bg-white px-2 text-xs text-[#0f172a] focus:outline-none"
             />
           </div>
           <div className="min-w-0">
@@ -725,7 +725,7 @@ export function HistoryPage({
                 setFilters((f) => ({ ...f, to: e.target.value }));
                 setSalesPage(1);
               }}
-              className="h-9 w-full rounded-xl border border-[#e2e8f0] bg-white px-2 text-xs text-[#0f172a] focus:border-[#2563eb] focus:outline-none"
+              className="kf-filter-field h-9 w-full rounded-xl bg-white px-2 text-xs text-[#0f172a] focus:outline-none"
             />
           </div>
           <div className="min-w-0">
@@ -739,7 +739,7 @@ export function HistoryPage({
                 setFilters((f) => ({ ...f, method: e.target.value }));
                 setSalesPage(1);
               }}
-              className="h-9 w-full rounded-xl border border-[#e2e8f0] bg-white px-2.5 text-xs text-[#0f172a] focus:border-[#2563eb] focus:outline-none"
+              className="kf-filter-field h-9 w-full rounded-xl bg-white px-2.5 text-xs text-[#0f172a] focus:outline-none"
             >
               <option value="">Semua metode</option>
               <option>Tunai</option>
@@ -759,7 +759,7 @@ export function HistoryPage({
                 setFilters((f) => ({ ...f, status: e.target.value as '' | 'active' | 'void' }));
                 setSalesPage(1);
               }}
-              className="h-9 w-full rounded-xl border border-[#e2e8f0] bg-white px-2.5 text-xs text-[#0f172a] focus:border-[#2563eb] focus:outline-none"
+              className="kf-filter-field h-9 w-full rounded-xl bg-white px-2.5 text-xs text-[#0f172a] focus:outline-none"
             >
               <option value="">Semua status</option>
               <option value="active">Selesai</option>
@@ -780,7 +780,7 @@ export function HistoryPage({
                 }));
                 setSalesPage(1);
               }}
-              className="h-9 w-full rounded-xl border border-[#e2e8f0] bg-white px-2.5 text-xs text-[#0f172a] focus:border-[#2563eb] focus:outline-none"
+              className="kf-filter-field h-9 w-full rounded-xl bg-white px-2.5 text-xs text-[#0f172a] focus:outline-none"
             >
               <option value="">Semua</option>
               <option>Belum Lunas</option>
