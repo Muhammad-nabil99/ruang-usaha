@@ -9,7 +9,6 @@ import { HowItWorksSection } from './components/HowItWorksSection';
 import { Navbar } from './components/Navbar';
 import { PricingSection } from './components/PricingSection';
 import { ProblemSolutionSection } from './components/ProblemSolutionSection';
-import { SocialProofBar } from './components/SocialProofBar';
 import { TestimonialsSection } from './components/TestimonialsSection';
 import { PricingTier } from './data/landingData';
 
@@ -54,10 +53,7 @@ export function LandingPage({ isAuthenticated = false, onEnterApp }: LandingPage
           highlightDemo={highlightDemo}
         />
 
-        {/* 3. Social Proof Bar */}
-        <SocialProofBar />
-
-        {/* 4. Problem vs. Solution */}
+        {/* 3. Problem vs. Solution */}
         <ProblemSolutionSection />
 
         {/* 5. About & Core Features */}

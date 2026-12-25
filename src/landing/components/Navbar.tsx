@@ -45,7 +45,7 @@ export function Navbar({ isAuthenticated = false, onOpenLogin, onOpenTrial }: Na
           <button
             type="button"
             onClick={onOpenLogin}
-            className="whitespace-nowrap shrink-0 px-4 py-2 text-sm font-semibold text-[#0F172A] bg-white/60 backdrop-blur-md border border-[#2563EB]/20 rounded-xl hover:bg-white/90 hover:border-[#2563EB]/50 hover:text-[#2563EB] transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]"
+            className="whitespace-nowrap shrink-0 px-4 py-2 text-sm font-semibold text-white bg-[#2563EB] rounded-xl shadow-[0_8px_20px_-6px_rgba(37,99,235,0.45)] hover:bg-[#1D4ED8] transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F172A]"
           >
             {isAuthenticated ? 'Dashboard' : 'Masuk'}
           </button>
@@ -54,7 +54,7 @@ export function Navbar({ isAuthenticated = false, onOpenLogin, onOpenTrial }: Na
             onClick={onOpenTrial}
             className="whitespace-nowrap shrink-0 px-5 py-2 text-sm font-semibold text-white bg-gradient-to-r from-[#2563EB] to-[#0284C7] rounded-xl shadow-[0_8px_20px_-6px_rgba(37,99,235,0.5)] hover:from-[#1D4ED8] hover:to-[#0369A1] transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F172A]"
           >
-            {isAuthenticated ? 'Buka Kura Flow-In' : 'Coba Gratis'}
+            {isAuthenticated ? 'Buka Kura Flow-In' : 'Daftar'}
           </button>
         </div>
 
@@ -92,7 +92,7 @@ export function Navbar({ isAuthenticated = false, onOpenLogin, onOpenTrial }: Na
                 setMobileOpen(false);
                 onOpenLogin();
               }}
-              className="py-2.5 px-4 text-sm font-semibold text-[#0F172A] bg-white/75 border border-[#2563EB]/20 rounded-xl hover:border-[#2563EB]"
+              className="py-2.5 px-4 text-sm font-semibold text-white bg-[#2563EB] rounded-xl hover:bg-[#1D4ED8] transition-colors"
             >
               {isAuthenticated ? 'Dashboard' : 'Masuk'}
             </button>
@@ -104,7 +104,7 @@ export function Navbar({ isAuthenticated = false, onOpenLogin, onOpenTrial }: Na
               }}
               className="py-2.5 px-4 text-sm font-semibold text-white bg-gradient-to-r from-[#2563EB] to-[#0284C7] rounded-xl"
             >
-              {isAuthenticated ? 'Buka Kura Flow-In' : 'Coba Gratis'}
+              {isAuthenticated ? 'Buka Kura Flow-In' : 'Daftar'}
             </button>
           </div>
         </div>

@@ -132,7 +132,7 @@ export function ActionModals({
                 onClick={onSwitchToTrial}
                 className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#2563EB] to-[#0284C7] text-white text-sm font-semibold hover:from-[#1D4ED8] hover:to-[#0369A1]"
               >
-                Coba Gratis 14 Hari
+                Daftar Sekarang
               </button>
             </div>
           </div>
@@ -290,7 +290,7 @@ export function ActionModals({
                 onClick={onSwitchToTrial}
                 className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#2563EB] to-[#0284C7] text-white text-sm font-semibold hover:from-[#1D4ED8] hover:to-[#0369A1]"
               >
-                Buat Akun Gratis
+                Buat Akun
               </button>
             </div>
           </div>
@@ -318,7 +318,7 @@ export function ActionModals({
                     ? `Tautan akses aman telah dikirim ke ${email}.`
                     : modal.type === 'contact'
                       ? `Tim spesialis Enterprise Kura Flow-In akan menghubungi ${name} (${business}) melalui ${email} dalam 1 hari kerja.`
-                      : `Selamat datang, ${name}! Aktivasi uji coba gratis 14 hari untuk ${business} telah dikirim ke ${email}.`}
+                      : `Selamat datang, ${name}! Aktivasi akun untuk ${business} telah dikirim ke ${email}.`}
                 </p>
                 <div className="pt-2">
                   <button
@@ -337,7 +337,7 @@ export function ActionModals({
                     ? 'Akses Akun'
                     : modal.type === 'contact'
                       ? 'Paket Premium Enterprise'
-                      : 'Gratis 14 Hari · Tanpa Kartu Kredit'}
+                      : 'Daftar Akun Baru'}
                 </p>
                 <h3 className="mt-1.5 font-display text-2xl font-bold text-[#0F172A] pr-8">
                   {modal.type === 'login'
@@ -346,7 +346,7 @@ export function ActionModals({
                       ? 'Hubungi Tim Konsultan Kami'
                       : modal.selectedPlan
                         ? `Mulai dengan Paket ${modal.selectedPlan.name}`
-                        : 'Buat Akun Kura Flow-In Gratis'}
+                        : 'Buat Akun Kura Flow-In'}
                 </h3>
 
                 {modal.type === 'trial' && modal.selectedPlan && (
@@ -484,7 +484,7 @@ export function ActionModals({
                       ? 'Masuk ke Dashboard'
                       : modal.type === 'contact'
                         ? 'Jadwalkan Diskusi Enterprise'
-                        : 'Aktifkan Uji Coba Gratis 14 Hari'}
+                        : 'Daftar Sekarang'}
                   </button>
                 </form>
               </>

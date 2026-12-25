@@ -418,7 +418,7 @@ export function AuthScreen({
             </div>
           ) : (
             <div>
-              <div className="grid grid-cols-2 gap-1 rounded-xl bg-[#f1f5f9] p-1">
+              <div className="grid grid-cols-2 gap-1.5 rounded-xl bg-[#DBEAFE]/60 p-1">
                 <button
                   type="button"
                   onClick={() => {
@@ -427,10 +427,10 @@ export function AuthScreen({
                     setInfoMsg('');
                     setShowProviderHint(false);
                   }}
-                  className={`rounded-lg py-2 text-xs font-bold transition-colors ${
+                  className={`rounded-lg py-2.5 text-xs font-bold transition-all ${
                     mode === 'login'
-                      ? 'bg-white text-[#2563eb] shadow-xs'
-                      : 'text-[#64748b] hover:text-[#0f172a]'
+                      ? 'bg-gradient-to-r from-[#2563EB] to-[#0284C7] text-white shadow-[0_8px_18px_-6px_rgba(37,99,235,0.5)]'
+                      : 'text-[#1E3A8A]/75 hover:bg-white/60 hover:text-[#2563EB]'
                   }`}
                 >
                   Masuk
@@ -443,10 +443,10 @@ export function AuthScreen({
                     setInfoMsg('');
                     setShowProviderHint(false);
                   }}
-                  className={`rounded-lg py-2 text-xs font-bold transition-colors ${
+                  className={`rounded-lg py-2.5 text-xs font-bold transition-all ${
                     mode === 'register'
-                      ? 'bg-white text-[#0284C7] shadow-xs'
-                      : 'text-[#64748b] hover:text-[#0f172a]'
+                      ? 'bg-gradient-to-r from-[#2563EB] to-[#0284C7] text-white shadow-[0_8px_18px_-6px_rgba(37,99,235,0.5)]'
+                      : 'text-[#1E3A8A]/75 hover:bg-white/60 hover:text-[#2563EB]'
                   }`}
                 >
                   Daftar Akun Baru
@@ -458,7 +458,7 @@ export function AuthScreen({
               </h2>
               {mode === 'register' && selectedPlanBadge && (
                 <div className="mt-2 inline-flex items-center gap-1.5 rounded-lg border border-[#bfdbfe] bg-[#eff6ff] px-2.5 py-1 text-[11px] font-bold text-[#1d4ed8]">
-                  <span>Paket dipilih: {selectedPlanBadge} · Uji Coba Gratis 14 Hari</span>
+                  <span>Paket dipilih: {selectedPlanBadge}</span>
                 </div>
               )}
               <p className="mt-1 text-xs text-[#64748b]">
@@ -644,7 +644,7 @@ export function AuthScreen({
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#2563EB] to-[#0284C7] px-4 py-2.5 text-sm font-semibold text-white shadow-[0_10px_24px_-8px_rgba(37,99,235,0.5)] transition-all hover:from-[#1D4ED8] hover:to-[#0369A1] disabled:opacity-50"
+                  className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#2563EB] to-[#0284C7] px-4 py-3 text-sm font-bold text-white shadow-[0_12px_26px_-8px_rgba(37,99,235,0.55)] transition-all hover:from-[#1D4ED8] hover:to-[#0369A1] disabled:opacity-50"
                 >
                   <span>
                     {submitting

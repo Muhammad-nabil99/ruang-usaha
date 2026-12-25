@@ -237,9 +237,24 @@ async function startServer() {
     });
   }
 
-  app.listen(PORT, '0.0.0.0', () => {
-    console.log(`Kura Flow-In server running at http://0.0.0.0:${PORT}`);
-  });
+  const listenWithFallback = (port: number, maxAttempts = 20) => {
+    const server = app.listen(port, '0.0.0.0', () => {
+      console.log(`Kura Flow-In server running at http://localhost:${port} (0.0.0.0:${port})`);
+    });
+
+    server.on('error', (err: NodeJS.ErrnoException) => {
+      if (err.code === 'EADDRINUSE' && port - PORT < maxAttempts) {
+        const nextPort = port + 1;
+        console.warn(`Port ${port} is already in use. Trying port ${nextPort}...`);
+        listenWithFallback(nextPort, maxAttempts);
+        return;
+      }
+      console.error('Failed to start Kura Flow-In server:', err);
+      process.exit(1);
+    });
+  };
+
+  listenWithFallback(PORT);
 }
 
 startServer();

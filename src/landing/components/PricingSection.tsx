@@ -2,16 +2,12 @@ import { Check } from 'lucide-react';
 import { PRICING_TIERS, PricingTier, formatRupiah } from '../data/landingData';
 
 interface PricingSectionProps {
-  billingCycle: 'monthly' | 'yearly';
-  onBillingCycleChange: (cycle: 'monthly' | 'yearly') => void;
+  billingCycle?: 'monthly' | 'yearly';
+  onBillingCycleChange?: (cycle: 'monthly' | 'yearly') => void;
   onSelectPlan: (tier: PricingTier) => void;
 }
 
-export function PricingSection({
-  billingCycle,
-  onBillingCycleChange,
-  onSelectPlan,
-}: PricingSectionProps) {
+export function PricingSection({ onSelectPlan }: PricingSectionProps) {
   return (
     <section id="harga" className="py-20 sm:py-24 relative overflow-hidden scroll-mt-20">
       {/* Soft ambient glass backdrop */}
@@ -21,58 +17,24 @@ export function PricingSection({
       />
 
       <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        {/* Header + Billing Toggle */}
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-14">
-          <div className="max-w-xl">
-            <p className="text-xs font-bold tracking-[0.14em] uppercase text-[#2563EB]">
-              Paket Harga
-            </p>
-            <h2 className="mt-3 font-display text-3xl sm:text-4xl font-bold tracking-tight text-[#0F172A] text-balance">
-              Pilih Paket Sesuai Skala Bisnis Anda
-            </h2>
-            <p className="mt-3 text-base text-[#0F172A]/70">
-              Mulai uji coba gratis 14 hari tanpa biaya tersembunyi. Upgrade kapan saja
-              seiring pertumbuhan cabang Anda.
-            </p>
-          </div>
-
-          {/* Toggle Bulanan vs Tahunan + Lencana Hemat 20% */}
-          <div className="inline-flex items-center p-1.5 rounded-2xl glass-surface self-start md:self-auto">
-            <button
-              type="button"
-              onClick={() => onBillingCycleChange('monthly')}
-              aria-pressed={billingCycle === 'monthly'}
-              className={`px-4 py-2 text-sm font-semibold rounded-xl transition-colors whitespace-nowrap shrink-0 ${
-                billingCycle === 'monthly'
-                  ? 'bg-[#0F172A] text-white'
-                  : 'text-[#0F172A]/70 hover:text-[#0F172A]'
-              }`}
-            >
-              Bulanan
-            </button>
-            <button
-              type="button"
-              onClick={() => onBillingCycleChange('yearly')}
-              aria-pressed={billingCycle === 'yearly'}
-              className={`inline-flex items-center gap-2 px-4 py-2 text-sm font-semibold rounded-xl transition-colors whitespace-nowrap shrink-0 ${
-                billingCycle === 'yearly'
-                  ? 'bg-[#0F172A] text-white'
-                  : 'text-[#0F172A]/70 hover:text-[#0F172A]'
-              }`}
-            >
-              <span>Tahunan</span>
-              <span className="px-2 py-0.5 text-[11px] font-bold rounded-md bg-[#BAE6FD] text-[#0F172A]">
-                Hemat 20%
-              </span>
-            </button>
-          </div>
+        {/* Header */}
+        <div className="max-w-xl mb-14">
+          <p className="text-xs font-bold tracking-[0.14em] uppercase text-[#2563EB]">
+            Paket Harga
+          </p>
+          <h2 className="mt-3 font-display text-3xl sm:text-4xl font-bold tracking-tight text-[#0F172A] text-balance">
+            Pilih Paket Sesuai Skala Bisnis Anda
+          </h2>
+          <p className="mt-3 text-base text-[#0F172A]/70">
+            Harga transparan tanpa biaya tersembunyi. Upgrade kapan saja seiring
+            pertumbuhan usaha Anda.
+          </p>
         </div>
 
         {/* 3 Pricing Cards */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 sm:gap-7 items-stretch">
           {PRICING_TIERS.map((tier) => {
-            const price =
-              billingCycle === 'yearly' ? tier.yearlyPrice : tier.monthlyPrice;
+            const price = tier.yearlyPrice;
             const isPopular = tier.variant === 'popular';
             const isEnterprise = tier.variant === 'enterprise';
 
@@ -140,23 +102,7 @@ export function PricingSection({
                       >
                         {formatRupiah(price)}
                       </span>
-                      <span
-                        className={`text-sm ${
-                          isEnterprise ? 'text-white/65' : 'text-[#0F172A]/60'
-                        }`}
-                      >
-                        /bulan
-                      </span>
                     </div>
-                    <p
-                      className={`mt-1.5 text-xs tabular-nums ${
-                        isEnterprise ? 'text-white/55' : 'text-[#0F172A]/55'
-                      }`}
-                    >
-                      {billingCycle === 'yearly'
-                        ? `Ditagih tahunan (${formatRupiah(price * 12)}/tahun)`
-                        : 'Ditagih bulanan · Bebas berhenti kapan saja'}
-                    </p>
                   </div>
 
                   {/* Specs: Unit Bisnis & Pengguna */}

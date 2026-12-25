@@ -9,9 +9,9 @@
   --color-navy: #0F172A;
   --color-canvas: #EEF5FF;
 
-  --font-display: "Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
   --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  --font-mono: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
 }
 
 .landing-root h1,
@@ -142,7 +142,7 @@ body {
 }
 
 .font-mono-num {
-  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
   font-variant-numeric: tabular-nums;
 }
 
@@ -189,17 +189,13 @@ textarea:focus-visible {
   /* Custom ThemeOverrides for Solid & Gradient Modes Without Touching App Logic */
   html[data-theme-custom="1"] #app-shell [class*="from-[#2563eb]"][class*="to-[#ec4899]"],
   html[data-theme-custom="1"] [role="dialog"] [class*="from-[#2563eb]"][class*="to-[#ec4899]"],
-  html[data-theme-custom="1"] .auth-root [class*="from-[#2563eb]"][class*="to-[#ec4899]"],
-  html[data-theme-custom="1"] #app-shell [class*="from-[#2563EB]"][class*="to-[#0284C7]"],
-  html[data-theme-custom="1"] .auth-root [class*="from-[#2563EB]"][class*="to-[#0284C7]"] {
+  html[data-theme-custom="1"] #app-shell [class*="from-[#2563EB]"][class*="to-[#0284C7]"] {
     background-image: linear-gradient(135deg, var(--ru-p), var(--ru-s)) !important;
   }
 
   html[data-theme-custom="1"][data-theme-mode="solid"] #app-shell [class*="from-[#2563eb]"][class*="to-[#ec4899]"],
   html[data-theme-custom="1"][data-theme-mode="solid"] [role="dialog"] [class*="from-[#2563eb]"][class*="to-[#ec4899]"],
-  html[data-theme-custom="1"][data-theme-mode="solid"] .auth-root [class*="from-[#2563eb]"][class*="to-[#ec4899]"],
-  html[data-theme-custom="1"][data-theme-mode="solid"] #app-shell [class*="from-[#2563EB]"][class*="to-[#0284C7]"],
-  html[data-theme-custom="1"][data-theme-mode="solid"] .auth-root [class*="from-[#2563EB]"][class*="to-[#0284C7]"] {
+  html[data-theme-custom="1"][data-theme-mode="solid"] #app-shell [class*="from-[#2563EB]"][class*="to-[#0284C7]"] {
     background-image: none !important;
     background-color: var(--ru-p) !important;
   }

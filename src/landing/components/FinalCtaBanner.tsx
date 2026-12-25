@@ -32,12 +32,12 @@ export function FinalCtaBanner({ onCreateAccount }: FinalCtaBannerProps) {
                 onClick={onCreateAccount}
                 className="inline-flex items-center justify-center gap-2.5 px-7 py-4 rounded-xl bg-white/95 text-[#0F172A] border border-white shadow-[0_14px_30px_-10px_rgba(15,23,42,0.3)] text-sm sm:text-base font-bold hover:bg-[#E0F2FE] transition-colors duration-150 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
               >
-                Buat Akun Kura Flow-In Gratis
+                Buat Akun Kura Flow-In
                 <ArrowRight className="w-4 h-4 stroke-[2.5] text-[#2563EB]" />
               </button>
             </div>
             <p className="mt-4 text-xs sm:text-sm text-white/80">
-              Gratis 14 hari penuh · Tanpa kartu kredit · Bisa berhenti kapan saja
+              Siap pakai dalam 5 menit · Tanpa kartu kredit · Bisa berhenti kapan saja
             </p>
           </div>
         </div>

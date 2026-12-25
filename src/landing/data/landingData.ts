@@ -221,8 +221,8 @@ export const PRICING_TIERS: PricingTier[] = [
     name: 'Plan',
     subtitle: 'Starter',
     target: 'Usaha rintisan & solo founder',
-    monthlyPrice: 99000,
-    yearlyPrice: 79000,
+    monthlyPrice: 100000,
+    yearlyPrice: 100000,
     workspaces: '1 Unit Bisnis',
     users: '1 Pengguna (Owner)',
     features: [
@@ -240,8 +240,8 @@ export const PRICING_TIERS: PricingTier[] = [
     subtitle: 'Paling Populer',
     badge: 'Paling Populer',
     target: 'Bisnis berkembang & ritel/F&B',
-    monthlyPrice: 249000,
-    yearlyPrice: 199000,
+    monthlyPrice: 200000,
+    yearlyPrice: 200000,
     workspaces: 'Hingga 3 Unit Bisnis',
     users: 'Hingga 5 Pengguna (Role-based)',
     features: [
@@ -251,7 +251,7 @@ export const PRICING_TIERS: PricingTier[] = [
       'Ekspor Excel & PDF 1-klik',
       'Multi-dompet & rekonsiliasi bank',
     ],
-    ctaLabel: 'Coba Pro Gratis',
+    ctaLabel: 'Pilih Pro',
     variant: 'popular',
   },
   {
@@ -259,8 +259,8 @@ export const PRICING_TIERS: PricingTier[] = [
     name: 'Premium',
     subtitle: 'Enterprise',
     target: 'Multi-cabang & perusahaan',
-    monthlyPrice: 599000,
-    yearlyPrice: 479000,
+    monthlyPrice: 300000,
+    yearlyPrice: 300000,
     workspaces: 'Tanpa Batas (Unlimited)',
     users: 'Tanpa Batas + Custom Role',
     features: [
