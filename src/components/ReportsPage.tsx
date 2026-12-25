@@ -27,7 +27,7 @@ import {
 } from '../utils/ledger';
 import { loadPaperScaleMode, printHtmlBluetooth } from '../utils/posPrinter';
 import { CustomSelect } from './CustomSelect';
-import { PaperScaleSelect, PrintColorSelect } from './PaperScaleSelect';
+import { PrintExportModal } from './PrintExportModal';
 import { TablePagination } from './TablePagination';
 import { WhatsappReportPanel } from './WhatsappReportPanel';
 
@@ -59,6 +59,7 @@ export function ReportsPage({
   const [mode, setMode] = useState<PeriodMode>('day');
   const [dateVal, setDateVal] = useState(() => dayKey(nowIso()));
   const [exportStatus, setExportStatus] = useState('');
+  const [printModalOpen, setPrintModalOpen] = useState(false);
   const [linesPage, setLinesPage] = useState(1);
   const [stockPage, setStockPage] = useState(1);
   const [yearPage, setYearPage] = useState(1);
@@ -370,47 +371,13 @@ export function ReportsPage({
           </p>
         </div>
         <div className="no-print flex flex-wrap items-center gap-2">
-          <PaperScaleSelect compact />
-          <PrintColorSelect compact />
           <button
             type="button"
-            onClick={handleCopyCsv}
-            className="inline-flex items-center gap-2 rounded-xl border border-[#e2e8f0] bg-white px-3.5 py-2 text-xs font-semibold text-[#0f172a] hover:border-[#bfdbfe] hover:bg-[#eff6ff]"
-          >
-            <Copy className="h-4 w-4 text-[#2563eb]" />
-            Salin CSV
-          </button>
-          <button
-            type="button"
-            onClick={() => void handlePrintBluetoothReport()}
-            className="inline-flex items-center gap-2 rounded-xl border border-[#93c5fd] bg-[#eff6ff] px-3.5 py-2 text-xs font-semibold text-[#1d4ed8] hover:bg-[#dbeafe]"
-          >
-            <Bluetooth className="h-4 w-4" />
-            Cetak Bluetooth
-          </button>
-          <button
-            type="button"
-            onClick={handleExportPdf}
-            className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-[#2563eb] to-[#ec4899] px-3.5 py-2 text-xs font-semibold text-white shadow-sm hover:opacity-95"
+            onClick={() => setPrintModalOpen(true)}
+            className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-[#2563EB] to-[#0284C7] px-4 py-2.5 text-xs font-bold text-white shadow-[0_10px_22px_-8px_rgba(37,99,235,0.5)] transition-all hover:from-[#1D4ED8] hover:to-[#0369A1]"
           >
             <Printer className="h-4 w-4" />
-            Cetak Laporan
-          </button>
-          <button
-            type="button"
-            onClick={handleExportPdf}
-            className="inline-flex items-center gap-2 rounded-xl border border-[#e2e8f0] bg-white px-3.5 py-2 text-xs font-semibold text-[#0f172a] hover:border-[#bfdbfe] hover:bg-[#eff6ff]"
-          >
-            <FileText className="h-4 w-4 text-[#2563eb]" />
-            Unduh Laporan (PDF)
-          </button>
-          <button
-            type="button"
-            onClick={handleExportExcel}
-            className="inline-flex items-center gap-2 rounded-xl border border-[#e2e8f0] bg-white px-3.5 py-2 text-xs font-semibold text-[#0f172a] hover:border-[#fbcfe8] hover:bg-[#fdf2f8]"
-          >
-            <Sheet className="h-4 w-4 text-[#ec4899]" />
-            Unduh Laporan (Excel)
+            <span>Cetak / Unduh PDF</span>
           </button>
         </div>
       </div>
@@ -768,6 +735,17 @@ export function ReportsPage({
         onSaveWhatsappSettings={onSaveWhatsappSettings}
         onSendReportNow={onSendWhatsappReportNow}
         onToast={onToast}
+      />
+
+      <PrintExportModal
+        open={printModalOpen}
+        title="Cetak & Ekspor Laporan"
+        subtitle="Pilih ukuran kertas, mode warna cetak, dan format dokumen laporan yang ingin dicetak atau diunduh."
+        onClose={() => setPrintModalOpen(false)}
+        onExportPdf={handleExportPdf}
+        onPrintBluetooth={() => void handlePrintBluetoothReport()}
+        onExportExcel={handleExportExcel}
+        onCopyCsv={() => void handleCopyCsv()}
       />
     </section>
   );

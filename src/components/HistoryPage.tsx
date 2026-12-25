@@ -1,5 +1,5 @@
 import React, { useMemo, useRef, useState } from 'react';
-import { AlertTriangle, Bluetooth, Copy, Lock, Printer, Sheet, Trash2 } from 'lucide-react';
+import { AlertTriangle, Lock, Printer, Trash2 } from 'lucide-react';
 import type { BusinessRecord, HistoryFilters, HistoryPeriodMode, UserProfile } from '../types';
 import {
   batchResidual,
@@ -43,7 +43,7 @@ import { CustomSelect } from './CustomSelect';
 import { DeleteAuthSection } from './DeleteAuthSection';
 import { Modal } from './Modal';
 import { MoneyInput } from './MoneyInput';
-import { PaperScaleSelect, PrintColorSelect } from './PaperScaleSelect';
+import { PrintExportModal } from './PrintExportModal';
 import { ReceiptModal } from './ReceiptModal';
 import { TablePagination } from './TablePagination';
 
@@ -100,9 +100,10 @@ export function HistoryPage({
   const [salesPage, setSalesPage] = useState(1);
   const [debtPage, setDebtPage] = useState(1);
   const [productHistPage, setProductHistPage] = useState(1);
-  const SALES_PAGE_SIZE = 6;
+  const [printModalOpen, setPrintModalOpen] = useState(false);
+  const SALES_PAGE_SIZE = 5;
   const DEBT_PAGE_SIZE = 5;
-  const PRODUCT_HIST_PAGE_SIZE = 6;
+  const PRODUCT_HIST_PAGE_SIZE = 5;
   const [selectedVoids, setSelectedVoids] = useState<string[]>([]);
   const [exportStatus, setExportStatus] = useState('');
   const [receiptSaleId, setReceiptSaleId] = useState<string | null>(null);
@@ -564,21 +565,45 @@ export function HistoryPage({
   );
 
   return (
-    <section className="pt-5">
-      <div className="mb-4">
-        <h2 className="text-xl font-bold tracking-tight text-[#0f172a]">
-          Riwayat transaksi
-        </h2>
-        <p className="mt-1 text-[13px] text-[#64748b]">
-          Semua transaksi dikelompokkan berdasarkan kategori metode bayar, status void, dan rekap piutang.
-        </p>
+    <section className="flex flex-col gap-2.5 pt-1.5 min-w-0 w-full lg:flex-1 lg:min-h-0 lg:overflow-hidden">
+      {/* Compact Header + Single Print/Export Modal Button */}
+      <div className="shrink-0 flex flex-wrap items-center justify-between gap-2.5">
+        <div className="min-w-0">
+          <h2 className="text-lg sm:text-xl font-bold tracking-tight text-[#0f172a] leading-tight">
+            Riwayat transaksi
+          </h2>
+          <p className="text-xs text-[#64748b]">
+            Transaksi dikelompokkan per kategori metode bayar, piutang, dan riwayat produk.
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          {txCategoryTab === 'void' && validSelectedVoids.length > 0 && (
+            <button
+              type="button"
+              onClick={() => requestVoidDelete(validSelectedVoids)}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-[#fecaca] bg-white px-3 py-2 text-xs font-bold text-[#dc2626] transition-colors hover:bg-[#fef2f2]"
+            >
+              <Trash2 className="h-3.5 w-3.5" />
+              <span>Hapus Void ({validSelectedVoids.length})</span>
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => setPrintModalOpen(true)}
+            className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-[#2563EB] to-[#0284C7] px-4 py-2 text-xs font-bold text-white shadow-[0_10px_22px_-8px_rgba(37,99,235,0.5)] transition-all hover:from-[#1D4ED8] hover:to-[#0369A1]"
+          >
+            <Printer className="h-4 w-4" />
+            <span>Cetak / Unduh PDF</span>
+          </button>
+        </div>
       </div>
 
       {/* Pengelompokan Kategori Transaksi */}
       <div
         role="tablist"
         aria-label="Kategori transaksi"
-        className="mb-4 flex flex-wrap items-center gap-2"
+        className="shrink-0 flex flex-wrap items-center gap-1.5"
       >
         {(
           [
@@ -588,7 +613,7 @@ export function HistoryPage({
             { id: 'Transfer', label: 'Transfer', count: tabCounts.transfer },
             { id: 'Hutang', label: 'Hutang / Kasbon', count: tabCounts.hutang },
             { id: 'void', label: 'Void', count: tabCounts.voidCount },
-            { id: 'rekap_piutang', label: 'Rekap Piutang Customer', count: debtGroups.length },
+            { id: 'rekap_piutang', label: 'Rekap Piutang', count: debtGroups.length },
             { id: 'batch', label: 'Produksi / Batch', count: batchHistory.length },
             { id: 'restock', label: 'Restok & Stok', count: restockHistory.length },
             { id: 'deleted_product', label: 'Produk Dihapus', count: deletedProductHistory.length },
@@ -607,10 +632,10 @@ export function HistoryPage({
                 setDebtPage(1);
                 setProductHistPage(1);
               }}
-              className={`inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-semibold transition-all ${
+              className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold transition-all ${
                 active
                   ? 'bg-[#2563EB] text-white shadow-xs'
-                  : 'border border-[#e2e8f0] bg-white text-[#334155] hover:border-[#bfdbfe] hover:text-[#2563EB]'
+                  : 'border border-[#e2e8f0] bg-white/90 text-[#334155] hover:border-[#bfdbfe] hover:text-[#2563EB]'
               }`}
             >
               <span>{tab.label}</span>
@@ -628,221 +653,177 @@ export function HistoryPage({
         })}
       </div>
 
-      <div className="mb-4 flex flex-wrap items-end gap-3">
-        <div>
-          <label htmlFor="h-search" className="mb-1.5 block text-[11px] font-semibold text-[#334155]">
-            Cari nomor, produk, atau nama
-          </label>
-          <input
-            id="h-search"
-            value={filters.search}
-            onChange={(e) => setFilters((f) => ({ ...f, search: e.target.value }))}
-            placeholder="Cari transaksi..."
-            className="min-h-[40px] min-w-[175px] rounded-xl border border-[#e2e8f0] bg-white px-3 py-2 text-sm text-[#0f172a] placeholder:text-[#94a3b8] focus:border-[#2563eb] focus:outline-none"
-          />
+      {/* Neat Compact Filter Bar (Shown for Sales Tabs) */}
+      {!isProductHistoryTab && txCategoryTab !== 'rekap_piutang' && (
+        <div className="shrink-0 grid grid-cols-2 gap-2 rounded-2xl border border-white/85 bg-white/75 p-2.5 shadow-2xs backdrop-blur-md sm:grid-cols-4 lg:grid-cols-7">
+          <div className="min-w-0">
+            <label htmlFor="h-search" className="mb-1 block text-[10px] font-bold uppercase tracking-wider text-[#64748b]">
+              Cari
+            </label>
+            <input
+              id="h-search"
+              value={filters.search}
+              onChange={(e) => {
+                setFilters((f) => ({ ...f, search: e.target.value }));
+                setSalesPage(1);
+              }}
+              placeholder="Nomor / produk..."
+              className="h-9 w-full rounded-xl border border-[#e2e8f0] bg-white px-2.5 text-xs text-[#0f172a] placeholder:text-[#94a3b8] focus:border-[#2563eb] focus:outline-none"
+            />
+          </div>
+          <div className="min-w-0">
+            <label htmlFor="h-period" className="mb-1 block text-[10px] font-bold uppercase tracking-wider text-[#64748b]">
+              Periode
+            </label>
+            <CustomSelect
+              id="h-period"
+              value={filters.period}
+              onChange={(e) => {
+                const period = e.target.value as HistoryPeriodMode;
+                setFilters((f) => ({
+                  ...f,
+                  period,
+                  from: period !== 'custom' && period !== 'all' ? dayKey(nowIso()) : f.from,
+                  to: period !== 'custom' && period !== 'all' ? '' : f.to,
+                }));
+                setSalesPage(1);
+              }}
+              className="h-9 w-full rounded-xl border border-[#e2e8f0] bg-white px-2.5 text-xs text-[#0f172a] focus:border-[#2563eb] focus:outline-none"
+            >
+              <option value="all">Semua waktu</option>
+              <option value="day">Harian</option>
+              <option value="week">Mingguan</option>
+              <option value="month">Bulanan</option>
+              <option value="year">Tahunan</option>
+              <option value="custom">Rentang kustom</option>
+            </CustomSelect>
+          </div>
+          <div className="min-w-0">
+            <label htmlFor="h-from" className="mb-1 block text-[10px] font-bold uppercase tracking-wider text-[#64748b]">
+              Dari
+            </label>
+            <input
+              id="h-from"
+              type="date"
+              value={filters.from}
+              onChange={(e) => {
+                setFilters((f) => ({ ...f, from: e.target.value }));
+                setSalesPage(1);
+              }}
+              className="h-9 w-full rounded-xl border border-[#e2e8f0] bg-white px-2 text-xs text-[#0f172a] focus:border-[#2563eb] focus:outline-none"
+            />
+          </div>
+          <div className="min-w-0">
+            <label htmlFor="h-to" className="mb-1 block text-[10px] font-bold uppercase tracking-wider text-[#64748b]">
+              Sampai
+            </label>
+            <input
+              id="h-to"
+              type="date"
+              value={filters.to}
+              onChange={(e) => {
+                setFilters((f) => ({ ...f, to: e.target.value }));
+                setSalesPage(1);
+              }}
+              className="h-9 w-full rounded-xl border border-[#e2e8f0] bg-white px-2 text-xs text-[#0f172a] focus:border-[#2563eb] focus:outline-none"
+            />
+          </div>
+          <div className="min-w-0">
+            <label htmlFor="h-method" className="mb-1 block text-[10px] font-bold uppercase tracking-wider text-[#64748b]">
+              Metode
+            </label>
+            <CustomSelect
+              id="h-method"
+              value={filters.method}
+              onChange={(e) => {
+                setFilters((f) => ({ ...f, method: e.target.value }));
+                setSalesPage(1);
+              }}
+              className="h-9 w-full rounded-xl border border-[#e2e8f0] bg-white px-2.5 text-xs text-[#0f172a] focus:border-[#2563eb] focus:outline-none"
+            >
+              <option value="">Semua metode</option>
+              <option>Tunai</option>
+              <option>Transfer</option>
+              <option>QRIS</option>
+              <option>Hutang</option>
+            </CustomSelect>
+          </div>
+          <div className="min-w-0">
+            <label htmlFor="h-status" className="mb-1 block text-[10px] font-bold uppercase tracking-wider text-[#64748b]">
+              Status
+            </label>
+            <CustomSelect
+              id="h-status"
+              value={filters.status}
+              onChange={(e) => {
+                setFilters((f) => ({ ...f, status: e.target.value as '' | 'active' | 'void' }));
+                setSalesPage(1);
+              }}
+              className="h-9 w-full rounded-xl border border-[#e2e8f0] bg-white px-2.5 text-xs text-[#0f172a] focus:border-[#2563eb] focus:outline-none"
+            >
+              <option value="">Semua status</option>
+              <option value="active">Selesai</option>
+              <option value="void">Void</option>
+            </CustomSelect>
+          </div>
+          <div className="min-w-0">
+            <label htmlFor="h-debt-status" className="mb-1 block text-[10px] font-bold uppercase tracking-wider text-[#64748b]">
+              Piutang
+            </label>
+            <CustomSelect
+              id="h-debt-status"
+              value={filters.debtStatus}
+              onChange={(e) => {
+                setFilters((f) => ({
+                  ...f,
+                  debtStatus: e.target.value as '' | 'Belum Lunas' | 'Sebagian' | 'Lunas',
+                }));
+                setSalesPage(1);
+              }}
+              className="h-9 w-full rounded-xl border border-[#e2e8f0] bg-white px-2.5 text-xs text-[#0f172a] focus:border-[#2563eb] focus:outline-none"
+            >
+              <option value="">Semua</option>
+              <option>Belum Lunas</option>
+              <option>Sebagian</option>
+              <option>Lunas</option>
+            </CustomSelect>
+          </div>
         </div>
-        <div>
-          <label htmlFor="h-period" className="mb-1.5 block text-[11px] font-semibold text-[#334155]">
-            Periode ekspor
-          </label>
-          <CustomSelect
-            id="h-period"
-            value={filters.period}
-            onChange={(e) => {
-              const period = e.target.value as HistoryPeriodMode;
-              setFilters((f) => ({
-                ...f,
-                period,
-                from: period !== 'custom' && period !== 'all' ? dayKey(nowIso()) : f.from,
-                to: period !== 'custom' && period !== 'all' ? '' : f.to,
-              }));
-            }}
-            className="min-h-[40px] min-w-[145px] rounded-xl border border-[#e2e8f0] bg-white px-3 py-2 text-sm text-[#0f172a] focus:border-[#2563eb] focus:outline-none"
-          >
-            <option value="all">Semua waktu</option>
-            <option value="day">Harian</option>
-            <option value="week">Mingguan</option>
-            <option value="month">Bulanan</option>
-            <option value="year">Tahunan</option>
-            <option value="custom">Rentang kustom</option>
-          </CustomSelect>
-        </div>
-        <div>
-          <label htmlFor="h-from" className="mb-1.5 block text-[11px] font-semibold text-[#334155]">
-            Dari tanggal
-          </label>
-          <input
-            id="h-from"
-            type="date"
-            value={filters.from}
-            onChange={(e) => setFilters((f) => ({ ...f, from: e.target.value }))}
-            className="min-h-[40px] rounded-xl border border-[#e2e8f0] bg-white px-3 py-2 text-sm text-[#0f172a] focus:border-[#2563eb] focus:outline-none"
-          />
-        </div>
-        <div>
-          <label htmlFor="h-to" className="mb-1.5 block text-[11px] font-semibold text-[#334155]">
-            Sampai tanggal
-          </label>
-          <input
-            id="h-to"
-            type="date"
-            value={filters.to}
-            onChange={(e) => setFilters((f) => ({ ...f, to: e.target.value }))}
-            className="min-h-[40px] rounded-xl border border-[#e2e8f0] bg-white px-3 py-2 text-sm text-[#0f172a] focus:border-[#2563eb] focus:outline-none"
-          />
-        </div>
-        <div>
-          <label htmlFor="h-method" className="mb-1.5 block text-[11px] font-semibold text-[#334155]">
-            Pembayaran
-          </label>
-          <CustomSelect
-            id="h-method"
-            value={filters.method}
-            onChange={(e) => setFilters((f) => ({ ...f, method: e.target.value }))}
-            className="min-h-[40px] min-w-[140px] rounded-xl border border-[#e2e8f0] bg-white px-3 py-2 text-sm text-[#0f172a] focus:border-[#2563eb] focus:outline-none"
-          >
-            <option value="">Semua metode</option>
-            <option>Tunai</option>
-            <option>Transfer</option>
-            <option>QRIS</option>
-            <option>Hutang</option>
-          </CustomSelect>
-        </div>
-        <div>
-          <label htmlFor="h-status" className="mb-1.5 block text-[11px] font-semibold text-[#334155]">
-            Status transaksi
-          </label>
-          <CustomSelect
-            id="h-status"
-            value={filters.status}
-            onChange={(e) =>
-              setFilters((f) => ({ ...f, status: e.target.value as '' | 'active' | 'void' }))
-            }
-            className="min-h-[40px] min-w-[135px] rounded-xl border border-[#e2e8f0] bg-white px-3 py-2 text-sm text-[#0f172a] focus:border-[#2563eb] focus:outline-none"
-          >
-            <option value="">Semua status</option>
-            <option value="active">Selesai</option>
-            <option value="void">Void</option>
-          </CustomSelect>
-        </div>
-        <div>
-          <label htmlFor="h-debt-status" className="mb-1.5 block text-[11px] font-semibold text-[#334155]">
-            Status hutang customer
-          </label>
-          <CustomSelect
-            id="h-debt-status"
-            value={filters.debtStatus}
-            onChange={(e) =>
-              setFilters((f) => ({
-                ...f,
-                debtStatus: e.target.value as '' | 'Belum Lunas' | 'Sebagian' | 'Lunas',
-              }))
-            }
-            className="min-h-[40px] min-w-[145px] rounded-xl border border-[#e2e8f0] bg-white px-3 py-2 text-sm text-[#0f172a] focus:border-[#2563eb] focus:outline-none"
-          >
-            <option value="">Semua</option>
-            <option>Belum Lunas</option>
-            <option>Sebagian</option>
-            <option>Lunas</option>
-          </CustomSelect>
-        </div>
-      </div>
-
-      <div className="mb-3 flex flex-wrap items-center gap-2">
-        <PaperScaleSelect compact />
-        <PrintColorSelect compact />
-        <button
-          type="button"
-          onClick={handleCopyCsv}
-          className="inline-flex items-center gap-2 rounded-xl border border-[#e2e8f0] bg-white px-3.5 py-2 text-xs font-semibold text-[#0f172a] hover:border-[#bfdbfe] hover:bg-[#eff6ff]"
-        >
-          <Copy className="h-4 w-4 text-[#2563eb]" />
-          Salin Rekapan CSV
-        </button>
-        <button
-          type="button"
-          onClick={() => void handlePrintBluetoothHistory()}
-          className="inline-flex items-center gap-2 rounded-xl border border-[#93c5fd] bg-[#eff6ff] px-3.5 py-2 text-xs font-semibold text-[#1d4ed8] hover:bg-[#dbeafe]"
-        >
-          <Bluetooth className="h-4 w-4" />
-          Cetak Bluetooth
-        </button>
-        <button
-          type="button"
-          onClick={handleExportPdf}
-          className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-[#2563eb] to-[#ec4899] px-3.5 py-2 text-xs font-semibold text-white shadow-sm hover:opacity-95"
-        >
-          <Printer className="h-4 w-4" />
-          Cetak / Unduh PDF
-        </button>
-        <button
-          type="button"
-          onClick={handleExportExcel}
-          className="inline-flex items-center gap-2 rounded-xl border border-[#e2e8f0] bg-white px-3.5 py-2 text-xs font-semibold text-[#0f172a] hover:border-[#fbcfe8] hover:bg-[#fdf2f8]"
-        >
-          <Sheet className="h-4 w-4 text-[#ec4899]" />
-          Unduh Excel
-        </button>
-        <button
-          type="button"
-          onClick={() => {
-            setFilters({
-              search: '',
-              period: 'all',
-              from: '',
-              to: '',
-              method: '',
-              status: 'void',
-              debtStatus: '',
-            });
-            tableRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-          }}
-          className="inline-flex items-center gap-2 rounded-xl border border-[#e2e8f0] bg-white px-3.5 py-2 text-xs font-semibold text-[#0f172a] hover:bg-[#f8fafc]"
-        >
-          Kelola Data Void
-        </button>
-        <button
-          type="button"
-          onClick={() => requestVoidDelete(validSelectedVoids)}
-          className="inline-flex items-center gap-2 rounded-xl border border-[#fbcfe8] bg-white px-3.5 py-2 text-xs font-semibold text-[#db2777] hover:bg-[#fdf2f8]"
-        >
-          Hapus Data Void Terpilih
-        </button>
-        <span aria-live="polite" className="text-xs text-[#64748b]">
-          {validSelectedVoids.length} data Void dipilih.
-        </span>
-      </div>
+      )}
 
       {exportStatus && (
-        <p role="status" aria-live="polite" className="mb-3 text-xs text-[#64748b]">
+        <p role="status" aria-live="polite" className="shrink-0 text-[11px] font-medium text-[#2563EB]">
           {exportStatus}
         </p>
       )}
 
-      <div className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-        {[
-          ['Transaksi aktif', String(summary.count), 'text-[#0f172a]'],
-          ['Produk terjual', String(summary.qty), 'text-[#0f172a]'],
-          ['Pemasukan diterima', money(summary.revenue), 'text-[#2563eb]'],
-          ['Total Piutang Customer', money(summary.receivable), 'text-[#db2777]'],
-          ['HPP', money(summary.cost), 'text-[#0f172a]'],
-          ['Laba bersih*', money(summary.profit), 'text-[#2563eb]'],
-        ].map(([label, val, colorCls]) => (
-          <div
-            key={label}
-            className="rounded-2xl border border-[#e2e8f0] bg-white p-4 shadow-[0_1px_2px_rgba(15,23,42,0.03)]"
-          >
-            <span className="mb-1.5 block text-[11px] font-medium text-[#64748b]">
-              {label}
-            </span>
-            <strong className={`font-mono-num text-base font-bold ${colorCls}`}>{val}</strong>
-          </div>
-        ))}
-      </div>
+      {/* Compact KPI Summary Strip */}
+      {!isProductHistoryTab && txCategoryTab !== 'rekap_piutang' && (
+        <div className="shrink-0 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
+          {[
+            ['Transaksi aktif', String(summary.count), 'text-[#0f172a]'],
+            ['Produk terjual', String(summary.qty), 'text-[#0f172a]'],
+            ['Pemasukan diterima', money(summary.revenue), 'text-[#2563eb]'],
+            ['Piutang Customer', money(summary.receivable), 'text-[#db2777]'],
+            ['HPP', money(summary.cost), 'text-[#0f172a]'],
+            ['Laba bersih*', money(summary.profit), 'text-[#2563eb]'],
+          ].map(([label, val, colorCls]) => (
+            <div
+              key={label}
+              className="rounded-xl border border-[#e2e8f0] bg-white px-3 py-2 shadow-2xs"
+            >
+              <span className="block truncate text-[10px] font-medium text-[#64748b]">
+                {label}
+              </span>
+              <strong className={`font-mono-num text-sm font-bold ${colorCls}`}>{val}</strong>
+            </div>
+          ))}
+        </div>
+      )}
 
       {txCategoryTab !== 'rekap_piutang' && !isProductHistoryTab && (
-      <div className="overflow-hidden rounded-2xl border border-[#e2e8f0] bg-white shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
-        <div className="overflow-x-auto">
+      <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-[#e2e8f0] bg-white shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
+        <div className="kf-scrollbar min-h-0 flex-1 overflow-auto">
         <table className="w-full min-w-[1320px] border-collapse text-left">
           <thead>
             <tr className="bg-[#f8fafc] text-[11px] font-bold uppercase tracking-wider text-[#64748b]">
@@ -1376,10 +1357,47 @@ export function HistoryPage({
         </div>
       )}
 
-      <p className="mt-3 text-[11px] text-[#64748b]">
-        Transaksi void tidak masuk ringkasan. PDF melalui dialog cetak browser; CSV disalin agar
-        dapat ditempel ke berkas .csv.
-      </p>
+      <PrintExportModal
+        open={printModalOpen}
+        title="Cetak & Ekspor Riwayat"
+        subtitle="Atur ukuran kertas dan warna cetak, lalu pilih format cetak, ekspor, atau kelola data Void."
+        onClose={() => setPrintModalOpen(false)}
+        onExportPdf={handleExportPdf}
+        onPrintBluetooth={() => void handlePrintBluetoothHistory()}
+        onExportExcel={handleExportExcel}
+        onCopyCsv={() => void handleCopyCsv()}
+        extraContent={
+          <div className="space-y-2.5">
+            <p className="text-[11px] font-bold uppercase tracking-wider text-[#64748b]">
+              Pengelolaan Data Void
+            </p>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setTxCategoryTab('void');
+                  setSalesPage(1);
+                  setPrintModalOpen(false);
+                }}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-[#e2e8f0] bg-white px-3.5 py-2 text-xs font-semibold text-[#0F172A] transition-colors hover:border-[#2563EB]/50 hover:text-[#2563EB]"
+              >
+                Kelola Data Void
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setPrintModalOpen(false);
+                  requestVoidDelete(validSelectedVoids);
+                }}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-[#fecaca] bg-white px-3.5 py-2 text-xs font-semibold text-[#dc2626] transition-colors hover:bg-[#fef2f2]"
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+                Hapus Data Void Terpilih ({validSelectedVoids.length})
+              </button>
+            </div>
+          </div>
+        }
+      />
 
       {/* Receipt Modal */}
       <ReceiptModal
