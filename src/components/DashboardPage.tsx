@@ -236,19 +236,12 @@ export function DashboardPage({
 
   return (
     <section className="flex flex-col gap-2.5 pt-2.5 min-w-0 w-full lg:flex-1 lg:min-h-0 lg:overflow-hidden">
-      {/* Period Tabs */}
+      {/* Header Title + Period Tabs */}
       <div className="shrink-0 flex flex-wrap items-center justify-between gap-2">
-        <div className="min-w-0 flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={() => onNavigate('finance')}
-            className="rounded-lg border border-white/90 bg-[#DBEAFE]/80 px-2.5 py-1 text-[11px] font-semibold text-[#1E3A8A] shadow-xs transition-colors hover:bg-[#BAE6FD]/80 hover:text-[#1D4ED8]"
-          >
-            Pembukuan
-          </button>
-          <span className="text-[11px] font-medium text-[#0F172A]/55">
-            · {dateRangeLabel}
-          </span>
+        <div className="min-w-0">
+          <h2 className="text-lg sm:text-xl font-bold tracking-tight text-[#0F172A] leading-tight">
+            Ringkasan
+          </h2>
         </div>
 
         <div
