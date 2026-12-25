@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Contrast, Printer } from 'lucide-react';
+import { CustomSelect } from './CustomSelect';
 import {
   loadPaperScaleMode,
   loadPrintColorMode,
@@ -36,7 +37,7 @@ export function PaperScaleSelect({ compact = false, onChange }: PaperScaleSelect
     >
       <Printer className="h-3.5 w-3.5 shrink-0 text-[#2563eb]" />
       <span className="hidden sm:inline text-[11px] font-bold text-[#475569]">Kertas:</span>
-      <select
+      <CustomSelect
         aria-label="Ukuran kertas cetak"
         value={mode}
         onChange={(e) => {
@@ -52,7 +53,7 @@ export function PaperScaleSelect({ compact = false, onChange }: PaperScaleSelect
             {compact ? opt.shortLabel : opt.label}
           </option>
         ))}
-      </select>
+      </CustomSelect>
     </label>
   );
 }
@@ -80,7 +81,7 @@ export function PrintColorSelect({ compact = false, onChange }: PrintColorSelect
     >
       <Contrast className="h-3.5 w-3.5 shrink-0 text-[#db2777]" />
       <span className="hidden sm:inline text-[11px] font-bold text-[#475569]">Cetak:</span>
-      <select
+      <CustomSelect
         aria-label="Jenis warna cetak"
         value={colorMode}
         onChange={(e) => {
@@ -96,7 +97,7 @@ export function PrintColorSelect({ compact = false, onChange }: PrintColorSelect
             {compact ? opt.shortLabel : opt.label}
           </option>
         ))}
-      </select>
+      </CustomSelect>
     </label>
   );
 }

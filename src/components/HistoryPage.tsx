@@ -33,6 +33,7 @@ import {
   sum,
 } from '../utils/ledger';
 import { loadPaperScaleMode, printHtmlBluetooth } from '../utils/posPrinter';
+import { CustomSelect } from './CustomSelect';
 import { DeleteAuthSection } from './DeleteAuthSection';
 import { Modal } from './Modal';
 import { MoneyInput } from './MoneyInput';
@@ -603,7 +604,7 @@ export function HistoryPage({
           <label htmlFor="h-period" className="mb-1.5 block text-[11px] font-semibold text-[#334155]">
             Periode ekspor
           </label>
-          <select
+          <CustomSelect
             id="h-period"
             value={filters.period}
             onChange={(e) => {
@@ -623,7 +624,7 @@ export function HistoryPage({
             <option value="month">Bulanan</option>
             <option value="year">Tahunan</option>
             <option value="custom">Rentang kustom</option>
-          </select>
+          </CustomSelect>
         </div>
         <div>
           <label htmlFor="h-from" className="mb-1.5 block text-[11px] font-semibold text-[#334155]">
@@ -653,7 +654,7 @@ export function HistoryPage({
           <label htmlFor="h-method" className="mb-1.5 block text-[11px] font-semibold text-[#334155]">
             Pembayaran
           </label>
-          <select
+          <CustomSelect
             id="h-method"
             value={filters.method}
             onChange={(e) => setFilters((f) => ({ ...f, method: e.target.value }))}
@@ -664,13 +665,13 @@ export function HistoryPage({
             <option>Transfer</option>
             <option>QRIS</option>
             <option>Hutang</option>
-          </select>
+          </CustomSelect>
         </div>
         <div>
           <label htmlFor="h-status" className="mb-1.5 block text-[11px] font-semibold text-[#334155]">
             Status transaksi
           </label>
-          <select
+          <CustomSelect
             id="h-status"
             value={filters.status}
             onChange={(e) =>
@@ -681,13 +682,13 @@ export function HistoryPage({
             <option value="">Semua status</option>
             <option value="active">Selesai</option>
             <option value="void">Void</option>
-          </select>
+          </CustomSelect>
         </div>
         <div>
           <label htmlFor="h-debt-status" className="mb-1.5 block text-[11px] font-semibold text-[#334155]">
             Status hutang customer
           </label>
-          <select
+          <CustomSelect
             id="h-debt-status"
             value={filters.debtStatus}
             onChange={(e) =>
@@ -702,7 +703,7 @@ export function HistoryPage({
             <option>Belum Lunas</option>
             <option>Sebagian</option>
             <option>Lunas</option>
-          </select>
+          </CustomSelect>
         </div>
       </div>
 
@@ -1169,7 +1170,7 @@ export function HistoryPage({
               <label htmlFor="hp-method" className="mb-1.5 block text-xs font-semibold text-[#334155]">
                 Metode pembayaran
               </label>
-              <select
+              <CustomSelect
                 id="hp-method"
                 value={payMethod}
                 onChange={(e) => setPayMethod(e.target.value)}
@@ -1178,7 +1179,7 @@ export function HistoryPage({
                 <option>Tunai</option>
                 <option>Transfer</option>
                 <option>QRIS</option>
-              </select>
+              </CustomSelect>
             </div>
             <div className="sm:col-span-2">
               <label htmlFor="hp-note" className="mb-1.5 block text-xs font-semibold text-[#334155]">

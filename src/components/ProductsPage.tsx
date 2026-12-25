@@ -50,6 +50,7 @@ import {
   CATEGORY_UOM_PRESETS,
   findCategoryPreset,
 } from '../utils/productCatalog';
+import { CustomSelect } from './CustomSelect';
 import { DeleteAuthSection } from './DeleteAuthSection';
 import { Modal } from './Modal';
 import { MoneyInput } from './MoneyInput';
@@ -1256,7 +1257,7 @@ export function ProductsPage({
           placeholder="Cari nama produk..."
           className="min-h-[40px] w-full max-w-[240px] rounded-xl border border-[#e2e8f0] bg-white px-3 py-2 text-sm text-[#0f172a] placeholder:text-[#94a3b8] focus:border-[#2563eb] focus:outline-none"
         />
-        <select
+        <CustomSelect
           value={categoryFilter}
           onChange={(e) => setCategoryFilter(e.target.value)}
           aria-label="Filter kategori"
@@ -1281,8 +1282,8 @@ export function ProductsPage({
               ))}
             </optgroup>
           )}
-        </select>
-        <select
+        </CustomSelect>
+        <CustomSelect
           value={sortOrder}
           onChange={(e) =>
             setSortOrder(
@@ -1302,7 +1303,7 @@ export function ProductsPage({
           <option value="stock_desc">Stok Saat Ini: Terbanyak → Tersedikit</option>
           <option value="stock_asc">Stok Saat Ini: Tersedikit → Terbanyak</option>
           <option value="name_asc">Nama Produk: A → Z</option>
-        </select>
+        </CustomSelect>
         <label htmlFor="stock-from" className="text-xs font-semibold text-[#64748b] ml-1">
           Dari tanggal
         </label>
@@ -2123,7 +2124,7 @@ export function ProductsPage({
                 <label htmlFor="p-cat" className="mb-1.5 block text-xs font-semibold text-[#334155]">
                   Kategori
                 </label>
-                <select
+                <CustomSelect
                   id="p-cat"
                   value={pCategory}
                   onChange={(e) => {
@@ -2145,7 +2146,7 @@ export function ProductsPage({
                     </optgroup>
                   ))}
                   <option value="__custom__">Lainnya (tulis manual)</option>
-                </select>
+                </CustomSelect>
                 {pCategory === '__custom__' && (
                   <input
                     id="p-cat-custom"
@@ -2165,7 +2166,7 @@ export function ProductsPage({
                 >
                   Satuan Jual
                 </label>
-                <select
+                <CustomSelect
                   id="p-sell-unit"
                   value={pSellUnit}
                   onChange={(e) => {
@@ -2184,7 +2185,7 @@ export function ProductsPage({
                       {u}
                     </option>
                   ))}
-                </select>
+                </CustomSelect>
               </div>
 
               <div>
@@ -2426,7 +2427,7 @@ export function ProductsPage({
                       >
                         Satuan Beli / Grosir
                       </label>
-                      <select
+                      <CustomSelect
                         id="p-stock-unit"
                         value={pStockUnit}
                         onChange={(e) => setPStockUnit(e.target.value)}
@@ -2437,7 +2438,7 @@ export function ProductsPage({
                             {u}
                           </option>
                         ))}
-                      </select>
+                      </CustomSelect>
                     </div>
                     <div>
                       <label
@@ -2527,7 +2528,7 @@ export function ProductsPage({
                 <label htmlFor="r-prod" className="mb-1.5 block text-xs font-semibold text-[#334155]">
                   Pilih produk terdaftar
                 </label>
-                <select
+                <CustomSelect
                   id="r-prod"
                   value={rProductId}
                   onChange={(e) => {
@@ -2548,7 +2549,7 @@ export function ProductsPage({
                         {p.name}
                       </option>
                     ))}
-                </select>
+                </CustomSelect>
               </div>
               <div>
                 <span className="mb-1.5 block text-xs font-semibold text-[#334155]">
@@ -2570,7 +2571,7 @@ export function ProductsPage({
                     Satuan input restok (Konversi 1 {rUom.stockUnit} = {units(rUom.conversionRatio)}{' '}
                     {rBaseUnit})
                   </label>
-                  <select
+                  <CustomSelect
                     id="r-unit-mode"
                     value={rUseBulkUnit ? 'bulk' : 'base'}
                     onChange={(e) => setRUseBulkUnit(e.target.value === 'bulk')}
@@ -2581,7 +2582,7 @@ export function ProductsPage({
                       {units(rUom.conversionRatio)})
                     </option>
                     <option value="base">Satuan Dasar ({rBaseUnit})</option>
-                  </select>
+                  </CustomSelect>
                 </div>
               )}
 
@@ -2641,7 +2642,7 @@ export function ProductsPage({
                 <label htmlFor="r-method" className="mb-1.5 block text-xs font-semibold text-[#334155]">
                   Metode pembelian
                 </label>
-                <select
+                <CustomSelect
                   id="r-method"
                   value={rMethod}
                   onChange={(e) => setRMethod(e.target.value as 'tunai' | 'tempo')}
@@ -2649,7 +2650,7 @@ export function ProductsPage({
                 >
                   <option value="tunai">Tunai — potong kas</option>
                   <option value="tempo">Tempo — catat hutang</option>
-                </select>
+                </CustomSelect>
               </div>
               <div>
                 <label htmlFor="r-sup" className="mb-1.5 block text-xs font-semibold text-[#334155]">
@@ -2752,7 +2753,7 @@ export function ProductsPage({
             <label htmlFor="b-method" className="mb-1.5 block text-xs font-semibold text-[#334155]">
               Pembayaran bahan baku
             </label>
-            <select
+            <CustomSelect
               id="b-method"
               value={bMethod}
               onChange={(e) => setBMethod(e.target.value as 'tunai' | 'tempo')}
@@ -2760,7 +2761,7 @@ export function ProductsPage({
             >
               <option value="tunai">Tunai</option>
               <option value="tempo">Tempo / hutang supplier</option>
-            </select>
+            </CustomSelect>
           </div>
           <div>
             <label htmlFor="b-sup" className="mb-1.5 block text-xs font-semibold text-[#334155]">
@@ -2795,7 +2796,7 @@ export function ProductsPage({
                   key={line.key}
                   className="grid grid-cols-[2fr_1fr_1.5fr_auto] items-center gap-2"
                 >
-                  <select
+                  <CustomSelect
                     aria-label="Produk hasil"
                     value={line.id}
                     onChange={(e) =>
@@ -2820,7 +2821,7 @@ export function ProductsPage({
                         {p.name}
                       </option>
                     ))}
-                  </select>
+                  </CustomSelect>
                   <input
                     type="number"
                     min={1}

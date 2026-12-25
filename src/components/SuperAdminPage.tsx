@@ -23,6 +23,7 @@ import {
   revokeSuperAdminApi,
   SUPER_ADMIN_EMAIL,
 } from '../api/recordsApi';
+import { CustomSelect } from './CustomSelect';
 import type {
   AdminRole,
   AdminUserOverview,
@@ -867,7 +868,7 @@ export function SuperAdminPage({ currentUid, onPrintHtml, onToast }: SuperAdminP
                     >
                       Filter User / Usaha
                     </label>
-                    <select
+                    <CustomSelect
                       id="sa-user-filter"
                       value={txUserFilter}
                       onChange={(e) => setTxUserFilter(e.target.value)}
@@ -879,7 +880,7 @@ export function SuperAdminPage({ currentUid, onPrintHtml, onToast }: SuperAdminP
                           {u.profile.businessName} · {u.profile.displayName}
                         </option>
                       ))}
-                    </select>
+                    </CustomSelect>
                   </div>
 
                   <div>
@@ -889,7 +890,7 @@ export function SuperAdminPage({ currentUid, onPrintHtml, onToast }: SuperAdminP
                     >
                       Jenis Transaksi
                     </label>
-                    <select
+                    <CustomSelect
                       id="sa-kind-filter"
                       value={txKindFilter}
                       onChange={(e) => setTxKindFilter(e.target.value)}
@@ -906,7 +907,7 @@ export function SuperAdminPage({ currentUid, onPrintHtml, onToast }: SuperAdminP
                       <option value="debt">Hutang Supplier</option>
                       <option value="payment">Bayar Hutang Supplier</option>
                       <option value="product">Input Produk Baru</option>
-                    </select>
+                    </CustomSelect>
                   </div>
 
                   <div>
@@ -916,7 +917,7 @@ export function SuperAdminPage({ currentUid, onPrintHtml, onToast }: SuperAdminP
                     >
                       Periode Waktu
                     </label>
-                    <select
+                    <CustomSelect
                       id="sa-period-filter"
                       value={txPeriod}
                       onChange={(e) => setTxPeriod(e.target.value as HistoryPeriodMode)}
@@ -928,7 +929,7 @@ export function SuperAdminPage({ currentUid, onPrintHtml, onToast }: SuperAdminP
                       <option value="month">Bulan Ini</option>
                       <option value="year">Tahun Ini</option>
                       <option value="custom">Rentang Tanggal</option>
-                    </select>
+                    </CustomSelect>
                   </div>
 
                   <div>
@@ -938,7 +939,7 @@ export function SuperAdminPage({ currentUid, onPrintHtml, onToast }: SuperAdminP
                     >
                       Status
                     </label>
-                    <select
+                    <CustomSelect
                       id="sa-status-filter"
                       value={txStatus}
                       onChange={(e) => setTxStatus(e.target.value as 'all' | 'active' | 'void')}
@@ -947,7 +948,7 @@ export function SuperAdminPage({ currentUid, onPrintHtml, onToast }: SuperAdminP
                       <option value="all">Semua Status</option>
                       <option value="active">Aktif Saja</option>
                       <option value="void">Void / Dibatalkan</option>
-                    </select>
+                    </CustomSelect>
                   </div>
 
                   <div>
@@ -957,7 +958,7 @@ export function SuperAdminPage({ currentUid, onPrintHtml, onToast }: SuperAdminP
                     >
                       Metode / Kategori
                     </label>
-                    <select
+                    <CustomSelect
                       id="sa-method-filter"
                       value={txMethod}
                       onChange={(e) => setTxMethod(e.target.value)}
@@ -969,7 +970,7 @@ export function SuperAdminPage({ currentUid, onPrintHtml, onToast }: SuperAdminP
                       <option value="QRIS">QRIS</option>
                       <option value="Hutang">Hutang (Piutang Customer)</option>
                       <option value="tempo">Tempo (Hutang Supplier)</option>
-                    </select>
+                    </CustomSelect>
                   </div>
                 </div>
 
@@ -1368,7 +1369,7 @@ export function SuperAdminPage({ currentUid, onPrintHtml, onToast }: SuperAdminP
                           >
                             Periode Rekapan
                           </label>
-                          <select
+                          <CustomSelect
                             id="recap-period"
                             value={recapPeriod}
                             onChange={(e) => setRecapPeriod(e.target.value as HistoryPeriodMode)}
@@ -1380,7 +1381,7 @@ export function SuperAdminPage({ currentUid, onPrintHtml, onToast }: SuperAdminP
                             <option value="month">Bulanan</option>
                             <option value="year">Tahunan</option>
                             <option value="custom">Rentang Kustom</option>
-                          </select>
+                          </CustomSelect>
                         </div>
 
                         {recapPeriod === 'custom' ? (

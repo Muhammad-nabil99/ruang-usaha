@@ -149,6 +149,55 @@
   display: none;
 }
 
+/* Sleek Custom Cobalt Scrollbar */
+.kf-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(37, 99, 235, 0.28) transparent;
+}
+
+.kf-scrollbar::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+
+.kf-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.kf-scrollbar::-webkit-scrollbar-thumb {
+  background: rgba(37, 99, 235, 0.24);
+  border-radius: 9999px;
+  transition: background-color 150ms ease;
+}
+
+.kf-scrollbar:hover::-webkit-scrollbar-thumb {
+  background: rgba(37, 99, 235, 0.42);
+}
+
+.kf-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: rgba(37, 99, 235, 0.65);
+}
+
+/* Custom Dropdown Option Hover: Primary Blue Background + Pure White Text */
+.kf-select-trigger {
+  background-color: #ffffff;
+  cursor: pointer;
+}
+
+.kf-select-option {
+  cursor: pointer;
+}
+
+.kf-select-option:hover:not(:disabled) {
+  background-color: #2563eb !important;
+  color: #ffffff !important;
+}
+
+.kf-select-option:hover:not(:disabled) span,
+.kf-select-option:hover:not(:disabled) svg {
+  color: #ffffff !important;
+}
+
 :root {
   --ink: #0f172a;
   --muted: #334155;

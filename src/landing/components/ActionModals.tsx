@@ -1,5 +1,6 @@
 import { FormEvent, useEffect, useState } from 'react';
 import { CheckCircle2, Download, X } from 'lucide-react';
+import { CustomSelect } from '../../components/CustomSelect';
 import { PricingTier, formatRupiah } from '../data/landingData';
 import { InfoTopic } from './Footer';
 
@@ -450,7 +451,7 @@ export function ActionModals({
                       >
                         Jumlah Cabang / Unit Usaha
                       </label>
-                      <select
+                      <CustomSelect
                         id="sf-branches"
                         value={branches}
                         onChange={(e) => setBranches(e.target.value)}
@@ -459,7 +460,7 @@ export function ActionModals({
                         <option value="3-5 Cabang">3 – 5 Cabang</option>
                         <option value="6-15 Cabang">6 – 15 Cabang</option>
                         <option value="16+ Cabang">Lebih dari 15 Cabang</option>
-                      </select>
+                      </CustomSelect>
                     </div>
                   )}
 

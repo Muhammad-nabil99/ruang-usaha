@@ -32,6 +32,7 @@ import {
   sum,
 } from '../utils/ledger';
 import { loadPaperScaleMode, printPaymentReceiptBluetooth } from '../utils/posPrinter';
+import { CustomSelect } from './CustomSelect';
 import { DeleteAuthSection } from './DeleteAuthSection';
 import { Modal } from './Modal';
 import { MoneyInput } from './MoneyInput';
@@ -578,7 +579,7 @@ export function PosPage({
                   Belum ada produk.
                 </div>
               ) : isCategorizedMode ? (
-                <div className="max-h-[640px] space-y-2.5 overflow-y-auto pr-1 pb-1">
+                <div className="kf-scrollbar max-h-[640px] space-y-2.5 overflow-y-auto pr-1.5 pb-1">
                   {groupedCategoryProducts.map(([catName, catItems]) => (
                     <div
                       key={catName}
@@ -610,7 +611,7 @@ export function PosPage({
                               type="button"
                               disabled={available <= 0}
                               onClick={() => addToCart(p)}
-                              className={`pos-item-card group flex min-h-[58px] w-full items-center justify-between gap-2.5 overflow-hidden rounded-2xl border px-3.5 py-2 text-left transition-all duration-200 ease-out hover:-translate-y-0.5 hover:scale-[1.01] hover:border-[#2563EB] hover:bg-[#2563EB] hover:text-white hover:shadow-[0_14px_28px_-10px_rgba(37,99,235,0.45)] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:translate-y-0 disabled:hover:scale-100 disabled:hover:bg-white ${
+                              className={`pos-item-card group flex min-h-[58px] w-full items-center justify-between gap-2.5 overflow-hidden rounded-2xl border px-3.5 py-2 text-left transition-colors duration-150 ease-out hover:border-[#2563EB] hover:bg-[#2563EB] hover:text-white hover:shadow-[0_12px_24px_-10px_rgba(37,99,235,0.45)] active:opacity-95 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-white ${
                                 inCartQty > 0
                                   ? 'border-[#2563EB]/65 bg-[#EFF6FF]/75 shadow-xs'
                                   : 'border-[#e2e8f0] bg-white shadow-[0_1px_2px_rgba(15,23,42,0.03)]'
@@ -660,7 +661,7 @@ export function PosPage({
                 </div>
               ) : (
                 <div
-                  className={`grid grid-cols-1 gap-2 max-h-[640px] overflow-y-auto pr-1 pb-1 ${
+                  className={`kf-scrollbar grid grid-cols-1 gap-2 max-h-[640px] overflow-y-auto pr-1.5 pb-1 ${
                     cartEntries.length > 0
                       ? 'sm:grid-cols-2'
                       : 'sm:grid-cols-2 lg:grid-cols-3'
@@ -677,7 +678,7 @@ export function PosPage({
                         type="button"
                         disabled={available <= 0}
                         onClick={() => addToCart(p)}
-                        className={`pos-item-card group flex min-h-[58px] w-full items-center justify-between gap-2.5 overflow-hidden rounded-2xl border px-3.5 py-2 text-left transition-all duration-200 ease-out hover:-translate-y-0.5 hover:scale-[1.01] hover:border-[#2563EB] hover:bg-[#2563EB] hover:text-white hover:shadow-[0_14px_28px_-10px_rgba(37,99,235,0.45)] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:translate-y-0 disabled:hover:scale-100 disabled:hover:bg-white ${
+                        className={`pos-item-card group flex min-h-[58px] w-full items-center justify-between gap-2.5 overflow-hidden rounded-2xl border px-3.5 py-2 text-left transition-colors duration-150 ease-out hover:border-[#2563EB] hover:bg-[#2563EB] hover:text-white hover:shadow-[0_12px_24px_-10px_rgba(37,99,235,0.45)] active:opacity-95 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-white ${
                           inCartQty > 0
                             ? 'border-[#2563EB]/65 bg-[#EFF6FF]/75 shadow-xs'
                             : 'border-[#e2e8f0] bg-white shadow-[0_1px_2px_rgba(15,23,42,0.03)]'
@@ -736,7 +737,7 @@ export function PosPage({
                     {cartEntries.reduce((acc, item) => acc + item.qty, 0)} item
                   </span>
                 </div>
-                <div className="no-scrollbar min-h-0 flex-1 divide-y divide-[#f1f5f9] overflow-y-auto pr-0.5">
+                <div className="kf-scrollbar min-h-0 flex-1 divide-y divide-[#f1f5f9] overflow-y-auto pr-1.5">
                   {cartEntries.map(({ p, qty }) => {
                     const uom = parseProductUom(p);
                     const imageUrl = parseProductImage(p);
@@ -803,7 +804,7 @@ export function PosPage({
                     >
                       Metode pembayaran
                     </label>
-                    <select
+                    <CustomSelect
                       id="payment-method"
                       value={paymentMethod}
                       onChange={(e) =>
@@ -817,7 +818,7 @@ export function PosPage({
                       <option value="Transfer">Transfer</option>
                       <option value="QRIS">QRIS</option>
                       <option value="Hutang">Hutang</option>
-                    </select>
+                    </CustomSelect>
                   </div>
 
                   {paymentMethod === 'Tunai' && (
@@ -923,7 +924,7 @@ export function PosPage({
               placeholder="Cari customer atau nomor transaksi..."
               className="min-h-[40px] w-full max-w-[270px] rounded-xl border border-[#e2e8f0] bg-white px-3 py-2 text-sm text-[#0f172a] placeholder:text-[#94a3b8] focus:border-[#2563eb] focus:outline-none"
             />
-            <select
+            <CustomSelect
               value={debtFilter}
               onChange={(e) => setDebtFilter(e.target.value)}
               aria-label="Filter status hutang"
@@ -932,7 +933,7 @@ export function PosPage({
               <option value="">Semua status</option>
               <option value="Belum Lunas">Belum Lunas</option>
               <option value="Sebagian">Sebagian</option>
-            </select>
+            </CustomSelect>
           </div>
 
           <div className="overflow-hidden rounded-2xl border border-[#e2e8f0] bg-white shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
@@ -1090,7 +1091,7 @@ export function PosPage({
                       >
                         Metode pembayaran
                       </label>
-                      <select
+                      <CustomSelect
                         id="pos-pay-method"
                         value={payMethod}
                         onChange={(e) => setPayMethod(e.target.value)}
@@ -1099,7 +1100,7 @@ export function PosPage({
                         <option>Tunai</option>
                         <option>Transfer</option>
                         <option>QRIS</option>
-                      </select>
+                      </CustomSelect>
                     </div>
                     <div>
                       <label

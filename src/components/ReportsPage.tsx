@@ -26,6 +26,7 @@ import {
   units,
 } from '../utils/ledger';
 import { loadPaperScaleMode, printHtmlBluetooth } from '../utils/posPrinter';
+import { CustomSelect } from './CustomSelect';
 import { PaperScaleSelect, PrintColorSelect } from './PaperScaleSelect';
 import { TablePagination } from './TablePagination';
 import { WhatsappReportPanel } from './WhatsappReportPanel';
@@ -419,7 +420,7 @@ export function ReportsPage({
           <label htmlFor="r-mode" className="mb-1.5 block text-[11px] font-semibold text-[#334155]">
             Periode
           </label>
-          <select
+          <CustomSelect
             id="r-mode"
             value={mode}
             onChange={(e) => {
@@ -435,7 +436,7 @@ export function ReportsPage({
             <option value="week">Mingguan</option>
             <option value="month">Bulanan</option>
             <option value="year">Tahunan</option>
-          </select>
+          </CustomSelect>
         </div>
         <div>
           <label htmlFor="r-date" className="mb-1.5 block text-[11px] font-semibold text-[#334155]">
