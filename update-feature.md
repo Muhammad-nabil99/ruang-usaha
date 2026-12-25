@@ -1,2 +1,1 @@
-1. untuk bagian transaksi pindahkan semua khusu bagian transasi saja, jangan dicampur pada bagian ,tapi kelompokkan berdasarkan kategorinya.
-2. gunakan pagination pada semua table, usahakan buat table tidak scroll sampe bawah, harus sesuaikan sidebarnya untuk panjangnya.
+1. hilangkan semua salin rekapan csv

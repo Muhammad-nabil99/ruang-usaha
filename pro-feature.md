@@ -1,0 +1,1 @@
+1. give them a analysis of their bussiness how to grow and how to make more profit, what to do if profit declining, and how to improve the margin
