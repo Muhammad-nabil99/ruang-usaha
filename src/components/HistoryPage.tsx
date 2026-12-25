@@ -843,12 +843,12 @@ export function HistoryPage({
       {txCategoryTab !== 'rekap_piutang' && !isProductHistoryTab && (
       <div className="overflow-hidden rounded-2xl border border-[#e2e8f0] bg-white shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
         <div className="overflow-x-auto">
-        <table className="w-full min-w-[1180px] border-collapse text-left">
+        <table className="w-full min-w-[1320px] border-collapse text-left">
           <thead>
             <tr className="bg-[#f8fafc] text-[11px] font-bold uppercase tracking-wider text-[#64748b]">
               <th className="px-4 py-3.5">Nomor transaksi</th>
               <th className="px-4 py-3.5">Tanggal &amp; waktu</th>
-              <th className="px-4 py-3.5">Daftar produk</th>
+              <th className="min-w-[260px] px-4 py-3.5">Daftar produk</th>
               <th className="px-4 py-3.5">Total item</th>
               <th className="px-4 py-3.5">Total transaksi</th>
               <th className="px-4 py-3.5">Customer / Metode</th>

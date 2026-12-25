@@ -594,10 +594,8 @@ export function PosPage({
                         </span>
                       </div>
                       <div
-                        className={`grid grid-cols-1 gap-2 ${
-                          cartEntries.length > 0
-                            ? 'sm:grid-cols-2'
-                            : 'sm:grid-cols-2 lg:grid-cols-3'
+                        className={`grid grid-cols-1 gap-2.5 ${
+                          cartEntries.length > 0 ? '' : 'xl:grid-cols-2'
                         }`}
                       >
                         {catItems.map((p) => {
@@ -661,10 +659,8 @@ export function PosPage({
                 </div>
               ) : (
                 <div
-                  className={`kf-scrollbar grid grid-cols-1 gap-2 max-h-[640px] overflow-y-auto pr-1.5 pb-1 ${
-                    cartEntries.length > 0
-                      ? 'sm:grid-cols-2'
-                      : 'sm:grid-cols-2 lg:grid-cols-3'
+                  className={`kf-scrollbar grid grid-cols-1 gap-2.5 max-h-[640px] overflow-y-auto pr-1.5 pb-1 ${
+                    cartEntries.length > 0 ? '' : 'xl:grid-cols-2'
                   }`}
                 >
                   {filteredProducts.map((p) => {

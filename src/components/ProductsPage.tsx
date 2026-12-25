@@ -1352,11 +1352,11 @@ export function ProductsPage({
 
       <div className="overflow-hidden rounded-2xl border border-[#e2e8f0] bg-white shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
         <div className="overflow-x-auto">
-        <table className="w-full min-w-[980px] border-collapse text-left">
+        <table className="w-full min-w-[1220px] border-collapse text-left">
           <thead>
             <tr className="bg-[#f8fafc] text-[11px] font-bold uppercase tracking-wider text-[#64748b]">
               <th className="px-4 py-3.5">Peringkat</th>
-              <th className="px-4 py-3.5">Produk</th>
+              <th className="min-w-[280px] px-4 py-3.5">Produk</th>
               <th className="px-4 py-3.5">Harga beli</th>
               <th className="px-4 py-3.5">Harga jual</th>
               <th className="px-4 py-3.5">Margin</th>
@@ -1495,8 +1495,8 @@ export function ProductsPage({
                         #{rank}
                       </span>
                     </td>
-                    <td className="px-4 py-3.5">
-                      <div className="flex items-center gap-2.5">
+                    <td className="min-w-[280px] px-4 py-3.5">
+                      <div className="flex items-center gap-3">
                         {parseProductImage(p) && (
                           <img
                             src={parseProductImage(p)}
@@ -1505,8 +1505,10 @@ export function ProductsPage({
                           />
                         )}
                         <div className="min-w-0">
-                          <strong className="block font-semibold text-[#0f172a]">{p.name}</strong>
-                          <span className="mt-0.5 block text-[11px] text-[#64748b]">
+                          <strong className="block whitespace-nowrap font-semibold text-[#0f172a]">
+                            {p.name}
+                          </strong>
+                          <span className="mt-0.5 block whitespace-nowrap text-[11px] text-[#64748b]">
                             {p.category} · Jual/{uom.sellUnit}
                             {uom.conversionRatio > 1 && uom.deductionPerSale === 1
                               ? ` · 1 ${uom.stockUnit} = ${units(uom.conversionRatio)} ${uom.sellUnit}`
