@@ -49,7 +49,7 @@ export function Modal({ open, title, onClose, disableClose = false, children }: 
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[9990] flex items-center justify-center bg-[#0F172A]/55 p-4"
+      className="fixed inset-0 z-[9990] flex items-center justify-center bg-[#0F172A]/45 p-4 backdrop-blur-md"
       onClick={(e) => {
         if (e.target === e.currentTarget && !disableClose) onClose();
       }}
@@ -61,10 +61,16 @@ export function Modal({ open, title, onClose, disableClose = false, children }: 
         role="dialog"
         aria-modal="true"
         aria-labelledby="modal-heading"
-        className="fade-swap flex max-h-[88vh] w-full max-w-[600px] flex-col overflow-hidden rounded-xl border-[2.5px] border-[#0F172A] bg-white shadow-[8px_8px_0px_#0F172A]"
+        className="fade-swap flex max-h-[88vh] w-full max-w-[600px] flex-col overflow-hidden rounded-3xl border border-white/95 bg-white/95 shadow-[0_32px_80px_-20px_rgba(37,99,235,0.32)] backdrop-blur-2xl"
       >
-        {/* Pinned Neo-Brutalist Header */}
-        <div className="flex shrink-0 items-center justify-between gap-4 border-b-2 border-[#0F172A] bg-[#BAE6FD] px-6 py-4">
+        {/* Top Kura Flow-In Primary Cobalt Accent Strip */}
+        <div
+          aria-hidden="true"
+          className="h-1 w-full shrink-0 bg-gradient-to-r from-[#2563EB] via-[#38BDF8] to-[#0284C7]"
+        />
+
+        {/* Pinned Header */}
+        <div className="flex shrink-0 items-center justify-between gap-4 border-b border-[#dbeafe]/80 bg-gradient-to-r from-[#EFF6FF]/80 to-white px-6 py-4">
           <h2
             id="modal-heading"
             className="text-base sm:text-lg font-extrabold tracking-tight text-[#0F172A]"
@@ -76,14 +82,14 @@ export function Modal({ open, title, onClose, disableClose = false, children }: 
             onClick={onClose}
             disabled={disableClose}
             aria-label="Tutup"
-            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border-2 border-[#0F172A] bg-white text-[#0F172A] shadow-[2px_2px_0px_#0F172A] transition-all hover:bg-[#2563EB] hover:text-white active:translate-x-[1px] active:translate-y-[1px] active:shadow-none disabled:opacity-50"
+            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-[#dbeafe] bg-white text-[#64748b] transition-colors hover:border-[#2563EB]/40 hover:bg-[#EFF6FF] hover:text-[#2563EB] disabled:opacity-50"
           >
-            <X className="h-4 w-4 stroke-[2.5]" />
+            <X className="h-4 w-4" />
           </button>
         </div>
 
-        {/* Scrollable Body with Custom Slim Scrollbar */}
-        <div className="kf-scrollbar min-h-0 flex-1 overflow-y-auto bg-white px-6 py-5">
+        {/* Scrollable Body with Custom Slim Cobalt Scrollbar */}
+        <div className="kf-scrollbar min-h-0 flex-1 overflow-y-auto px-6 py-5">
           {children}
         </div>
       </div>

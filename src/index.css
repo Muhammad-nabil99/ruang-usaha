@@ -4,10 +4,10 @@
   --color-cobalt: #2563EB;
   --color-cobalt-dark: #1D4ED8;
   --color-sky-glow: #38BDF8;
-  --color-ice: #BAE6FD;
+  --color-ice: #DBEAFE;
   --color-ice-soft: #EFF6FF;
   --color-navy: #0F172A;
-  --color-canvas: #F4F7FF;
+  --color-canvas: #EEF5FF;
 
   --font-display: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
   --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
@@ -25,7 +25,6 @@
 .auth-root h3,
 .font-display {
   font-family: var(--font-display);
-  letter-spacing: -0.025em;
 }
 
 .landing-root button,
@@ -33,48 +32,46 @@
   cursor: pointer;
 }
 
-/* ========================================================================== */
-/* NEO-BRUTALISM CORE SURFACES                                                */
-/* ========================================================================== */
 .glass-surface {
-  background: #ffffff;
-  backdrop-filter: none;
-  -webkit-backdrop-filter: none;
-  border: 2px solid #0f172a;
-  border-radius: 12px;
-  box-shadow: 4px 4px 0px #0f172a;
+  background: rgba(255, 255, 255, 0.66);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid rgba(255, 255, 255, 0.82);
+  box-shadow:
+    0 16px 40px -20px rgba(37, 99, 235, 0.18),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
 }
 
 .glass-surface-strong {
-  background: #ffffff;
-  backdrop-filter: none;
-  -webkit-backdrop-filter: none;
-  border: 2.5px solid #0f172a;
-  border-radius: 12px;
-  box-shadow: 6px 6px 0px #0f172a;
+  background: rgba(255, 255, 255, 0.78);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  box-shadow:
+    0 24px 56px -24px rgba(37, 99, 235, 0.24),
+    inset 0 1px 0 rgba(255, 255, 255, 0.95);
 }
 
 .glass-blue-tint {
-  background: #bae6fd;
-  backdrop-filter: none;
-  -webkit-backdrop-filter: none;
-  border: 2px solid #0f172a;
-  box-shadow: 3px 3px 0px #0f172a;
-}
-
-.glass-card {
-  background: #ffffff;
-  backdrop-filter: none;
-  -webkit-backdrop-filter: none;
-  border: 2px solid #0f172a;
-  border-radius: 12px;
-  box-shadow: 5px 5px 0px #0f172a;
+  background: linear-gradient(
+    135deg,
+    rgba(219, 234, 254, 0.78) 0%,
+    rgba(224, 242, 254, 0.66) 100%
+  );
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9);
 }
 
 .bg-blue-mesh {
-  background-color: #f4f7ff;
-  background-image: radial-gradient(rgba(15, 23, 42, 0.1) 1px, transparent 1px);
-  background-size: 22px 22px;
+  background-color: #EEF5FF;
+  background-image:
+    radial-gradient(at 10% 8%, rgba(147, 197, 253, 0.42) 0px, transparent 48%),
+    radial-gradient(at 88% 12%, rgba(125, 211, 252, 0.36) 0px, transparent 45%),
+    radial-gradient(at 52% 48%, rgba(191, 219, 254, 0.32) 0px, transparent 52%),
+    radial-gradient(at 18% 85%, rgba(165, 243, 252, 0.3) 0px, transparent 48%),
+    radial-gradient(at 85% 78%, rgba(147, 197, 253, 0.34) 0px, transparent 46%);
 }
 
 .text-balance {
@@ -96,20 +93,30 @@
   animation: kf-cursor-ripple 520ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
+.glass-card {
+  background: rgba(255, 255, 255, 0.78);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  box-shadow:
+    0 16px 38px -16px rgba(37, 99, 235, 0.22),
+    inset 0 1px 0 rgba(255, 255, 255, 0.95);
+}
+
 @keyframes kf-float-y {
   0%,
   100% {
     transform: translateY(0px);
   }
   50% {
-    transform: translateY(-7px);
+    transform: translateY(-9px);
   }
 }
 
 @keyframes kf-fade-swap {
   0% {
     opacity: 0;
-    transform: translateY(4px);
+    transform: translateY(5px);
   }
   100% {
     opacity: 1;
@@ -130,7 +137,7 @@
 }
 
 .fade-swap {
-  animation: kf-fade-swap 300ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: kf-fade-swap 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .no-scrollbar {
@@ -142,28 +149,33 @@
   display: none;
 }
 
-/* Neo-Brutalist Custom Scrollbar */
+/* Sleek Custom Cobalt Scrollbar */
 .kf-scrollbar {
   scrollbar-width: thin;
-  scrollbar-color: #0f172a #eff6ff;
+  scrollbar-color: rgba(37, 99, 235, 0.28) transparent;
 }
 
 .kf-scrollbar::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+  width: 5px;
+  height: 5px;
 }
 
 .kf-scrollbar::-webkit-scrollbar-track {
-  background: #eff6ff;
+  background: transparent;
 }
 
 .kf-scrollbar::-webkit-scrollbar-thumb {
-  background: #0f172a;
-  border-radius: 3px;
+  background: rgba(37, 99, 235, 0.24);
+  border-radius: 9999px;
+  transition: background-color 150ms ease;
+}
+
+.kf-scrollbar:hover::-webkit-scrollbar-thumb {
+  background: rgba(37, 99, 235, 0.42);
 }
 
 .kf-scrollbar::-webkit-scrollbar-thumb:hover {
-  background: #2563eb;
+  background: rgba(37, 99, 235, 0.65);
 }
 
 /* Custom Dropdown Option Hover: Primary Blue Background + Pure White Text */
@@ -174,7 +186,6 @@
 
 .kf-select-option {
   cursor: pointer;
-  border-radius: 6px;
 }
 
 .kf-select-option:hover:not(:disabled) {
@@ -206,17 +217,23 @@ body.kf-modal-open #app-shell main {
   --pink-soft: #eff6ff;
   --blue-soft: #eff6ff;
   --emerald: #16a34a;
-  --line: #0f172a;
-  --bg: #f4f7ff;
+  --line: #dbeafe;
+  --bg: #eef5ff;
   --red: #dc2626;
   --ru-p: #2563eb;
   --ru-p-hover: #1d4ed8;
   --ru-p-rgb: 37, 99, 235;
   --ru-s: #0284c7;
   --ru-s-rgb: 2, 132, 199;
-  --ru-bg-base: #f4f7ff;
+  --ru-bg-base: #eef5ff;
   --ru-soft-a: #eff6ff;
-  --ru-soft-b: #bae6fd;
+  --ru-soft-b: #dbeafe;
+  --ru-soft-pair-a: #f0f9ff;
+  --ru-soft-pair-b: #e0f2fe;
+  --ru-border: rgba(255, 255, 255, 0.85);
+  --ru-border-bottom: rgba(147, 197, 253, 0.55);
+  --ru-border-pair: rgba(186, 230, 253, 0.8);
+  --ru-border-bottom-pair: rgba(56, 189, 248, 0.55);
 }
 
 * {
@@ -248,178 +265,111 @@ button:focus-visible,
 input:focus-visible,
 select:focus-visible,
 textarea:focus-visible {
-  outline: 2.5px solid #2563eb;
+  outline: 2px solid var(--ru-p, #2563eb);
   outline-offset: 2px;
 }
 
 @media screen {
   body {
-    background-color: #f4f7ff;
-    background-image: radial-gradient(rgba(15, 23, 42, 0.09) 1px, transparent 1px);
-    background-size: 22px 22px;
+    background-color: var(--ru-bg-base, #eef5ff);
+    background-image:
+      radial-gradient(at 10% 8%, rgba(147, 197, 253, 0.42) 0px, transparent 48%),
+      radial-gradient(at 88% 12%, rgba(125, 211, 252, 0.36) 0px, transparent 45%),
+      radial-gradient(at 52% 48%, rgba(191, 219, 254, 0.32) 0px, transparent 52%),
+      radial-gradient(at 18% 85%, rgba(165, 243, 252, 0.3) 0px, transparent 48%),
+      radial-gradient(at 85% 78%, rgba(147, 197, 253, 0.34) 0px, transparent 46%);
     background-attachment: fixed;
   }
 
-  /* ======================================================================== */
-  /* LANDING PAGE NEO-BRUTALISM (Footer.tsx untouched)                        */
-  /* ======================================================================== */
-  .landing-root > header {
-    background: #ffffff !important;
-    backdrop-filter: none !important;
-    -webkit-backdrop-filter: none !important;
-    border-bottom: 2.5px solid #0f172a !important;
-    box-shadow: 0 4px 0px #0f172a !important;
-  }
-
-  .landing-root main [aria-hidden="true"][class*="blur-"] {
-    display: none !important;
-  }
-
-  .landing-root main article,
-  .landing-root main [class*="rounded-3xl"],
-  .landing-root main [class*="rounded-[2rem]"] {
-    border: 2.5px solid #0f172a !important;
-    box-shadow: 6px 6px 0px #0f172a !important;
-    border-radius: 14px !important;
-    backdrop-filter: none !important;
-    -webkit-backdrop-filter: none !important;
-  }
-
-  .landing-root > header button,
-  .landing-root main button,
-  .landing-root main a[class*="rounded-"] {
-    border: 2px solid #0f172a !important;
-    box-shadow: 3px 3px 0px #0f172a !important;
-    transition: transform 110ms ease, box-shadow 110ms ease, background-color 140ms ease !important;
-  }
-
-  .landing-root > header button:active:not(:disabled),
-  .landing-root main button:active:not(:disabled),
-  .landing-root main a[class*="rounded-"]:active {
-    transform: translate(2px, 2px) !important;
-    box-shadow: 1px 1px 0px #0f172a !important;
-  }
-
-  /* ======================================================================== */
-  /* SIDEBAR NEO-BRUTALISM                                                    */
-  /* ======================================================================== */
+  /* Unified Kura Flow-In Glassmorphism across Sidebar, Topbar, Cards & Modals */
   #app-shell aside {
-    background: #ffffff !important;
-    backdrop-filter: none !important;
-    -webkit-backdrop-filter: none !important;
-    border-right: 2.5px solid #0f172a !important;
-    box-shadow: 4px 0 0px #0f172a !important;
+    background: rgba(255, 255, 255, 0.68) !important;
+    backdrop-filter: blur(22px);
+    -webkit-backdrop-filter: blur(22px);
+    border-right: 1px solid rgba(255, 255, 255, 0.85) !important;
+    box-shadow: 8px 0 32px -16px rgba(37, 99, 235, 0.16) !important;
   }
 
-  #app-shell aside nav button {
-    border: 2px solid transparent !important;
-    border-radius: 10px !important;
-    font-weight: 700 !important;
+  #app-shell header.app-topbar {
+    background: rgba(255, 255, 255, 0.72) !important;
+    backdrop-filter: blur(22px);
+    -webkit-backdrop-filter: blur(22px);
+    border: 1px solid rgba(255, 255, 255, 0.88) !important;
+    box-shadow:
+      0 14px 36px -20px rgba(37, 99, 235, 0.2),
+      inset 0 1px 0 rgba(255, 255, 255, 0.92) !important;
   }
 
-  #app-shell aside nav button:hover {
-    background: #eff6ff !important;
-    border-color: #0f172a !important;
-    box-shadow: 2px 2px 0px #0f172a !important;
-    color: #0f172a !important;
+  /* Custom ThemeOverrides for Solid & Gradient Modes Without Touching App Logic */
+  html[data-theme-custom="1"] #app-shell [class*="from-[#2563eb]"][class*="to-[#ec4899]"],
+  html[data-theme-custom="1"] [role="dialog"] [class*="from-[#2563eb]"][class*="to-[#ec4899]"],
+  html[data-theme-custom="1"] #app-shell [class*="from-[#2563EB]"][class*="to-[#0284C7]"] {
+    background-image: linear-gradient(135deg, var(--ru-p), var(--ru-s)) !important;
+  }
+
+  html[data-theme-custom="1"][data-theme-mode="solid"] #app-shell [class*="from-[#2563eb]"][class*="to-[#ec4899]"],
+  html[data-theme-custom="1"][data-theme-mode="solid"] [role="dialog"] [class*="from-[#2563eb]"][class*="to-[#ec4899]"],
+  html[data-theme-custom="1"][data-theme-mode="solid"] #app-shell [class*="from-[#2563EB]"][class*="to-[#0284C7]"] {
+    background-image: none !important;
+    background-color: var(--ru-p) !important;
+  }
+
+  html[data-theme-custom="1"] #app-shell button[class*="bg-[#2563eb]"],
+  html[data-theme-custom="1"] [role="dialog"] button[class*="bg-[#2563eb]"] {
+    background-color: var(--ru-p) !important;
+    border-color: var(--ru-p) !important;
+  }
+
+  html[data-theme-custom="1"] #app-shell button[class*="bg-[#2563eb]"]:hover,
+  html[data-theme-custom="1"] [role="dialog"] button[class*="bg-[#2563eb]"]:hover {
+    background-color: var(--ru-p-hover) !important;
   }
 
   #app-shell aside nav button[aria-current="page"] {
-    background: #2563eb !important;
-    color: #ffffff !important;
-    border: 2px solid #0f172a !important;
-    box-shadow: 3px 3px 0px #0f172a !important;
+    background: linear-gradient(135deg, rgba(219, 234, 254, 0.85) 0%, rgba(224, 242, 254, 0.72) 100%) !important;
+    color: #1d4ed8 !important;
+    border: 1px solid rgba(255, 255, 255, 0.92) !important;
+    box-shadow: 0 8px 20px -12px rgba(37, 99, 235, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.95) !important;
   }
 
-  #app-shell aside nav button[aria-current="page"] svg {
-    color: #ffffff !important;
-  }
-
-  /* ======================================================================== */
-  /* AUTH SCREEN NEO-BRUTALISM                                                */
-  /* ======================================================================== */
-  .auth-root > div:first-child {
-    background: #2563eb !important;
-    background-image: none !important;
-    border-right: 3px solid #0f172a !important;
-  }
-
-  .auth-root > div:first-child [aria-hidden="true"] {
-    display: none !important;
-  }
-
-  .auth-root > div:first-child .rounded-2xl {
-    background: #ffffff !important;
-    color: #0f172a !important;
-    border: 2px solid #0f172a !important;
-    border-radius: 10px !important;
-    box-shadow: 4px 4px 0px #0f172a !important;
-    backdrop-filter: none !important;
-  }
-
-  .auth-root > div:first-child .rounded-2xl h2,
-  .auth-root > div:first-child .rounded-2xl p,
-  .auth-root > div:first-child .rounded-2xl svg {
-    color: #0f172a !important;
-  }
-
-  .auth-card {
-    background: #ffffff !important;
-    border: 2.5px solid #0f172a !important;
-    border-radius: 14px !important;
-    box-shadow: 7px 7px 0px #0f172a !important;
-    backdrop-filter: none !important;
-  }
-
-  .auth-card div.grid.rounded-xl {
-    background: #eff6ff !important;
-    border: 2px solid #0f172a !important;
-    border-radius: 10px !important;
-    box-shadow: 3px 3px 0px #0f172a !important;
-  }
-
-  /* ======================================================================== */
-  /* DASHBOARD CARDS, PANELS & INNER BOXES (NEO-BRUTALISM)                    */
-  /* ======================================================================== */
-  #app-shell div.rounded-3xl,
-  #app-shell div.rounded-2xl:not(.bg-white\/10),
-  #app-shell .grid > div.rounded-2xl,
-  #app-shell .grid > div.rounded-xl {
-    background: #ffffff;
+  /* Frosted Glassmorphism Cards & Panels Matching Kura Flow-In Landing Page */
+  #app-shell div.rounded-2xl:not(.bg-white\/10):not([class*="from-[#1D4ED8]"]):not([class*="from-[#2563EB]"]),
+  [role="dialog"].rounded-2xl,
+  .auth-card.rounded-2xl {
+    background: rgba(255, 255, 255, 0.74);
     background-image: none;
-    backdrop-filter: none !important;
-    -webkit-backdrop-filter: none !important;
-    border: 2px solid #0f172a !important;
-    border-radius: 10px !important;
-    box-shadow: 4px 4px 0px #0f172a !important;
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border: 1px solid rgba(255, 255, 255, 0.88);
+    box-shadow:
+      0 18px 44px -22px rgba(37, 99, 235, 0.2),
+      inset 0 1px 0 rgba(255, 255, 255, 0.92);
+    transition:
+      transform 160ms cubic-bezier(0.22, 1, 0.36, 1),
+      box-shadow 160ms ease,
+      border-color 160ms ease;
   }
 
-  #app-shell .grid > button.rounded-2xl {
-    background: #ffffff;
+  /* Clean Frosted Inner Cards in Grid Layouts */
+  #app-shell .grid > div.rounded-2xl:not([class*="from-[#1D4ED8]"]):not([class*="from-[#2563EB]"]),
+  #app-shell .grid > button.rounded-2xl:not([class*="from-[#1D4ED8]"]):not([class*="from-[#2563EB]"]) {
+    background: rgba(255, 255, 255, 0.72);
     background-image: none;
-    backdrop-filter: none !important;
-    -webkit-backdrop-filter: none !important;
-    border: 2px solid #0f172a !important;
-    border-radius: 10px !important;
-    box-shadow: 3px 3px 0px #0f172a !important;
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border: 1px solid rgba(255, 255, 255, 0.88);
+    box-shadow:
+      0 16px 40px -22px rgba(37, 99, 235, 0.18),
+      inset 0 1px 0 rgba(255, 255, 255, 0.92);
   }
 
-  /* Keep filter grid wrapper & nested non-card divs clean */
-  #app-shell div[role="tablist"] {
-    background: transparent !important;
-    border: none !important;
-    box-shadow: none !important;
-    backdrop-filter: none !important;
-    -webkit-backdrop-filter: none !important;
-  }
-
-  /* Kasir Cepat Item Hover: Solid Cobalt Blue + Pure White Text (Zero Flicker) */
+  /* Kasir Cepat: Solid Primary Blue Hover Card with Pure White Text */
   #app-shell .grid > button.pos-item-card:hover:not(:disabled) {
     background: #2563eb !important;
-    background-image: none !important;
-    border-color: #0f172a !important;
+    background-image: linear-gradient(135deg, #2563eb 0%, #0284c7 100%) !important;
+    border-color: #2563eb !important;
     color: #ffffff !important;
-    box-shadow: 4px 4px 0px #0f172a !important;
+    box-shadow: 0 14px 28px -10px rgba(37, 99, 235, 0.5) !important;
   }
 
   #app-shell .grid > button.pos-item-card:hover:not(:disabled) strong,
@@ -429,18 +379,52 @@ textarea:focus-visible {
   }
 
   #app-shell .grid > button.pos-item-card:hover:not(:disabled) .pos-item-pill {
-    background-color: #fde047 !important;
-    color: #0f172a !important;
-    border: 1.5px solid #0f172a !important;
+    background-color: #ffffff !important;
+    color: #2563eb !important;
   }
 
-  /* ======================================================================== */
-  /* TABLES — CRISP NEO-BRUTALIST LEDGER                                      */
-  /* ======================================================================== */
+  /* Inner Bordered Boxes */
+  #app-shell div.rounded-xl[class*="border"]:not([class*="bg-[#fef2f2]"]):not([class*="bg-gradient"]):not([class*="from-"]),
+  [role="dialog"] div.rounded-xl[class*="border"]:not([class*="bg-[#fef2f2]"]):not([class*="bg-gradient"]):not([class*="from-"]),
+  .auth-card div.rounded-xl[class*="border"]:not([class*="bg-[#fef2f2]"]):not([class*="bg-gradient"]):not([class*="from-"]) {
+    background: rgba(255, 255, 255, 0.74);
+    background-image: none;
+    border-color: rgba(37, 99, 235, 0.14);
+    box-shadow:
+      0 6px 18px -10px rgba(37, 99, 235, 0.14),
+      inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  }
+
+  /* Auth Tab Tray */
+  .auth-card div.grid.rounded-xl {
+    background: rgba(219, 234, 254, 0.58);
+    background-image: none;
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid rgba(255, 255, 255, 0.88);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  }
+
+  /* Clean Borderless & Shadowless Tab Lists Across All Dashboard Menus */
+  #app-shell div[role="tablist"] {
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+
+  /* Error & Alert Banners */
+  #app-shell div[role="alert"],
+  .auth-card div[role="alert"] {
+    box-shadow: 0 8px 20px -10px rgba(220, 38, 38, 0.18);
+  }
+
+  /* Table Polish — Clean, Spacious, Zero Collapse Across All Pages */
   #app-shell .overflow-x-auto,
   [role="dialog"] .overflow-x-auto {
     scrollbar-width: thin;
-    scrollbar-color: #0f172a #eff6ff;
+    scrollbar-color: rgba(37, 99, 235, 0.28) transparent;
     overscroll-behavior-x: contain;
   }
 
@@ -452,13 +436,18 @@ textarea:focus-visible {
 
   #app-shell .overflow-x-auto::-webkit-scrollbar-track,
   [role="dialog"] .overflow-x-auto::-webkit-scrollbar-track {
-    background: #eff6ff;
+    background: transparent;
   }
 
   #app-shell .overflow-x-auto::-webkit-scrollbar-thumb,
   [role="dialog"] .overflow-x-auto::-webkit-scrollbar-thumb {
-    background: #0f172a;
-    border-radius: 3px;
+    background: rgba(37, 99, 235, 0.24);
+    border-radius: 9999px;
+  }
+
+  #app-shell .overflow-x-auto:hover::-webkit-scrollbar-thumb,
+  [role="dialog"] .overflow-x-auto:hover::-webkit-scrollbar-thumb {
+    background: rgba(37, 99, 235, 0.45);
   }
 
   #app-shell table,
@@ -469,17 +458,19 @@ textarea:focus-visible {
 
   #app-shell table thead tr,
   [role="dialog"] table thead tr {
-    background: #bae6fd !important;
-    background-image: none !important;
+    background-image: linear-gradient(
+      90deg,
+      rgba(219, 234, 254, 0.72) 0%,
+      rgba(224, 242, 254, 0.62) 100%
+    );
   }
 
   #app-shell table thead th,
   [role="dialog"] table thead th {
-    color: #0f172a !important;
-    font-weight: 800 !important;
+    color: #0f172a;
     white-space: nowrap;
     vertical-align: middle;
-    border-bottom: 2px solid #0f172a !important;
+    border-bottom: 1px solid rgba(37, 99, 235, 0.14);
     padding-top: 0.8rem;
     padding-bottom: 0.8rem;
   }
@@ -488,7 +479,7 @@ textarea:focus-visible {
   [role="dialog"] table tbody td {
     vertical-align: middle;
     line-height: 1.45;
-    border-bottom: 1.5px solid rgba(15, 23, 42, 0.16);
+    border-bottom: 1px solid rgba(226, 232, 240, 0.72);
   }
 
   #app-shell table tbody tr:last-child td,
@@ -498,7 +489,7 @@ textarea:focus-visible {
 
   #app-shell table tbody tr:hover,
   [role="dialog"] table tbody tr:hover {
-    background-color: #eff6ff !important;
+    background-color: rgba(239, 246, 255, 0.65);
   }
 
   #app-shell table td.font-mono-num,
@@ -509,113 +500,122 @@ textarea:focus-visible {
     white-space: nowrap;
   }
 
-  /* ======================================================================== */
-  /* INPUTS, FILTERS & DROPDOWN TRIGGERS (NEO-BRUTALISM)                      */
-  /* ======================================================================== */
+  /* Borderless & Shadowless Clean Filter Controls Across All Dashboard Pages */
+  #app-shell .kf-filter-field {
+    border: none !important;
+    background-color: #ffffff;
+    box-shadow: none !important;
+  }
+
+  #app-shell .kf-filter-field:focus,
+  #app-shell .kf-filter-field[aria-expanded="true"] {
+    outline: none;
+    box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.24) !important;
+  }
+
+  /* Form Controls Matching Kura Flow-In Inputs */
   #app-shell input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
   #app-shell select,
   #app-shell textarea,
-  #app-shell .kf-filter-field,
-  #app-shell .kf-select-trigger,
   [role="dialog"] input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
   [role="dialog"] select,
   [role="dialog"] textarea,
-  [role="dialog"] .kf-select-trigger,
   .auth-card input:not([type="checkbox"]):not([type="radio"]) {
-    background-color: #ffffff !important;
-    border: 2px solid #0f172a !important;
-    border-radius: 8px !important;
-    box-shadow: 2px 2px 0px #0f172a !important;
-    color: #0f172a;
+    background-color: rgba(255, 255, 255, 0.88);
+    border-color: rgba(37, 99, 235, 0.2);
+    box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.03);
   }
 
-  #app-shell input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):focus,
-  #app-shell textarea:focus,
-  #app-shell .kf-filter-field:focus,
-  #app-shell .kf-select-trigger[aria-expanded="true"],
-  [role="dialog"] input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):focus,
-  [role="dialog"] .kf-select-trigger[aria-expanded="true"],
-  .auth-card input:not([type="checkbox"]):not([type="radio"]):focus {
-    outline: none !important;
-    border-color: #2563eb !important;
-    box-shadow: 3px 3px 0px #2563eb !important;
-  }
-
-  /* ======================================================================== */
-  /* BUTTONS — TACTILE NEO-BRUTALIST CLICK                                    */
-  /* ======================================================================== */
+  /* Smooth Cobalt Glass Buttons Matching Landing Page */
   #app-shell button,
   [role="dialog"] button,
   .auth-root button {
     position: relative;
     transition:
-      transform 100ms ease,
-      box-shadow 100ms ease,
-      background-color 140ms ease,
-      border-color 140ms ease,
-      color 140ms ease;
+      transform 140ms cubic-bezier(0.22, 1, 0.36, 1),
+      box-shadow 140ms ease,
+      background-color 150ms ease,
+      border-color 150ms ease,
+      color 150ms ease;
   }
 
-  #app-shell button[class*="bg-[#2563"],
-  #app-shell button[class*="bg-gradient-to-r"],
-  [role="dialog"] button[class*="bg-[#2563"],
-  [role="dialog"] button[class*="bg-gradient-to-r"],
-  .auth-root button[class*="bg-[#2563"],
-  .auth-root button[class*="bg-gradient-to-r"] {
-    background: #2563eb !important;
-    background-image: none !important;
-    color: #ffffff !important;
-    border: 2px solid #0f172a !important;
-    border-radius: 9px !important;
-    box-shadow: 3px 3px 0px #0f172a !important;
-    font-weight: 700 !important;
+  #app-shell button[class*="bg-[#2563eb]"]:not(:disabled),
+  #app-shell button[class*="bg-gradient-to-r"]:not(:disabled),
+  [role="dialog"] button[class*="bg-[#2563eb]"]:not(:disabled),
+  [role="dialog"] button[class*="bg-gradient-to-r"]:not(:disabled),
+  .auth-root button[class*="bg-[#2563eb]"]:not(:disabled),
+  .auth-root button[class*="bg-gradient-to-r"]:not(:disabled) {
+    box-shadow: 0 10px 24px -8px rgba(37, 99, 235, 0.45);
   }
 
-  #app-shell button[class*="bg-[#2563"]:hover:not(:disabled),
+  #app-shell button[class*="bg-[#2563eb]"]:hover:not(:disabled),
   #app-shell button[class*="bg-gradient-to-r"]:hover:not(:disabled),
-  [role="dialog"] button[class*="bg-[#2563"]:hover:not(:disabled),
+  [role="dialog"] button[class*="bg-[#2563eb]"]:hover:not(:disabled),
   [role="dialog"] button[class*="bg-gradient-to-r"]:hover:not(:disabled),
-  .auth-root button[class*="bg-[#2563"]:hover:not(:disabled),
+  .auth-root button[class*="bg-[#2563eb]"]:hover:not(:disabled),
   .auth-root button[class*="bg-gradient-to-r"]:hover:not(:disabled) {
-    background: #1d4ed8 !important;
-    box-shadow: 4px 4px 0px #0f172a !important;
+    transform: translateY(-1px);
+    box-shadow: 0 14px 28px -8px rgba(37, 99, 235, 0.52);
   }
 
-  #app-shell button[role="tab"],
-  #app-shell button[class*="border"]:not(.pos-item-card):not(.kf-select-trigger),
-  [role="dialog"] button[class*="border"]:not(.kf-select-trigger) {
-    border: 2px solid #0f172a !important;
-    border-radius: 9px !important;
-    box-shadow: 2px 2px 0px #0f172a !important;
+  /* Remap legacy pink accents across inner pages into Kura Flow-In Cobalt/Sky palette */
+  #app-shell [class*="from-[#2563eb]"][class*="to-[#ec4899]"],
+  #app-shell [class*="from-[#2563eb]"][class*="to-[#db2777]"],
+  [role="dialog"] [class*="from-[#2563eb]"][class*="to-[#ec4899]"],
+  [role="dialog"] [class*="from-[#2563eb]"][class*="to-[#db2777]"] {
+    background-image: linear-gradient(90deg, #2563eb 0%, #0284c7 100%);
   }
 
-  #app-shell button[role="tab"][aria-selected="true"] {
-    background: #2563eb !important;
-    color: #ffffff !important;
-    border: 2px solid #0f172a !important;
-    box-shadow: 3px 3px 0px #0f172a !important;
+  /* Clearer, Sharper Span Typography Inside Divs Across All Pages */
+  #app-shell div span:not(:empty),
+  [role="dialog"] div span:not(:empty),
+  .auth-root div span:not(:empty) {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+    letter-spacing: 0.008em;
+    font-weight: 600;
   }
 
-  #app-shell button:active:not(:disabled):not(.pos-item-card):not(.kf-select-trigger),
-  [role="dialog"] button:active:not(:disabled):not(.kf-select-trigger),
-  .auth-root button:active:not(:disabled) {
-    transform: translate(2px, 2px);
-    box-shadow: 1px 1px 0px #0f172a !important;
+  #app-shell div span.font-bold,
+  #app-shell div span.font-extrabold,
+  [role="dialog"] div span.font-bold,
+  [role="dialog"] div span.font-extrabold,
+  .auth-root div span.font-bold,
+  .auth-root div span.font-extrabold {
+    font-weight: 700;
   }
 
-  /* Crisp White Text Inside Primary Blue Buttons */
+  /* Boost Contrast for Faint Gray Spans Inside Divs */
+  #app-shell div span.text-\[\#94a3b8\],
+  #app-shell div .text-\[\#94a3b8\] span:not(:empty),
+  [role="dialog"] div span.text-\[\#94a3b8\],
+  .auth-root div span.text-\[\#94a3b8\] {
+    color: #334155;
+    font-weight: 600;
+  }
+
+  #app-shell div span.text-\[\#64748b\],
+  #app-shell div .text-\[\#64748b\] span:not(:empty),
+  [role="dialog"] div span.text-\[\#64748b\],
+  .auth-root div span.text-\[\#64748b\] {
+    color: #1e293b;
+    font-weight: 600;
+  }
+
+  #app-shell div span.text-\[\#475569\],
+  [role="dialog"] div span.text-\[\#475569\] {
+    color: #1e293b;
+    font-weight: 600;
+  }
+
+  /* Crisp White Text Inside Colored / Gradient Buttons */
   #app-shell button.text-white span,
   [role="dialog"] button.text-white span,
   .auth-root button.text-white span {
     color: #ffffff;
     font-weight: 700;
-  }
-
-  /* Error & Alert Banners */
-  #app-shell div[role="alert"],
-  .auth-card div[role="alert"] {
-    border: 2px solid #0f172a !important;
-    box-shadow: 4px 4px 0px #dc2626 !important;
+    text-shadow: 0 1px 1px rgba(15, 23, 42, 0.22);
   }
 }
 
@@ -623,13 +623,15 @@ textarea:focus-visible {
   #app-shell button,
   [role="dialog"] button,
   .auth-root button,
-  .landing-root button {
-    transition: none !important;
+  #app-shell div.rounded-2xl {
+    transition: box-shadow 120ms ease, filter 120ms ease !important;
   }
+  #app-shell button:hover:not(:disabled),
   #app-shell button:active:not(:disabled),
+  [role="dialog"] button:hover:not(:disabled),
   [role="dialog"] button:active:not(:disabled),
-  .auth-root button:active:not(:disabled),
-  .landing-root button:active:not(:disabled) {
+  .auth-root button:hover:not(:disabled),
+  .auth-root button:active:not(:disabled) {
     transform: none !important;
   }
 }

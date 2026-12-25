@@ -37,7 +37,7 @@ export function TablePagination({
 
   return (
     <div
-      className={`flex flex-wrap items-center justify-between gap-2 border-t-2 border-[#0F172A] bg-[#EFF6FF] px-4 py-2.5 text-xs ${className}`}
+      className={`flex flex-wrap items-center justify-between gap-2 border-t border-[#e2e8f0]/80 bg-[#f8fafc]/70 px-4 py-2.5 text-xs ${className}`}
     >
       <span className="font-medium text-[#64748b] tabular-nums">
         Menampilkan <strong className="text-[#0f172a]">{start}–{end}</strong> dari{' '}
@@ -50,7 +50,7 @@ export function TablePagination({
           disabled={safePage <= 1}
           onClick={() => onPageChange(safePage - 1)}
           aria-label="Halaman sebelumnya"
-          className="inline-flex h-7 w-7 items-center justify-center rounded-lg border-2 border-[#0F172A] bg-white text-[#0F172A] shadow-[2px_2px_0px_#0F172A] transition-all hover:bg-[#2563EB] hover:text-white disabled:cursor-not-allowed disabled:opacity-40"
+          className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-[#e2e8f0] bg-white text-[#334155] transition-colors hover:border-[#2563EB]/50 hover:text-[#2563EB] disabled:cursor-not-allowed disabled:opacity-40"
         >
           <ChevronLeft className="h-3.5 w-3.5" />
         </button>
@@ -63,10 +63,10 @@ export function TablePagination({
               type="button"
               onClick={() => onPageChange(p)}
               aria-current={active ? 'page' : undefined}
-              className={`inline-flex h-7 min-w-[28px] items-center justify-center rounded-lg border-2 border-[#0F172A] px-2 text-xs font-extrabold tabular-nums shadow-[2px_2px_0px_#0F172A] transition-all ${
+              className={`inline-flex h-7 min-w-[28px] items-center justify-center rounded-lg px-2 text-xs font-semibold tabular-nums transition-all ${
                 active
-                  ? 'bg-[#2563EB] text-white'
-                  : 'bg-white text-[#0F172A] hover:bg-[#BAE6FD]'
+                  ? 'bg-[#2563EB] text-white shadow-xs'
+                  : 'border border-[#e2e8f0] bg-white text-[#334155] hover:border-[#2563EB]/50 hover:text-[#2563EB]'
               }`}
             >
               {p}
@@ -79,7 +79,7 @@ export function TablePagination({
           disabled={safePage >= totalPages}
           onClick={() => onPageChange(safePage + 1)}
           aria-label="Halaman berikutnya"
-          className="inline-flex h-7 w-7 items-center justify-center rounded-lg border-2 border-[#0F172A] bg-white text-[#0F172A] shadow-[2px_2px_0px_#0F172A] transition-all hover:bg-[#2563EB] hover:text-white disabled:cursor-not-allowed disabled:opacity-40"
+          className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-[#e2e8f0] bg-white text-[#334155] transition-colors hover:border-[#2563EB]/50 hover:text-[#2563EB] disabled:cursor-not-allowed disabled:opacity-40"
         >
           <ChevronRight className="h-3.5 w-3.5" />
         </button>

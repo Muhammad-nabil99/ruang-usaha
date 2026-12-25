@@ -227,7 +227,7 @@ export function CustomSelect({
             ref={menuRef}
             role="listbox"
             style={menuStyle}
-            className="kf-scrollbar max-h-64 overflow-y-auto rounded-xl border-2 border-[#0F172A] bg-white p-1.5 shadow-[5px_5px_0px_#0F172A]"
+            className="kf-scrollbar max-h-64 overflow-y-auto rounded-xl border border-[#bfdbfe] bg-white p-1 shadow-[0_18px_42px_-12px_rgba(37,99,235,0.28)]"
           >
             {entries.map((entry, idx) => {
               if (entry.type === 'group') {
