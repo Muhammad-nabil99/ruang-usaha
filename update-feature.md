@@ -1,1 +1,1 @@
-1. hilangkan semua salin rekapan csv
+pada bagian semua perido filter masih tidak bisa bekerja, ketika saya filter 
