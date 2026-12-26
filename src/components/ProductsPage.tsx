@@ -100,7 +100,7 @@ export function ProductsPage({
   const [batchPage, setBatchPage] = useState(1);
   const [restockPage, setRestockPage] = useState(1);
   const [deletedPage, setDeletedPage] = useState(1);
-  const PRODUCTS_PAGE_SIZE = 6;
+  const PRODUCTS_PAGE_SIZE = 5;
   const SUB_TABLE_PAGE_SIZE = 5;
 
   // Product modal state
@@ -1089,193 +1089,134 @@ export function ProductsPage({
   const selectedRestockProduct = findProduct(rows, rProductId);
 
   return (
-    <section className="pt-5">
-      <div className="mb-5 flex flex-wrap items-end justify-between gap-4">
+    <section className="flex flex-col gap-2 pt-1 min-w-0 w-full lg:flex-1 lg:min-h-0 lg:overflow-hidden">
+      <div className="shrink-0 flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h2 className="text-xl font-bold tracking-tight text-[#0f172a]">
+          <h2 className="text-lg sm:text-xl font-bold tracking-tight text-[#0f172a] leading-tight">
             Produk &amp; inventaris
           </h2>
-          <p className="mt-1 text-[13px] text-[#64748b]">
+          <p className="text-xs text-[#64748b]">
             Kelola harga, kategori, dan persediaan barang.
           </p>
         </div>
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap gap-1.5">
           <button
             type="button"
-            onClick={() => setShowUomGuide((v) => !v)}
-            className="inline-flex items-center gap-2 rounded-xl border border-[#e2e8f0] bg-white px-3.5 py-2 text-xs font-semibold text-[#0f172a] hover:border-[#bfdbfe] hover:bg-[#eff6ff] whitespace-nowrap"
+            onClick={() => setShowUomGuide(true)}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-[#e2e8f0] bg-white px-3 py-1.5 text-xs font-semibold text-[#0f172a] hover:border-[#bfdbfe] hover:bg-[#eff6ff] whitespace-nowrap"
           >
-            <BookOpen className="h-4 w-4 text-[#2563eb]" />
-            {showUomGuide ? 'Tutup Panduan Satuan' : 'Panduan Kategori & Satuan (UoM)'}
+            <BookOpen className="h-3.5 w-3.5 text-[#2563eb]" />
+            Panduan Satuan
           </button>
           <button
             type="button"
             onClick={() => openBatchForm()}
-            className="inline-flex items-center gap-2 rounded-xl border border-[#e2e8f0] bg-white px-3.5 py-2 text-xs font-semibold text-[#0f172a] hover:border-[#fbcfe8] hover:bg-[#fdf2f8] whitespace-nowrap"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-[#e2e8f0] bg-white px-3 py-1.5 text-xs font-semibold text-[#0f172a] hover:border-[#bfdbfe] hover:bg-[#eff6ff] whitespace-nowrap"
           >
-            Catat Produksi / Batch
+            Produksi / Batch
           </button>
           <button
             type="button"
             onClick={() => openRestockForm()}
-            className="inline-flex items-center gap-2 rounded-xl border border-[#e2e8f0] bg-white px-3.5 py-2 text-xs font-semibold text-[#0f172a] hover:border-[#bfdbfe] hover:bg-[#eff6ff] whitespace-nowrap"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-[#e2e8f0] bg-white px-3 py-1.5 text-xs font-semibold text-[#0f172a] hover:border-[#bfdbfe] hover:bg-[#eff6ff] whitespace-nowrap"
           >
-            <PackagePlus className="h-4 w-4 text-[#ec4899]" />
+            <PackagePlus className="h-3.5 w-3.5 text-[#2563eb]" />
             Tambah Stok
           </button>
           <button
             type="button"
             onClick={() => openProductForm()}
-            className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-[#2563eb] to-[#ec4899] px-4 py-2 text-xs font-semibold text-white shadow-sm hover:opacity-95 whitespace-nowrap"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-[#2563EB] to-[#0284C7] px-3.5 py-1.5 text-xs font-bold text-white shadow-sm hover:opacity-95 whitespace-nowrap"
           >
-            <Plus className="h-4 w-4" />
+            <Plus className="h-3.5 w-3.5" />
             Tambah Produk
           </button>
         </div>
       </div>
 
-      {showUomGuide && (
-        <div className="mb-5 rounded-2xl border border-[#e2e8f0] bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
-          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h3 className="text-[15px] font-bold tracking-tight text-[#0f172a]">
-                Panduan Kategori Produk &amp; Satuan (Unit of Measurement / UoM)
-              </h3>
-              <p className="mt-0.5 text-xs text-[#64748b]">
-                Menentukan Satuan Jual, Satuan Stok/Beli, dan rasio konversi menjaga akurasi
-                pengurangan stok otomatis, harga grosir/eceran, serta takaran bahan baku (resep).
-              </p>
-            </div>
-          </div>
-
-          <div className="space-y-4">
-            {CATEGORY_GROUPS.map((groupName) => (
-              <div key={groupName}>
-                <h4 className="mb-2 text-xs font-bold uppercase tracking-wider text-[#1d4ed8]">
-                  {groupName}
-                </h4>
-                <div className="overflow-x-auto rounded-xl border border-[#e2e8f0]">
-                  <table className="w-full min-w-[680px] border-collapse text-left text-xs">
-                    <thead>
-                      <tr className="bg-[#f8fafc] font-bold text-[#64748b]">
-                        <th className="px-3 py-2.5">Kategori Utama</th>
-                        <th className="px-3 py-2.5">Contoh Produk</th>
-                        <th className="px-3 py-2.5">Satuan Jual (Kasir / Eceran)</th>
-                        <th className="px-3 py-2.5">Satuan Stok / Grosir / Bahan Baku</th>
+      {/* Panduan Satuan Modal (tidak mendorong tinggi halaman) */}
+      <Modal
+        open={showUomGuide}
+        title="Panduan Kategori Produk & Satuan (UoM)"
+        onClose={() => setShowUomGuide(false)}
+      >
+        <p className="mb-3 text-xs text-[#64748b]">
+          Menentukan Satuan Jual, Satuan Stok/Beli, dan rasio konversi menjaga akurasi
+          pengurangan stok otomatis, harga grosir/eceran, serta takaran bahan baku (resep).
+        </p>
+        <div className="space-y-4">
+          {CATEGORY_GROUPS.map((groupName) => (
+            <div key={groupName}>
+              <h4 className="mb-2 text-xs font-bold uppercase tracking-wider text-[#1d4ed8]">
+                {groupName}
+              </h4>
+              <div className="overflow-x-auto rounded-xl border border-[#e2e8f0]">
+                <table className="w-full min-w-[540px] border-collapse text-left text-xs">
+                  <thead>
+                    <tr className="bg-[#f8fafc] font-bold text-[#64748b]">
+                      <th className="px-3 py-2">Kategori Utama</th>
+                      <th className="px-3 py-2">Contoh Produk</th>
+                      <th className="px-3 py-2">Satuan Jual</th>
+                      <th className="px-3 py-2">Satuan Stok / Grosir</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#f1f5f9]">
+                    {CATEGORY_UOM_PRESETS.filter((c) => c.group === groupName).map((item) => (
+                      <tr key={item.value} className="hover:bg-[#f8fafc]/80">
+                        <td className="px-3 py-2 font-semibold text-[#0f172a]">{item.label}</td>
+                        <td className="px-3 py-2 text-[#64748b]">{item.examples}</td>
+                        <td className="px-3 py-2 font-semibold text-[#2563eb]">
+                          {item.sellUnits.join(', ')}
+                        </td>
+                        <td className="px-3 py-2 text-[#334155]">{item.stockUnits.join(', ')}</td>
                       </tr>
-                    </thead>
-                    <tbody className="divide-y divide-[#f1f5f9]">
-                      {CATEGORY_UOM_PRESETS.filter((c) => c.group === groupName).map((item) => (
-                        <tr key={item.value} className="hover:bg-[#f8fafc]/80">
-                          <td className="px-3 py-2 font-semibold text-[#0f172a]">{item.label}</td>
-                          <td className="px-3 py-2 text-[#64748b]">{item.examples}</td>
-                          <td className="px-3 py-2 font-semibold text-[#2563eb]">
-                            {item.sellUnits.join(', ')}
-                          </td>
-                          <td className="px-3 py-2 text-[#334155]">{item.stockUnits.join(', ')}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
+                    ))}
+                  </tbody>
+                </table>
               </div>
-            ))}
-          </div>
-
-          <div className="mt-4 rounded-xl border border-[#bfdbfe] bg-[#eff6ff] p-3.5 text-xs text-[#0f172a]">
-            <strong className="block font-bold text-[#1d4ed8]">
-              Tips Konversi Multi-Satuan di Kasir:
-            </strong>
-            <ul className="mt-1.5 list-disc space-y-1 pl-4 text-[#334155]">
-              <li>
-                <strong>1 Dus Mie Instan = 40 Pcs:</strong> Saat belanja input 1 Dus, saat kasir
-                jual otomatis berkurang 1 Pcs.
-              </li>
-              <li>
-                <strong>1 Renceng Kopi = 10 Sachet:</strong> Stok grosir dikonversi ke satuan
-                eceran saat restok.
-              </li>
-              <li>
-                <strong>1 Kg Biji Kopi = 1.000 Gram:</strong> Jika 1 Cup kopi butuh takaran 18 gr,
-                stok otomatis terpotong 18 gr setiap 1 Cup terjual.
-              </li>
-            </ul>
-          </div>
+            </div>
+          ))}
         </div>
-      )}
-
-      <div className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <div className="rounded-2xl border border-[#e2e8f0] bg-white p-4 shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
-          <span className="mb-1 block text-[11px] font-medium text-[#64748b]">
-            Penjualan Tertinggi (#1)
-          </span>
-          <strong className="block truncate text-sm font-bold text-[#0f172a]">
-            {topSellingItem ? topSellingItem.product.name : '—'}
+        <div className="mt-4 rounded-xl border border-[#bfdbfe] bg-[#eff6ff] p-3 text-xs text-[#0f172a]">
+          <strong className="block font-bold text-[#1d4ed8]">
+            Tips Konversi Multi-Satuan di Kasir:
           </strong>
-          <span className="mt-1 block text-xs text-[#2563eb] font-mono-num font-bold">
-            {topSellingItem
-              ? `${units(topSellingItem.snap.sales)} terjual · sisa stok ${units(
-                  topSellingItem.snap.current
-                )} unit`
-              : 'Belum ada data'}
-          </span>
+          <ul className="mt-1 list-disc space-y-1 pl-4 text-[#334155]">
+            <li>
+              <strong>1 Dus Mie Instan = 40 Pcs:</strong> Saat belanja input 1 Dus, saat kasir
+              jual otomatis berkurang 1 Pcs.
+            </li>
+            <li>
+              <strong>1 Renceng Kopi = 10 Sachet:</strong> Stok grosir dikonversi ke satuan
+              eceran saat restok.
+            </li>
+            <li>
+              <strong>1 Kg Biji Kopi = 1.000 Gram:</strong> Jika 1 Cup kopi butuh takaran 18 gr,
+              stok otomatis terpotong 18 gr setiap 1 Cup terjual.
+            </li>
+          </ul>
         </div>
-        <div className="rounded-2xl border border-[#e2e8f0] bg-white p-4 shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
-          <span className="mb-1 block text-[11px] font-medium text-[#64748b]">
-            Total Unit Terjual
-          </span>
-          <strong className="font-mono-num text-base font-bold text-[#0f172a]">
-            {units(totalSoldFiltered)} unit
-          </strong>
-          <span className="mt-1 block text-xs text-[#64748b]">
-            Dari {rankedProducts.length} produk pada daftar aktif
-          </span>
-        </div>
-        <div className="rounded-2xl border border-[#e2e8f0] bg-white p-4 shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
-          <span className="mb-1 block text-[11px] font-medium text-[#64748b]">
-            Stok Menipis (&lt; 5 unit)
-          </span>
-          <strong
-            className={`font-mono-num text-base font-bold ${
-              lowStockCount > 0 ? 'text-[#db2777]' : 'text-[#2563eb]'
-            }`}
-          >
-            {lowStockCount} produk
-          </strong>
-          <span className="mt-1 block truncate text-xs text-[#64748b]">
-            {lowStockTopItem
-              ? `Prioritas restok: #${lowStockTopItem.rank} ${lowStockTopItem.product.name}`
-              : 'Semua stok dalam batas aman'}
-          </span>
-        </div>
-      </div>
+      </Modal>
 
-      {/* Insight Produk Sering Terjual & Jarang Terjual */}
+      {/* Compact Unified 4-Card Strip: Sering Terjual | Jarang Terjual | Total Terjual | Stok Menipis */}
       {(() => {
         const velocity = productSalesVelocity(rows);
-        const fastList = velocity.fastMoving.slice(0, 3);
-        const slowList = velocity.slowMoving.slice(0, 3);
+        const fastList = velocity.fastMoving.slice(0, 2);
+        const slowList = velocity.slowMoving.slice(0, 2);
         return (
-          <div className="mb-4 grid grid-cols-1 gap-3 lg:grid-cols-2">
+          <div className="shrink-0 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
             {/* Sering Terjual */}
-            <div className="rounded-2xl border border-[#e2e8f0] bg-white p-4 shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
-              <div className="mb-2.5 flex items-center justify-between gap-2 border-b border-[#f1f5f9] pb-2">
-                <div>
-                  <h3 className="text-sm font-bold text-[#0f172a]">Produk Sering Terjual</h3>
-                  <p className="text-[11px] text-[#64748b]">
-                    Produk paling laris — jaga ketersediaan stoknya
-                  </p>
-                </div>
-                <span className="rounded-lg bg-[#DBEAFE] px-2 py-0.5 text-[10px] font-bold text-[#1D4ED8]">
-                  Top {fastList.length}
+            <div className="rounded-2xl border border-[#e2e8f0] bg-white px-3.5 py-2.5 shadow-2xs">
+              <div className="mb-1.5 flex items-center justify-between gap-2">
+                <span className="text-[11px] font-bold text-[#0f172a]">Sering Terjual</span>
+                <span className="rounded-md bg-[#DBEAFE] px-1.5 py-0.5 text-[9.5px] font-bold text-[#1D4ED8]">
+                  Terlaris
                 </span>
               </div>
               {fastList.length === 0 ? (
-                <p className="py-3 text-center text-xs text-[#64748b]">
-                  Belum ada penjualan produk.
-                </p>
+                <p className="text-[11px] text-[#64748b]">Belum ada penjualan.</p>
               ) : (
-                <div className="divide-y divide-[#f1f5f9]">
+                <div className="space-y-1">
                   {fastList.map((item, idx) => (
                     <button
                       key={item.product.ref_id}
@@ -1284,29 +1225,14 @@ export function ProductsPage({
                         setSearch(item.product.name);
                         setProductsPage(1);
                       }}
-                      className="flex w-full items-center justify-between gap-3 py-2 text-left first:pt-0.5 last:pb-0 hover:bg-[#EFF6FF]/60 rounded-lg px-1.5 -mx-1.5 transition-colors"
+                      className="flex w-full items-center justify-between gap-2 rounded-md px-1 py-0.5 text-left hover:bg-[#EFF6FF] transition-colors"
                     >
-                      <div className="flex min-w-0 items-center gap-2.5">
-                        <span className="grid h-6 w-6 shrink-0 place-items-center rounded-lg bg-[#DBEAFE] font-mono-num text-[11px] font-extrabold text-[#1D4ED8]">
-                          #{idx + 1}
-                        </span>
-                        <div className="min-w-0">
-                          <strong className="block truncate text-xs font-bold text-[#0f172a]">
-                            {item.product.name}
-                          </strong>
-                          <span className="block truncate text-[11px] text-[#64748b]">
-                            {item.product.category} · Sisa {units(item.currentStock)} {item.sellUnit}
-                          </span>
-                        </div>
-                      </div>
-                      <div className="shrink-0 text-right">
-                        <strong className="block font-mono-num text-xs font-bold text-[#2563EB]">
-                          {units(item.soldQty)} terjual
-                        </strong>
-                        <span className="block font-mono-num text-[11px] text-[#64748b]">
-                          {money(item.revenue)}
-                        </span>
-                      </div>
+                      <span className="truncate text-[11px] font-semibold text-[#0f172a]">
+                        #{idx + 1} {item.product.name}
+                      </span>
+                      <span className="shrink-0 font-mono-num text-[11px] font-bold text-[#2563EB]">
+                        {units(item.soldQty)}
+                      </span>
                     </button>
                   ))}
                 </div>
@@ -1314,24 +1240,17 @@ export function ProductsPage({
             </div>
 
             {/* Jarang Terjual */}
-            <div className="rounded-2xl border border-[#e2e8f0] bg-white p-4 shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
-              <div className="mb-2.5 flex items-center justify-between gap-2 border-b border-[#f1f5f9] pb-2">
-                <div>
-                  <h3 className="text-sm font-bold text-[#0f172a]">Produk Jarang Terjual</h3>
-                  <p className="text-[11px] text-[#64748b]">
-                    Perputaran lambat — cocok untuk promo atau bundling
-                  </p>
-                </div>
-                <span className="rounded-lg bg-[#FEF3C7] px-2 py-0.5 text-[10px] font-bold text-[#B45309]">
+            <div className="rounded-2xl border border-[#e2e8f0] bg-white px-3.5 py-2.5 shadow-2xs">
+              <div className="mb-1.5 flex items-center justify-between gap-2">
+                <span className="text-[11px] font-bold text-[#0f172a]">Jarang Terjual</span>
+                <span className="rounded-md bg-[#FEF3C7] px-1.5 py-0.5 text-[9.5px] font-bold text-[#B45309]">
                   Slow-Moving
                 </span>
               </div>
               {slowList.length === 0 ? (
-                <p className="py-3 text-center text-xs text-[#64748b]">
-                  Belum ada data produk.
-                </p>
+                <p className="text-[11px] text-[#64748b]">Belum ada data.</p>
               ) : (
-                <div className="divide-y divide-[#f1f5f9]">
+                <div className="space-y-1">
                   {slowList.map((item, idx) => (
                     <button
                       key={item.product.ref_id}
@@ -1340,39 +1259,56 @@ export function ProductsPage({
                         setSearch(item.product.name);
                         setProductsPage(1);
                       }}
-                      className="flex w-full items-center justify-between gap-3 py-2 text-left first:pt-0.5 last:pb-0 hover:bg-[#FFFBEB]/70 rounded-lg px-1.5 -mx-1.5 transition-colors"
+                      className="flex w-full items-center justify-between gap-2 rounded-md px-1 py-0.5 text-left hover:bg-[#FFFBEB] transition-colors"
                     >
-                      <div className="flex min-w-0 items-center gap-2.5">
-                        <span className="grid h-6 w-6 shrink-0 place-items-center rounded-lg bg-[#FEF3C7] font-mono-num text-[11px] font-extrabold text-[#B45309]">
-                          #{idx + 1}
-                        </span>
-                        <div className="min-w-0">
-                          <strong className="block truncate text-xs font-bold text-[#0f172a]">
-                            {item.product.name}
-                          </strong>
-                          <span className="block truncate text-[11px] text-[#64748b]">
-                            {item.product.category} · Sisa {units(item.currentStock)} {item.sellUnit}
-                          </span>
-                        </div>
-                      </div>
-                      <div className="shrink-0 text-right">
-                        <strong className="block font-mono-num text-xs font-bold text-[#D97706]">
-                          {units(item.soldQty)} terjual
-                        </strong>
-                        <span className="block font-mono-num text-[11px] text-[#64748b]">
-                          Aset {money(item.stockValue)}
-                        </span>
-                      </div>
+                      <span className="truncate text-[11px] font-semibold text-[#0f172a]">
+                        #{idx + 1} {item.product.name}
+                      </span>
+                      <span className="shrink-0 font-mono-num text-[11px] font-bold text-[#D97706]">
+                        {units(item.soldQty)} terjual
+                      </span>
                     </button>
                   ))}
                 </div>
               )}
             </div>
+
+            {/* Total Unit Terjual */}
+            <div className="rounded-2xl border border-[#e2e8f0] bg-white px-3.5 py-2.5 shadow-2xs flex flex-col justify-between">
+              <span className="block text-[11px] font-medium text-[#64748b]">
+                Total Unit Terjual
+              </span>
+              <strong className="font-mono-num text-base font-bold text-[#0f172a]">
+                {units(totalSoldFiltered)} unit
+              </strong>
+              <span className="block truncate text-[11px] text-[#64748b]">
+                Dari {rankedProducts.length} produk aktif
+              </span>
+            </div>
+
+            {/* Stok Menipis */}
+            <div className="rounded-2xl border border-[#e2e8f0] bg-white px-3.5 py-2.5 shadow-2xs flex flex-col justify-between">
+              <span className="block text-[11px] font-medium text-[#64748b]">
+                Stok Menipis (&lt; 5 unit)
+              </span>
+              <strong
+                className={`font-mono-num text-base font-bold ${
+                  lowStockCount > 0 ? 'text-[#db2777]' : 'text-[#2563eb]'
+                }`}
+              >
+                {lowStockCount} produk
+              </strong>
+              <span className="block truncate text-[11px] text-[#64748b]">
+                {lowStockTopItem
+                  ? `Prioritas: ${lowStockTopItem.product.name}`
+                  : 'Semua stok aman'}
+              </span>
+            </div>
           </div>
         );
       })()}
 
-      <div className="mb-4 flex flex-wrap items-center gap-2.5">
+      <div className="shrink-0 flex flex-wrap items-center gap-2">
         <input
           value={search}
           onChange={(e) => setSearch(e.target.value)}
@@ -1449,7 +1385,7 @@ export function ProductsPage({
         />
       </div>
 
-      <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-[#6b7280]">
+      <div className="shrink-0 flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#6b7280]">
         <span className="font-semibold text-[#111827]">Indikator Status Stok:</span>
         <div className="flex flex-wrap items-center gap-4">
           <span className="inline-flex items-center gap-1.5 font-semibold text-[#059669]">
@@ -1473,8 +1409,8 @@ export function ProductsPage({
         </div>
       </div>
 
-      <div className="overflow-hidden rounded-2xl border border-[#e2e8f0] bg-white shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
-        <div className="overflow-x-auto">
+      <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-[#e2e8f0] bg-white shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
+        <div className="kf-scrollbar min-h-0 flex-1 overflow-auto">
         <table className="w-full min-w-[1220px] border-collapse text-left">
           <thead>
             <tr className="bg-[#f8fafc] text-[11px] font-bold uppercase tracking-wider text-[#64748b]">

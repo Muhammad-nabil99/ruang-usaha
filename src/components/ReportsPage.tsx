@@ -64,6 +64,7 @@ export function ReportsPage({
   const [linesPage, setLinesPage] = useState(1);
   const [stockPage, setStockPage] = useState(1);
   const [yearPage, setYearPage] = useState(1);
+  const [reportTab, setReportTab] = useState<'overview' | 'stock' | 'yearly' | 'wa'>('overview');
   const [productRankTab, setProductRankTab] = useState<'fast' | 'slow'>('fast');
   const LINES_PAGE_SIZE = 5;
   const STOCK_PAGE_SIZE = 5;
@@ -355,7 +356,7 @@ export function ReportsPage({
   }[mode];
 
   return (
-    <section className="pt-5">
+    <section className="flex flex-col gap-2 pt-1 min-w-0 w-full lg:flex-1 lg:min-h-0 lg:overflow-hidden">
       <div className="print-only-header">
         <h1 className="text-xl font-bold">Laporan Penjualan — Kura Flow-In</h1>
         <p className="text-sm text-[#64748b]">
@@ -363,101 +364,134 @@ export function ReportsPage({
         </p>
       </div>
 
-      <div className="mb-5 flex flex-wrap items-end justify-between gap-4">
+      {/* Compact Single Header Row: Title + Period Filter + Print Modal Button */}
+      <div className="shrink-0 flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h2 className="text-xl font-bold tracking-tight text-[#0f172a]">
+          <h2 className="text-lg sm:text-xl font-bold tracking-tight text-[#0f172a] leading-tight">
             Laporan penjualan
           </h2>
-          <p className="mt-1 text-[13px] text-[#64748b]">
+          <p className="text-xs text-[#64748b]">
             Rekap performa usaha berdasarkan periode pilihan.
           </p>
         </div>
         <div className="no-print flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={() => setPrintModalOpen(true)}
-            className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-[#2563EB] to-[#0284C7] px-4 py-2.5 text-xs font-bold text-white shadow-[0_10px_22px_-8px_rgba(37,99,235,0.5)] transition-all hover:from-[#1D4ED8] hover:to-[#0369A1]"
-          >
-            <Printer className="h-4 w-4" />
-            <span>Cetak / Unduh PDF</span>
-          </button>
-        </div>
-      </div>
-
-      <div className="no-print mb-4 flex flex-wrap items-end gap-3">
-        <div>
-          <label htmlFor="r-mode" className="mb-1.5 block text-[11px] font-semibold text-[#334155]">
-            Periode
-          </label>
           <CustomSelect
             id="r-mode"
             value={mode}
+            aria-label="Periode laporan"
             onChange={(e) => {
               const nextMode = e.target.value as PeriodMode;
               setMode(nextMode);
               if (nextMode === 'month') setDateVal(dayKey(nowIso()).slice(0, 7));
               else if (nextMode === 'year') setDateVal(String(new Date().getFullYear()));
               else setDateVal(dayKey(nowIso()));
+              setLinesPage(1);
             }}
-            className="kf-filter-field min-h-[40px] min-w-[145px] rounded-xl bg-white px-3 py-2 text-sm text-[#0f172a] focus:outline-none"
+            className="kf-filter-field h-9 min-w-[125px] rounded-xl bg-white px-2.5 text-xs font-semibold text-[#0f172a] focus:outline-none"
           >
             <option value="day">Harian</option>
             <option value="week">Mingguan</option>
             <option value="month">Bulanan</option>
             <option value="year">Tahunan</option>
           </CustomSelect>
-        </div>
-        <div>
-          <label htmlFor="r-date" className="mb-1.5 block text-[11px] font-semibold text-[#334155]">
-            Pilih tanggal / periode
-          </label>
           <input
             id="r-date"
+            aria-label="Pilih tanggal atau periode"
             type={
               mode === 'month' ? 'month' : mode === 'year' ? 'number' : 'date'
             }
             min={mode === 'year' ? 2000 : undefined}
             max={mode === 'year' ? 2100 : undefined}
             value={effectiveValue}
-            onChange={(e) => setDateVal(e.target.value)}
-            className="kf-filter-field min-h-[40px] min-w-[165px] rounded-xl bg-white px-3 py-2 text-sm text-[#0f172a] focus:outline-none"
+            onChange={(e) => {
+              setDateVal(e.target.value);
+              setLinesPage(1);
+            }}
+            className="kf-filter-field h-9 min-w-[140px] rounded-xl bg-white px-2.5 text-xs text-[#0f172a] focus:outline-none"
           />
+          <button
+            type="button"
+            onClick={() => setPrintModalOpen(true)}
+            className="inline-flex h-9 items-center gap-2 rounded-xl bg-gradient-to-r from-[#2563EB] to-[#0284C7] px-3.5 text-xs font-bold text-white shadow-[0_10px_22px_-8px_rgba(37,99,235,0.5)] transition-all hover:from-[#1D4ED8] hover:to-[#0369A1]"
+          >
+            <Printer className="h-3.5 w-3.5" />
+            <span>Cetak / Unduh PDF</span>
+          </button>
         </div>
       </div>
 
+      {/* Report Section Tabs (Zero Vertical Stacking) */}
+      <div
+        role="tablist"
+        aria-label="Bagian laporan"
+        className="no-print shrink-0 flex flex-wrap items-center gap-1.5"
+      >
+        {(
+          [
+            { id: 'overview', label: 'Rincian & Ranking Produk' },
+            { id: 'stock', label: `Laporan Stok (${products.length})` },
+            { id: 'yearly', label: 'Performa 12 Bulan' },
+            { id: 'wa', label: 'Auto-WA 22.00' },
+          ] as const
+        ).map((tab) => {
+          const active = reportTab === tab.id;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              role="tab"
+              aria-selected={active}
+              onClick={() => setReportTab(tab.id)}
+              className={`rounded-xl px-3 py-1.5 text-xs font-semibold transition-all ${
+                active
+                  ? 'bg-[#2563EB] text-white shadow-xs'
+                  : 'border border-[#e2e8f0] bg-white/90 text-[#334155] hover:border-[#bfdbfe] hover:text-[#2563EB]'
+              }`}
+            >
+              {tab.label}
+            </button>
+          );
+        })}
+      </div>
+
       {exportStatus && (
-        <p role="status" aria-live="polite" className="no-print mb-3 text-xs text-[#64748b]">
+        <p role="status" aria-live="polite" className="no-print shrink-0 text-[11px] font-medium text-[#2563EB]">
           {exportStatus}
         </p>
       )}
 
-      <div className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+      {/* Compact 8-KPI Summary Strip */}
+      <div className="shrink-0 grid grid-cols-2 gap-1.5 sm:grid-cols-4 lg:grid-cols-8">
         {[
           ['Transaksi', String(stats.ss.length), 'text-[#0f172a]'],
-          ['Produk terjual', String(stats.qty), 'text-[#0f172a]'],
-          ['Pembelian restok / bahan baku', money(restockAndBatchCost), 'text-[#db2777]'],
-          ['Nilai persediaan saat ini', money(c.asset), 'text-[#0f172a]'],
+          ['Terjual', `${stats.qty} unit`, 'text-[#0f172a]'],
+          ['Belanja Stok', money(restockAndBatchCost), 'text-[#db2777]'],
+          ['Nilai Aset', money(c.asset), 'text-[#0f172a]'],
           ['Omzet', money(stats.revenue), 'text-[#2563eb]'],
-          ['HPP terjual', money(stats.cost), 'text-[#0f172a]'],
-          ['Operasional umum', money(stats.ops), 'text-[#db2777]'],
-          ['Laba bersih', money(stats.revenue - stats.cost - stats.ops), 'text-[#2563eb]'],
+          ['HPP', money(stats.cost), 'text-[#0f172a]'],
+          ['Operasional', money(stats.ops), 'text-[#db2777]'],
+          ['Laba Bersih', money(stats.revenue - stats.cost - stats.ops), 'text-[#2563eb]'],
         ].map(([label, val, colorCls]) => (
           <div
             key={label}
-            className="rounded-2xl border border-[#e2e8f0] bg-white p-4 shadow-[0_1px_2px_rgba(15,23,42,0.03)]"
+            className="rounded-xl border border-[#e2e8f0] bg-white px-2.5 py-2 shadow-2xs"
           >
-            <span className="mb-1.5 block text-[11px] font-medium text-[#64748b]">
+            <span className="block truncate text-[10px] font-medium text-[#64748b]">
               {label}
             </span>
-            <strong className={`font-mono-num text-base font-bold ${colorCls}`}>{val}</strong>
+            <strong className={`font-mono-num text-xs sm:text-[13px] font-bold ${colorCls}`}>
+              {val}
+            </strong>
           </div>
         ))}
       </div>
 
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[1.7fr_1fr]">
-        <div className="overflow-hidden rounded-2xl border border-[#e2e8f0] bg-white shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
-          <div className="p-5 pb-3">
-            <h3 className="text-[15px] font-bold tracking-tight text-[#0f172a]">
+      {/* Tab 1: Rincian Transaksi + Sering/Jarang Terjual */}
+      {reportTab === 'overview' && (
+      <div className="grid min-h-0 flex-1 grid-cols-1 gap-3 lg:grid-cols-[1.7fr_1fr]">
+        <div className="flex min-h-0 flex-col overflow-hidden rounded-2xl border border-[#e2e8f0] bg-white shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
+          <div className="shrink-0 px-4 pt-3.5 pb-2">
+            <h3 className="text-sm font-bold tracking-tight text-[#0f172a]">
               Rincian transaksi
             </h3>
           </div>
@@ -480,7 +514,7 @@ export function ReportsPage({
             );
             return (
               <>
-                <div className="overflow-x-auto">
+                <div className="kf-scrollbar min-h-0 flex-1 overflow-auto">
                   <table className="w-full min-w-[540px] border-collapse text-left">
                     <thead>
                       <tr className="bg-[#f8fafc] text-[11px] font-bold uppercase tracking-wider text-[#64748b]">
@@ -548,7 +582,7 @@ export function ReportsPage({
           })()}
         </div>
 
-        <div className="rounded-2xl border border-[#e2e8f0] bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
+        <div className="flex min-h-0 flex-col overflow-hidden rounded-2xl border border-[#e2e8f0] bg-white p-4 shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <h3 className="text-[15px] font-bold tracking-tight text-[#0f172a]">
               {productRankTab === 'fast' ? 'Produk sering terjual' : 'Produk jarang terjual'}
@@ -644,15 +678,17 @@ export function ReportsPage({
           })()}
         </div>
       </div>
+      )}
 
-      {/* Laporan Stok Produk */}
-      <div className="mt-4 overflow-hidden rounded-2xl border border-[#e2e8f0] bg-white shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
-        <div className="p-5 pb-3">
-          <h3 className="text-[15px] font-bold tracking-tight text-[#0f172a]">
+      {/* Tab 2: Laporan Stok Produk */}
+      {reportTab === 'stock' && (
+      <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-[#e2e8f0] bg-white shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
+        <div className="shrink-0 px-4 pt-3.5 pb-2">
+          <h3 className="text-sm font-bold tracking-tight text-[#0f172a]">
             Laporan stok produk
           </h3>
         </div>
-        <div className="overflow-x-auto">
+        <div className="kf-scrollbar min-h-0 flex-1 overflow-auto">
           <table className="w-full min-w-[760px] border-collapse text-left">
             <thead>
               <tr className="bg-[#f8fafc] text-[11px] font-bold uppercase tracking-wider text-[#64748b]">
@@ -735,16 +771,17 @@ export function ReportsPage({
           onPageChange={setStockPage}
         />
       </div>
+      )}
 
-      {/* Performa 12 Bulan */}
-      {mode === 'year' && (
-        <div className="mt-4 overflow-hidden rounded-2xl border border-[#e2e8f0] bg-white shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
-          <div className="p-5 pb-3">
-            <h3 className="text-[15px] font-bold tracking-tight text-[#0f172a]">
+      {/* Tab 3: Performa 12 Bulan */}
+      {reportTab === 'yearly' && (
+        <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-[#e2e8f0] bg-white shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
+          <div className="shrink-0 px-4 pt-3.5 pb-2">
+            <h3 className="text-sm font-bold tracking-tight text-[#0f172a]">
               Performa 12 bulan
             </h3>
           </div>
-          <div className="overflow-x-auto">
+          <div className="kf-scrollbar min-h-0 flex-1 overflow-auto">
             <table className="w-full min-w-[600px] border-collapse text-left">
               <thead>
                 <tr className="bg-[#f8fafc] text-[11px] font-bold uppercase tracking-wider text-[#64748b]">
@@ -786,21 +823,21 @@ export function ReportsPage({
         </div>
       )}
 
-      <p className="mt-3 text-[11px] text-[#64748b]">
-        * Laba bersih = omzet − HPP − biaya operasional pada periode tersebut. Pembelian stok
-        merupakan arus kas, bukan biaya operasional tambahan dalam laba rugi.
-      </p>
-
-      <WhatsappReportPanel
-        rows={rows}
-        profile={profile}
-        waLogs={waLogs}
-        busy={busy}
-        selectedDate={mode === 'day' ? effectiveValue : dayKey(nowIso())}
-        onSaveWhatsappSettings={onSaveWhatsappSettings}
-        onSendReportNow={onSendWhatsappReportNow}
-        onToast={onToast}
-      />
+      {/* Tab 4: Auto-WhatsApp 22.00 */}
+      {reportTab === 'wa' && (
+        <div className="kf-scrollbar min-h-0 flex-1 overflow-y-auto pr-1">
+          <WhatsappReportPanel
+            rows={rows}
+            profile={profile}
+            waLogs={waLogs}
+            busy={busy}
+            selectedDate={mode === 'day' ? effectiveValue : dayKey(nowIso())}
+            onSaveWhatsappSettings={onSaveWhatsappSettings}
+            onSendReportNow={onSendWhatsappReportNow}
+            onToast={onToast}
+          />
+        </div>
+      )}
 
       <PrintExportModal
         open={printModalOpen}

@@ -1390,7 +1390,10 @@ export default function App() {
 
         <main
           className={`min-w-0 flex-1 bg-transparent max-w-[1600px] mx-auto px-3 sm:px-4 md:px-6 lg:px-7 ${
-            page === 'dashboard' || page === 'history'
+            page === 'dashboard' ||
+            page === 'history' ||
+            page === 'products' ||
+            page === 'reports'
               ? 'pt-2.5 pb-3 flex flex-col lg:h-dvh lg:overflow-hidden'
               : 'pt-3 pb-12 md:pt-5'
           }`}
