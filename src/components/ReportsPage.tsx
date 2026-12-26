@@ -18,6 +18,7 @@ import {
   parseLines,
   periodStats,
   printableDocumentHTML,
+  productSalesVelocity,
   reportStockRange,
   saleNumber,
   spreadsheetXML,
@@ -63,6 +64,7 @@ export function ReportsPage({
   const [linesPage, setLinesPage] = useState(1);
   const [stockPage, setStockPage] = useState(1);
   const [yearPage, setYearPage] = useState(1);
+  const [productRankTab, setProductRankTab] = useState<'fast' | 'slow'>('fast');
   const LINES_PAGE_SIZE = 5;
   const STOCK_PAGE_SIZE = 5;
   const YEAR_PAGE_SIZE = 6;
@@ -547,36 +549,99 @@ export function ReportsPage({
         </div>
 
         <div className="rounded-2xl border border-[#e2e8f0] bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
-          <h3 className="mb-3 text-[15px] font-bold tracking-tight text-[#0f172a]">
-            Produk terlaris
-          </h3>
-          {topProducts.length === 0 ? (
-            <div className="py-8 text-center text-xs text-[#64748b]">
-              Belum ada produk terjual.
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <h3 className="text-[15px] font-bold tracking-tight text-[#0f172a]">
+              {productRankTab === 'fast' ? 'Produk sering terjual' : 'Produk jarang terjual'}
+            </h3>
+            <div className="inline-flex items-center gap-1 rounded-xl bg-[#EFF6FF] p-0.5">
+              <button
+                type="button"
+                onClick={() => setProductRankTab('fast')}
+                className={`rounded-lg px-2.5 py-1 text-[11px] font-bold transition-colors ${
+                  productRankTab === 'fast'
+                    ? 'bg-[#2563EB] text-white'
+                    : 'text-[#334155] hover:text-[#2563EB]'
+                }`}
+              >
+                Sering
+              </button>
+              <button
+                type="button"
+                onClick={() => setProductRankTab('slow')}
+                className={`rounded-lg px-2.5 py-1 text-[11px] font-bold transition-colors ${
+                  productRankTab === 'slow'
+                    ? 'bg-[#2563EB] text-white'
+                    : 'text-[#334155] hover:text-[#2563EB]'
+                }`}
+              >
+                Jarang
+              </button>
             </div>
-          ) : (
-            <div className="divide-y divide-[#f1f5f9]">
-              {topProducts.map((tp, i) => (
-                <div key={tp.name} className="flex items-start gap-3 py-3 first:pt-0 last:pb-0">
-                  <span
-                    className={`font-mono-num text-xs font-bold ${
-                      i === 0 ? 'text-[#2563eb]' : i <= 2 ? 'text-[#ec4899]' : 'text-[#64748b]'
-                    }`}
+          </div>
+
+          {productRankTab === 'fast' ? (
+            topProducts.length === 0 ? (
+              <div className="py-8 text-center text-xs text-[#64748b]">
+                Belum ada produk terjual pada periode ini.
+              </div>
+            ) : (
+              <div className="divide-y divide-[#f1f5f9]">
+                {topProducts.map((tp, i) => (
+                  <div key={tp.name} className="flex items-start gap-3 py-3 first:pt-0 last:pb-0">
+                    <span
+                      className={`font-mono-num text-xs font-bold ${
+                        i === 0 ? 'text-[#2563eb]' : i <= 2 ? 'text-[#0284c7]' : 'text-[#64748b]'
+                      }`}
+                    >
+                      #{i + 1}
+                    </span>
+                    <div>
+                      <strong className="block text-xs font-semibold text-[#0f172a]">
+                        {tp.name}
+                      </strong>
+                      <span className="text-[11px] text-[#64748b] font-mono-num">
+                        {tp.qty} unit terjual · {money(tp.total)}
+                      </span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )
+          ) : (() => {
+            const periodVelocity = productSalesVelocity(rows, stats.ss);
+            const slowItems = periodVelocity.slowMoving.slice(0, 5);
+            return slowItems.length === 0 ? (
+              <div className="py-8 text-center text-xs text-[#64748b]">
+                Belum ada data produk.
+              </div>
+            ) : (
+              <div className="divide-y divide-[#f1f5f9]">
+                {slowItems.map((item, i) => (
+                  <div
+                    key={item.product.ref_id}
+                    className="flex items-start justify-between gap-2 py-3 first:pt-0 last:pb-0"
                   >
-                    #{i + 1}
-                  </span>
-                  <div>
-                    <strong className="block text-xs font-semibold text-[#0f172a]">
-                      {tp.name}
-                    </strong>
-                    <span className="text-[11px] text-[#64748b] font-mono-num">
-                      {tp.qty} unit terjual · {money(tp.total)}
+                    <div className="flex items-start gap-2.5 min-w-0">
+                      <span className="font-mono-num text-xs font-bold text-[#D97706]">
+                        #{i + 1}
+                      </span>
+                      <div className="min-w-0">
+                        <strong className="block truncate text-xs font-semibold text-[#0f172a]">
+                          {item.product.name}
+                        </strong>
+                        <span className="text-[11px] text-[#64748b] font-mono-num">
+                          {units(item.soldQty)} terjual · sisa {units(item.currentStock)} {item.sellUnit}
+                        </span>
+                      </div>
+                    </div>
+                    <span className="shrink-0 font-mono-num text-[11px] font-semibold text-[#64748b]">
+                      {money(item.stockValue)}
                     </span>
                   </div>
-                </div>
-              ))}
-            </div>
-          )}
+                ))}
+              </div>
+            );
+          })()}
         </div>
       </div>
 

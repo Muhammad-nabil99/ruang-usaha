@@ -38,6 +38,7 @@ import {
   parseProductImage,
   parseProductUom,
   parseRestockPayload,
+  productSalesVelocity,
   soldForProduct,
   stockLeft,
   stockSnapshot,
@@ -1248,6 +1249,128 @@ export function ProductsPage({
           </span>
         </div>
       </div>
+
+      {/* Insight Produk Sering Terjual & Jarang Terjual */}
+      {(() => {
+        const velocity = productSalesVelocity(rows);
+        const fastList = velocity.fastMoving.slice(0, 3);
+        const slowList = velocity.slowMoving.slice(0, 3);
+        return (
+          <div className="mb-4 grid grid-cols-1 gap-3 lg:grid-cols-2">
+            {/* Sering Terjual */}
+            <div className="rounded-2xl border border-[#e2e8f0] bg-white p-4 shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
+              <div className="mb-2.5 flex items-center justify-between gap-2 border-b border-[#f1f5f9] pb-2">
+                <div>
+                  <h3 className="text-sm font-bold text-[#0f172a]">Produk Sering Terjual</h3>
+                  <p className="text-[11px] text-[#64748b]">
+                    Produk paling laris — jaga ketersediaan stoknya
+                  </p>
+                </div>
+                <span className="rounded-lg bg-[#DBEAFE] px-2 py-0.5 text-[10px] font-bold text-[#1D4ED8]">
+                  Top {fastList.length}
+                </span>
+              </div>
+              {fastList.length === 0 ? (
+                <p className="py-3 text-center text-xs text-[#64748b]">
+                  Belum ada penjualan produk.
+                </p>
+              ) : (
+                <div className="divide-y divide-[#f1f5f9]">
+                  {fastList.map((item, idx) => (
+                    <button
+                      key={item.product.ref_id}
+                      type="button"
+                      onClick={() => {
+                        setSearch(item.product.name);
+                        setProductsPage(1);
+                      }}
+                      className="flex w-full items-center justify-between gap-3 py-2 text-left first:pt-0.5 last:pb-0 hover:bg-[#EFF6FF]/60 rounded-lg px-1.5 -mx-1.5 transition-colors"
+                    >
+                      <div className="flex min-w-0 items-center gap-2.5">
+                        <span className="grid h-6 w-6 shrink-0 place-items-center rounded-lg bg-[#DBEAFE] font-mono-num text-[11px] font-extrabold text-[#1D4ED8]">
+                          #{idx + 1}
+                        </span>
+                        <div className="min-w-0">
+                          <strong className="block truncate text-xs font-bold text-[#0f172a]">
+                            {item.product.name}
+                          </strong>
+                          <span className="block truncate text-[11px] text-[#64748b]">
+                            {item.product.category} · Sisa {units(item.currentStock)} {item.sellUnit}
+                          </span>
+                        </div>
+                      </div>
+                      <div className="shrink-0 text-right">
+                        <strong className="block font-mono-num text-xs font-bold text-[#2563EB]">
+                          {units(item.soldQty)} terjual
+                        </strong>
+                        <span className="block font-mono-num text-[11px] text-[#64748b]">
+                          {money(item.revenue)}
+                        </span>
+                      </div>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* Jarang Terjual */}
+            <div className="rounded-2xl border border-[#e2e8f0] bg-white p-4 shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
+              <div className="mb-2.5 flex items-center justify-between gap-2 border-b border-[#f1f5f9] pb-2">
+                <div>
+                  <h3 className="text-sm font-bold text-[#0f172a]">Produk Jarang Terjual</h3>
+                  <p className="text-[11px] text-[#64748b]">
+                    Perputaran lambat — cocok untuk promo atau bundling
+                  </p>
+                </div>
+                <span className="rounded-lg bg-[#FEF3C7] px-2 py-0.5 text-[10px] font-bold text-[#B45309]">
+                  Slow-Moving
+                </span>
+              </div>
+              {slowList.length === 0 ? (
+                <p className="py-3 text-center text-xs text-[#64748b]">
+                  Belum ada data produk.
+                </p>
+              ) : (
+                <div className="divide-y divide-[#f1f5f9]">
+                  {slowList.map((item, idx) => (
+                    <button
+                      key={item.product.ref_id}
+                      type="button"
+                      onClick={() => {
+                        setSearch(item.product.name);
+                        setProductsPage(1);
+                      }}
+                      className="flex w-full items-center justify-between gap-3 py-2 text-left first:pt-0.5 last:pb-0 hover:bg-[#FFFBEB]/70 rounded-lg px-1.5 -mx-1.5 transition-colors"
+                    >
+                      <div className="flex min-w-0 items-center gap-2.5">
+                        <span className="grid h-6 w-6 shrink-0 place-items-center rounded-lg bg-[#FEF3C7] font-mono-num text-[11px] font-extrabold text-[#B45309]">
+                          #{idx + 1}
+                        </span>
+                        <div className="min-w-0">
+                          <strong className="block truncate text-xs font-bold text-[#0f172a]">
+                            {item.product.name}
+                          </strong>
+                          <span className="block truncate text-[11px] text-[#64748b]">
+                            {item.product.category} · Sisa {units(item.currentStock)} {item.sellUnit}
+                          </span>
+                        </div>
+                      </div>
+                      <div className="shrink-0 text-right">
+                        <strong className="block font-mono-num text-xs font-bold text-[#D97706]">
+                          {units(item.soldQty)} terjual
+                        </strong>
+                        <span className="block font-mono-num text-[11px] text-[#64748b]">
+                          Aset {money(item.stockValue)}
+                        </span>
+                      </div>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        );
+      })()}
 
       <div className="mb-4 flex flex-wrap items-center gap-2.5">
         <input

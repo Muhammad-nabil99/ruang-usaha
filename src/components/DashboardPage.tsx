@@ -22,10 +22,12 @@ import {
   fmtDate,
   money,
   parseLines,
+  productSalesVelocity,
   saleCost,
   saleTotal,
   stockLeft,
   sum,
+  units,
 } from '../utils/ledger';
 import {
   CashFlowLineChart,
@@ -55,6 +57,7 @@ export function DashboardPage({
 }: DashboardPageProps) {
   const [period, setPeriod] = useState<DashboardPeriod>('all');
   const [selectedMonthIdx, setSelectedMonthIdx] = useState<number>(() => new Date().getMonth());
+  const [velocityTab, setVelocityTab] = useState<'fast' | 'slow'>('fast');
 
   const c = useMemo(() => calcMetrics(rows), [rows]);
   const receivable = useMemo(() => customerReceivable(rows), [rows]);
@@ -233,6 +236,11 @@ export function DashboardPage({
 
   const attentionCount = lowStock.length + dueSoon.length;
   const recentEvents = useMemo(() => financeEvents(rows).slice(0, 3), [rows]);
+  const velocity = useMemo(() => productSalesVelocity(rows), [rows]);
+  const velocityItems =
+    velocityTab === 'fast'
+      ? velocity.fastMoving.slice(0, 3)
+      : velocity.slowMoving.slice(0, 3);
 
   return (
     <section className="flex flex-col gap-2.5 pt-2.5 min-w-0 w-full lg:flex-1 lg:min-h-0 lg:overflow-hidden">
@@ -537,8 +545,8 @@ export function DashboardPage({
         </div>
       </div>
 
-      {/* Bottom Operational Strip: Perlu Perhatian & Transaksi Terbaru */}
-      <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2 lg:grid-cols-[1fr_1.45fr] lg:flex-[0.58] lg:min-h-0">
+      {/* Bottom Operational Strip: Perlu Perhatian | Sering/Jarang Terjual | Transaksi Terbaru */}
+      <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2 lg:grid-cols-3 lg:flex-[0.58] lg:min-h-0">
         {/* Perlu perhatian */}
         <div
           id="dashboard-attention-card"
@@ -642,6 +650,97 @@ export function DashboardPage({
                   </button>
                 );
               })}
+            </div>
+          )}
+        </div>
+
+        {/* Performa Produk: Sering Terjual & Jarang Terjual */}
+        <div className="flex flex-col min-w-0 min-h-0 overflow-hidden rounded-2xl glass-surface p-3.5 xl:p-4">
+          <div className="mb-2 shrink-0 flex items-center justify-between gap-2 border-b border-[#2563EB]/10 pb-2">
+            <div className="inline-flex items-center gap-1">
+              <button
+                type="button"
+                onClick={() => setVelocityTab('fast')}
+                className={`rounded-lg px-2 py-0.5 text-[11px] font-bold transition-colors ${
+                  velocityTab === 'fast'
+                    ? 'bg-[#2563EB] text-white'
+                    : 'text-[#0F172A]/65 hover:bg-[#EFF6FF] hover:text-[#2563EB]'
+                }`}
+              >
+                Sering Terjual
+              </button>
+              <button
+                type="button"
+                onClick={() => setVelocityTab('slow')}
+                className={`rounded-lg px-2 py-0.5 text-[11px] font-bold transition-colors ${
+                  velocityTab === 'slow'
+                    ? 'bg-[#2563EB] text-white'
+                    : 'text-[#0F172A]/65 hover:bg-[#EFF6FF] hover:text-[#2563EB]'
+                }`}
+              >
+                Jarang Terjual
+              </button>
+            </div>
+            <button
+              type="button"
+              onClick={() => onNavigate('products')}
+              className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#2563EB] hover:text-[#1D4ED8]"
+            >
+              <span>Stok</span>
+              <ArrowRight className="h-3 w-3" />
+            </button>
+          </div>
+
+          {velocityItems.length === 0 ? (
+            <div className="flex flex-1 flex-col items-center justify-center py-2 text-center">
+              <p className="text-xs font-medium text-[#64748b]">
+                {velocityTab === 'fast'
+                  ? 'Belum ada produk terjual.'
+                  : 'Belum ada data produk.'}
+              </p>
+            </div>
+          ) : (
+            <div className="divide-y divide-[#2563EB]/8 min-h-0 overflow-hidden">
+              {velocityItems.map((item, idx) => (
+                <button
+                  key={item.product.ref_id}
+                  type="button"
+                  onClick={() => onNavigate('products')}
+                  className="flex w-full items-center justify-between gap-2 py-1.5 text-left first:pt-0.5 last:pb-0 hover:bg-[#EFF6FF]/50 rounded-lg px-1 -mx-1 transition-colors"
+                >
+                  <div className="flex min-w-0 items-center gap-2">
+                    <span
+                      className={`grid h-6 w-6 shrink-0 place-items-center rounded-lg font-mono-num text-[10px] font-extrabold ${
+                        velocityTab === 'fast'
+                          ? 'bg-[#DBEAFE] text-[#1D4ED8]'
+                          : 'bg-[#FEF3C7] text-[#B45309]'
+                      }`}
+                    >
+                      #{idx + 1}
+                    </span>
+                    <div className="min-w-0">
+                      <strong className="block truncate text-xs font-semibold text-[#0F172A]">
+                        {item.product.name}
+                      </strong>
+                      <span className="block truncate text-[10px] text-[#0F172A]/60 font-mono-num">
+                        Stok {units(item.currentStock)} {item.sellUnit}
+                      </span>
+                    </div>
+                  </div>
+                  <div className="shrink-0 text-right">
+                    <strong
+                      className={`block font-mono-num text-xs font-bold ${
+                        velocityTab === 'fast' ? 'text-[#2563EB]' : 'text-[#D97706]'
+                      }`}
+                    >
+                      {units(item.soldQty)} terjual
+                    </strong>
+                    <span className="block font-mono-num text-[10px] text-[#64748b]">
+                      {velocityTab === 'fast' ? money(item.revenue) : money(item.stockValue)}
+                    </span>
+                  </div>
+                </button>
+              ))}
             </div>
           )}
         </div>

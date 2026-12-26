@@ -1229,3 +1229,63 @@ export function buildDailyWhatsappReportText(
   return lines.join('\n').slice(0, 1950);
 }
 
+
+export interface ProductVelocityItem {
+  product: BusinessRecord;
+  soldQty: number;
+  revenue: number;
+  currentStock: number;
+  stockValue: number;
+  sellUnit: string;
+}
+
+export function productSalesVelocity(
+  rows: BusinessRecord[],
+  salesSubset?: BusinessRecord[]
+): {
+  fastMoving: ProductVelocityItem[];
+  slowMoving: ProductVelocityItem[];
+  all: ProductVelocityItem[];
+} {
+  const products = byKind(rows, 'product');
+  const sales = salesSubset ?? activeSales(rows);
+
+  const qtyById = new Map<string, number>();
+  const revById = new Map<string, number>();
+
+  for (const s of sales) {
+    if (s.voided) continue;
+    for (const line of parseLines(s)) {
+      const q = Number(line.qty) || 0;
+      const rev = q * (Number(line.sell) || 0);
+      qtyById.set(line.id, (qtyById.get(line.id) || 0) + q);
+      revById.set(line.id, (revById.get(line.id) || 0) + rev);
+    }
+  }
+
+  const all: ProductVelocityItem[] = products.map((p) => {
+    const uom = parseProductUom(p);
+    return {
+      product: p,
+      soldQty: qtyById.get(p.ref_id) || 0,
+      revenue: revById.get(p.ref_id) || 0,
+      currentStock: stockLeft(rows, p),
+      stockValue: inventoryValue(rows, p),
+      sellUnit: uom.sellUnit || 'unit',
+    };
+  });
+
+  const fastMoving = all
+    .filter((item) => item.soldQty > 0)
+    .sort((a, b) => b.soldQty - a.soldQty || b.revenue - a.revenue);
+
+  const topIds = new Set(fastMoving.slice(0, 3).map((x) => x.product.ref_id));
+  const slowCandidates =
+    all.length > 3 ? all.filter((item) => !topIds.has(item.product.ref_id)) : all.slice();
+
+  const slowMoving = slowCandidates.sort(
+    (a, b) => a.soldQty - b.soldQty || b.currentStock - a.currentStock
+  );
+
+  return { fastMoving, slowMoving, all };
+}
