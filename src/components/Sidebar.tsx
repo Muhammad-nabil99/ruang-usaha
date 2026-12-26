@@ -145,10 +145,10 @@ export function Sidebar({
 
       <aside
         aria-label="Navigasi samping"
-        className={`no-print sticky top-0 flex h-screen shrink-0 flex-col overflow-y-auto overflow-x-hidden border-r border-white/80 bg-white/65 text-[#0F172A] shadow-[8px_0_30px_-14px_rgba(37,99,235,0.14)] backdrop-blur-xl transition-[width] duration-200 ${
+        className={`no-print flex shrink-0 flex-col overflow-x-hidden border-r border-white/80 bg-white/65 text-[#0F172A] shadow-[8px_0_30px_-14px_rgba(37,99,235,0.14)] backdrop-blur-xl transition-[width] duration-200 ${
           collapsed
-            ? 'z-20 w-[68px] md:w-[76px] items-center px-2 py-3.5 gap-3'
-            : 'fixed inset-y-0 left-0 z-40 w-[248px] md:static md:z-auto md:w-[248px] px-3.5 py-4 gap-3.5'
+            ? 'sticky top-0 z-20 min-h-screen self-stretch w-[68px] md:w-[76px] items-center px-2 py-3.5 gap-3'
+            : 'fixed inset-y-0 left-0 z-40 h-screen overflow-y-auto w-[248px] md:static md:z-auto md:h-auto md:min-h-screen md:self-stretch md:overflow-visible md:w-[248px] px-3.5 py-4 gap-3.5'
         }`}
       >
         {/* Top Brand Lockup + Collapse Toggle */}
