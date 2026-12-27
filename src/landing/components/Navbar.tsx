@@ -42,20 +42,32 @@ export function Navbar({ isAuthenticated = false, onOpenLogin, onOpenTrial }: Na
 
         {/* Kanan: Aksi */}
         <div className="hidden lg:flex items-center gap-3 shrink-0">
-          <button
-            type="button"
-            onClick={onOpenLogin}
-            className="whitespace-nowrap shrink-0 px-4 py-2 text-sm font-semibold text-white bg-[#2563EB] rounded-xl shadow-[0_8px_20px_-6px_rgba(37,99,235,0.45)] hover:bg-[#1D4ED8] transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F172A]"
-          >
-            {isAuthenticated ? 'Dashboard' : 'Masuk'}
-          </button>
-          <button
-            type="button"
-            onClick={onOpenTrial}
-            className="whitespace-nowrap shrink-0 px-5 py-2 text-sm font-semibold text-white bg-gradient-to-r from-[#2563EB] to-[#0284C7] rounded-xl shadow-[0_8px_20px_-6px_rgba(37,99,235,0.5)] hover:from-[#1D4ED8] hover:to-[#0369A1] transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F172A]"
-          >
-            {isAuthenticated ? 'Buka Kura Flow-In' : 'Daftar'}
-          </button>
+          {isAuthenticated ? (
+            <button
+              type="button"
+              onClick={onOpenLogin}
+              className="whitespace-nowrap shrink-0 px-5 py-2 text-sm font-semibold text-white bg-gradient-to-r from-[#2563EB] to-[#0284C7] rounded-xl shadow-[0_8px_20px_-6px_rgba(37,99,235,0.5)] hover:from-[#1D4ED8] hover:to-[#0369A1] transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F172A]"
+            >
+              Kembali ke Dashboard
+            </button>
+          ) : (
+            <>
+              <button
+                type="button"
+                onClick={onOpenLogin}
+                className="whitespace-nowrap shrink-0 px-4 py-2 text-sm font-semibold text-white bg-[#2563EB] rounded-xl shadow-[0_8px_20px_-6px_rgba(37,99,235,0.45)] hover:bg-[#1D4ED8] transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F172A]"
+              >
+                Masuk
+              </button>
+              <button
+                type="button"
+                onClick={onOpenTrial}
+                className="whitespace-nowrap shrink-0 px-5 py-2 text-sm font-semibold text-white bg-gradient-to-r from-[#2563EB] to-[#0284C7] rounded-xl shadow-[0_8px_20px_-6px_rgba(37,99,235,0.5)] hover:from-[#1D4ED8] hover:to-[#0369A1] transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F172A]"
+              >
+                Daftar
+              </button>
+            </>
+          )}
         </div>
 
         {/* Mobile Menu Button */}
@@ -85,28 +97,43 @@ export function Navbar({ isAuthenticated = false, onOpenLogin, onOpenTrial }: Na
               </a>
             ))}
           </nav>
-          <div className="grid grid-cols-2 gap-3 pt-2 border-t border-[#2563EB]/12">
-            <button
-              type="button"
-              onClick={() => {
-                setMobileOpen(false);
-                onOpenLogin();
-              }}
-              className="py-2.5 px-4 text-sm font-semibold text-white bg-[#2563EB] rounded-xl hover:bg-[#1D4ED8] transition-colors"
-            >
-              {isAuthenticated ? 'Dashboard' : 'Masuk'}
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setMobileOpen(false);
-                onOpenTrial();
-              }}
-              className="py-2.5 px-4 text-sm font-semibold text-white bg-gradient-to-r from-[#2563EB] to-[#0284C7] rounded-xl"
-            >
-              {isAuthenticated ? 'Buka Kura Flow-In' : 'Daftar'}
-            </button>
-          </div>
+          {isAuthenticated ? (
+            <div className="pt-2 border-t border-[#2563EB]/12">
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileOpen(false);
+                  onOpenLogin();
+                }}
+                className="w-full py-2.5 px-4 text-sm font-semibold text-white bg-gradient-to-r from-[#2563EB] to-[#0284C7] rounded-xl"
+              >
+                Kembali ke Dashboard
+              </button>
+            </div>
+          ) : (
+            <div className="grid grid-cols-2 gap-3 pt-2 border-t border-[#2563EB]/12">
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileOpen(false);
+                  onOpenLogin();
+                }}
+                className="py-2.5 px-4 text-sm font-semibold text-white bg-[#2563EB] rounded-xl hover:bg-[#1D4ED8] transition-colors"
+              >
+                Masuk
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileOpen(false);
+                  onOpenTrial();
+                }}
+                className="py-2.5 px-4 text-sm font-semibold text-white bg-gradient-to-r from-[#2563EB] to-[#0284C7] rounded-xl"
+              >
+                Daftar
+              </button>
+            </div>
+          )}
         </div>
       )}
     </header>

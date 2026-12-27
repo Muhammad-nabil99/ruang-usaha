@@ -1,5 +1,14 @@
 import React, { useState } from 'react';
-import { Plus } from 'lucide-react';
+import {
+  Coins,
+  PieChart,
+  Plus,
+  ReceiptText,
+  ShoppingBag,
+  ShoppingCart,
+  TrendingUp,
+  Wallet,
+} from 'lucide-react';
 import type { BusinessRecord } from '../types';
 import {
   calcMetrics,
@@ -59,9 +68,78 @@ export function FinancePage({ rows, busy, onCreate, onToast }: FinancePageProps)
     }
   }
 
+  const topRowCards = [
+    {
+      label: 'Pembelian Restok / Bahan Baku',
+      value: c.restockTotal,
+      Icon: ShoppingCart,
+      cardBg: '#F0F7FF',
+      cardBorder: '#DBEAFE',
+      iconBg: '#DBEAFE',
+      iconColor: '#2563EB',
+    },
+    {
+      label: 'Nilai Persediaan',
+      value: c.asset,
+      Icon: Wallet,
+      cardBg: '#F0FDF4',
+      cardBorder: '#DCFCE7',
+      iconBg: '#DCFCE7',
+      iconColor: '#16A34A',
+    },
+    {
+      label: 'HPP Terjual',
+      value: c.hpp,
+      Icon: ShoppingBag,
+      cardBg: '#F5F3FF',
+      cardBorder: '#EDE9FE',
+      iconBg: '#EDE9FE',
+      iconColor: '#7C3AED',
+    },
+    {
+      label: 'Pengeluaran Operasional',
+      value: c.expense,
+      Icon: ReceiptText,
+      cardBg: '#FFF7ED',
+      cardBorder: '#FFEDD5',
+      iconBg: '#FFEDD5',
+      iconColor: '#EA580C',
+    },
+  ];
+
+  const bottomRowCards = [
+    {
+      label: 'Omzet',
+      value: c.revenue,
+      Icon: TrendingUp,
+      cardBg: '#F0FDFA',
+      cardBorder: '#CCFBF1',
+      iconBg: '#CCFBF1',
+      iconColor: '#0D9488',
+    },
+    {
+      label: 'Laba Bersih',
+      value: c.profit,
+      Icon: Coins,
+      cardBg: '#FFF1F2',
+      cardBorder: '#FFE4E6',
+      iconBg: '#FFE4E6',
+      iconColor: '#E11D48',
+    },
+    {
+      label: 'Saldo kas akhir',
+      value: c.cash,
+      Icon: PieChart,
+      cardBg: '#FEFCE8',
+      cardBorder: '#FEF3C7',
+      iconBg: '#FEF3C7',
+      iconColor: '#D97706',
+    },
+  ];
+
   return (
-    <section className="pt-5">
-      <div className="mb-5 flex flex-wrap items-end justify-between gap-4">
+    <section className="pt-4">
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-4">
         <div>
           <h2 className="text-xl font-bold tracking-tight text-[#0f172a]">
             Pembukuan keuangan
@@ -70,46 +148,74 @@ export function FinancePage({ rows, busy, onCreate, onToast }: FinancePageProps)
             Arus kas dan laba rugi dihitung dari seluruh catatan usaha.
           </p>
         </div>
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap items-center gap-2.5">
           <button
             type="button"
             onClick={() => openEntry('capital')}
-            className="inline-flex items-center gap-2 rounded-xl border border-[#bfdbfe] bg-[#eff6ff] px-4 py-2 text-xs font-semibold text-[#1d4ed8] hover:bg-[#dbeafe]"
+            className="inline-flex items-center gap-1.5 rounded-full border border-[#bfdbfe] bg-white px-4 py-2 text-xs font-semibold text-[#1d4ed8] shadow-xs transition-colors hover:bg-[#eff6ff]"
           >
-            <Plus className="h-4 w-4" />
+            <Plus className="h-3.5 w-3.5" />
             Tambah Modal
           </button>
           <button
             type="button"
             onClick={() => openEntry('expense')}
-            className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-[#2563eb] to-[#db2777] px-4 py-2 text-xs font-semibold text-white shadow-xs hover:opacity-95"
+            className="inline-flex items-center gap-1.5 rounded-full bg-[#2563EB] px-4 py-2 text-xs font-semibold text-white shadow-[0_8px_20px_-6px_rgba(37,99,235,0.5)] transition-colors hover:bg-[#1D4ED8]"
           >
-            <Plus className="h-4 w-4" />
+            <Plus className="h-3.5 w-3.5" />
             Biaya Operasional
           </button>
         </div>
       </div>
 
-      <div className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
-        {[
-          ['Pembelian Restok / Bahan Baku', c.restockTotal],
-          ['Nilai Persediaan', c.asset],
-          ['HPP Terjual', c.hpp],
-          ['Pengeluaran Operasional', c.expense],
-          ['Omzet', c.revenue],
-          ['Laba Bersih', c.profit],
-          ['Saldo kas akhir', c.cash],
-        ].map(([label, val]) => (
+      {/* Row 1: 4 Pastel Icon KPI Cards */}
+      <div className="mb-3 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        {topRowCards.map(({ label, value, Icon, cardBg, cardBorder, iconBg, iconColor }) => (
           <div
-            key={String(label)}
-            className="rounded-2xl border border-[#e2e8f0] bg-white p-4 shadow-[0_1px_2px_rgba(15,23,42,0.03)]"
+            key={label}
+            style={{ backgroundColor: cardBg, borderColor: cardBorder }}
+            className="flex items-center gap-3.5 rounded-2xl border p-4 shadow-[0_6px_20px_-14px_rgba(15,23,42,0.12)]"
           >
-            <span className="mb-1.5 block text-[11px] font-medium text-[#64748b]">
-              {label}
-            </span>
-            <strong className="font-mono-num text-base font-bold text-[#0f172a]">
-              {money(Number(val))}
-            </strong>
+            <div
+              style={{ backgroundColor: iconBg, color: iconColor }}
+              className="grid h-11 w-11 shrink-0 place-items-center rounded-xl"
+            >
+              <Icon className="h-5 w-5" />
+            </div>
+            <div className="min-w-0">
+              <span className="block truncate text-[11px] font-medium text-[#475569]">
+                {label}
+              </span>
+              <strong className="mt-0.5 block font-mono-num text-[17px] font-extrabold tracking-tight text-[#0f172a]">
+                {money(value)}
+              </strong>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {/* Row 2: 3 Pastel Icon KPI Cards */}
+      <div className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
+        {bottomRowCards.map(({ label, value, Icon, cardBg, cardBorder, iconBg, iconColor }) => (
+          <div
+            key={label}
+            style={{ backgroundColor: cardBg, borderColor: cardBorder }}
+            className="flex items-center gap-3.5 rounded-2xl border p-4 shadow-[0_6px_20px_-14px_rgba(15,23,42,0.12)]"
+          >
+            <div
+              style={{ backgroundColor: iconBg, color: iconColor }}
+              className="grid h-11 w-11 shrink-0 place-items-center rounded-xl"
+            >
+              <Icon className="h-5 w-5" />
+            </div>
+            <div className="min-w-0">
+              <span className="block truncate text-[11px] font-medium text-[#475569]">
+                {label}
+              </span>
+              <strong className="mt-0.5 block font-mono-num text-[17px] font-extrabold tracking-tight text-[#0f172a]">
+                {money(value)}
+              </strong>
+            </div>
           </div>
         ))}
       </div>

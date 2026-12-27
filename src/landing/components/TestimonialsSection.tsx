@@ -19,7 +19,7 @@ function AvatarImage({ item }: { item: TestimonialItem }) {
       alt={`Foto profil ${item.name}, ${item.role} ${item.company}`}
       referrerPolicy="no-referrer"
       onError={() => setFailed(true)}
-      className="w-12 h-12 rounded-full object-cover border-2 border-white shadow-xs shrink-0"
+      className="w-12 h-12 rounded-full object-cover object-top border-2 border-white shadow-xs shrink-0"
     />
   );
 }

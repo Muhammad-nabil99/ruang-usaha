@@ -435,7 +435,7 @@ export function Sidebar({
               <img
                 src={profile!.logoUrl}
                 alt={profile?.displayName || businessLabel}
-                className="h-8 w-8 shrink-0 rounded-full border border-[#2563EB]/20 bg-white object-cover shadow-xs"
+                className="h-8 w-8 shrink-0 rounded-full border border-[#2563EB]/20 bg-white object-contain p-0.5 shadow-xs"
               />
             ) : (
               <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-[#DBEAFE] text-[11px] font-extrabold text-[#1E3A8A] ring-1 ring-white">
