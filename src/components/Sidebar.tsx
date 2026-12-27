@@ -18,7 +18,7 @@ import {
   Wallet,
 } from 'lucide-react';
 import type { PageId, UserProfile } from '../types';
-import { isSafeLogoSrc } from '../utils/ledger';
+import { isSafeLogoSrc, toTitleCase } from '../utils/ledger';
 import { PWAInstallButton } from './PWAInstallButton';
 
 interface SidebarProps {
@@ -111,7 +111,7 @@ export function Sidebar({
   onSignOut,
 }: SidebarProps) {
   const [collapsed, setCollapsed] = useState<boolean>(loadInitialCollapsed);
-  const businessLabel = profile?.businessName || 'Kura Flow-In';
+  const businessLabel = toTitleCase(profile?.businessName || 'Kura Flow-In');
 
   useEffect(() => {
     try {

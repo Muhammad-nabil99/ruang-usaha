@@ -24,6 +24,7 @@ import {
   spreadsheetXML,
   stockSnapshot,
   sum,
+  toTitleCase,
   units,
 } from '../utils/ledger';
 import { loadPaperScaleMode, printHtmlBluetooth } from '../utils/posPrinter';
@@ -538,7 +539,7 @@ export function ReportsPage({
                           entry.kind === 'line' ? (
                             <tr key={entry.key} className="hover:bg-[#f8fafc]/80">
                               <td className="px-4 py-3 text-[#334155]">{fmtDate(entry.l.date)}</td>
-                              <td className="px-4 py-3 font-medium text-[#0f172a]">{entry.l.name}</td>
+                              <td className="px-4 py-3 font-medium text-[#0f172a]">{toTitleCase(entry.l.name)}</td>
                               <td className="px-4 py-3 font-mono-num text-[#334155]">{entry.l.qty}</td>
                               <td className="px-4 py-3 font-mono-num text-[#0f172a]">
                                 {money(entry.l.category === 'Hutang' ? 0 : entry.l.qty * entry.l.sell)}
@@ -631,7 +632,7 @@ export function ReportsPage({
                     </span>
                     <div>
                       <strong className="block text-xs font-semibold text-[#0f172a]">
-                        {tp.name}
+                        {toTitleCase(tp.name)}
                       </strong>
                       <span className="text-[11px] text-[#64748b] font-mono-num">
                         {tp.qty} unit terjual · {money(tp.total)}
@@ -661,7 +662,7 @@ export function ReportsPage({
                       </span>
                       <div className="min-w-0">
                         <strong className="block truncate text-xs font-semibold text-[#0f172a]">
-                          {item.product.name}
+                          {toTitleCase(item.product.name)}
                         </strong>
                         <span className="text-[11px] text-[#64748b] font-mono-num">
                           {units(item.soldQty)} terjual · sisa {units(item.currentStock)} {item.sellUnit}
@@ -745,7 +746,7 @@ export function ReportsPage({
                   );
                   return (
                     <tr key={p.ref_id} className="hover:bg-[#f8fafc]/80">
-                      <td className="px-4 py-3 font-medium text-[#0f172a]">{p.name}</td>
+                      <td className="px-4 py-3 font-medium text-[#0f172a]">{toTitleCase(p.name)}</td>
                       <td className="px-4 py-3 font-mono-num text-[#334155]">{units(s.initial)}</td>
                       <td className="px-4 py-3 font-mono-num text-[#334155]">{units(s.added)}</td>
                       <td className="px-4 py-3 font-mono-num text-[#334155]">{units(s.sales)}</td>

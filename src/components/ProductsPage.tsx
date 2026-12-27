@@ -43,6 +43,7 @@ import {
   stockLeft,
   stockSnapshot,
   sum,
+  toTitleCase,
   units,
 } from '../utils/ledger';
 import {
@@ -367,9 +368,9 @@ export function ProductsPage({
 
   async function handleSaveProduct(e: React.FormEvent) {
     e.preventDefault();
-    const name = pName.trim();
+    const name = toTitleCase(pName);
     const category =
-      pCategory === '__custom__' ? pCustomCategory.trim() : pCategory.trim();
+      pCategory === '__custom__' ? toTitleCase(pCustomCategory) : pCategory.trim();
     const buy = parseMoney(pBuy);
     const sell = parseMoney(pSell);
     const stock = Number(pStock);
@@ -1229,7 +1230,7 @@ export function ProductsPage({
                       className="flex w-full items-center justify-between gap-2 rounded-md px-1 py-0.5 text-left hover:bg-[#EFF6FF] transition-colors"
                     >
                       <span className="truncate text-[11px] font-semibold text-[#0f172a]">
-                        #{idx + 1} {item.product.name}
+                        #{idx + 1} {toTitleCase(item.product.name)}
                       </span>
                       <span className="shrink-0 font-mono-num text-[11px] font-bold text-[#2563EB]">
                         {units(item.soldQty)}
@@ -1263,7 +1264,7 @@ export function ProductsPage({
                       className="flex w-full items-center justify-between gap-2 rounded-md px-1 py-0.5 text-left hover:bg-[#FFFBEB] transition-colors"
                     >
                       <span className="truncate text-[11px] font-semibold text-[#0f172a]">
-                        #{idx + 1} {item.product.name}
+                        #{idx + 1} {toTitleCase(item.product.name)}
                       </span>
                       <span className="shrink-0 font-mono-num text-[11px] font-bold text-[#D97706]">
                         {units(item.soldQty)} terjual
@@ -1301,7 +1302,7 @@ export function ProductsPage({
               </strong>
               <span className="block truncate text-[11px] text-[#64748b]">
                 {lowStockTopItem
-                  ? `Prioritas: ${lowStockTopItem.product.name}`
+                  ? `Prioritas: ${toTitleCase(lowStockTopItem.product.name)}`
                   : 'Semua stok aman'}
               </span>
             </div>
@@ -1565,7 +1566,7 @@ export function ProductsPage({
                         />
                         <div className="min-w-0">
                           <strong className="block whitespace-nowrap font-semibold text-[#0f172a]">
-                            {p.name}
+                            {toTitleCase(p.name)}
                           </strong>
                           <span className="mt-0.5 block whitespace-nowrap text-[11px] text-[#64748b]">
                             {p.category} · Jual/{uom.sellUnit}

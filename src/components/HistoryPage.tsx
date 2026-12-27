@@ -36,6 +36,7 @@ import {
   saleTotal,
   spreadsheetXML,
   sum,
+  toTitleCase,
   units,
 } from '../utils/ledger';
 import { loadPaperScaleMode, printHtmlBluetooth } from '../utils/posPrinter';
@@ -866,7 +867,7 @@ export function HistoryPage({
                     <td className="px-4 py-3.5 text-[#334155]">{fmtDateTime(s.date)}</td>
                     <td className="px-4 py-3.5 text-[#334155]">
                       {parseLines(s)
-                        .map((l) => `${l.name} × ${Number(l.qty)}`)
+                        .map((l) => `${toTitleCase(l.name)} × ${Number(l.qty)}`)
                         .join(', ')}
                     </td>
                     <td className="px-4 py-3.5 font-mono-num text-[#0f172a]">
@@ -1244,7 +1245,7 @@ export function HistoryPage({
                             </span>
                           </td>
                           <td className="px-4 py-3 font-medium text-[#0f172a]">
-                            <span>{r.name}</span>
+                            <span>{toTitleCase(r.name)}</span>
                             {!findProduct(rows, r.ref_id) && (
                               <span className="ml-1.5 inline-block rounded bg-[#f1f5f9] px-1.5 py-0.5 text-[10px] font-semibold text-[#64748b]">
                                 Produk dihapus
@@ -1327,7 +1328,7 @@ export function HistoryPage({
                             {fmtDateTime(meta.deletedAt || d.date)}
                           </td>
                           <td className="px-4 py-3">
-                            <strong className="block font-semibold text-[#0f172a]">{d.name}</strong>
+                            <strong className="block font-semibold text-[#0f172a]">{toTitleCase(d.name)}</strong>
                             <span className="text-[11px] text-[#64748b]">
                               {d.category || 'Tanpa kategori'} · {meta.sellUnit}
                             </span>

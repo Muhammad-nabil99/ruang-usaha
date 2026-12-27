@@ -30,6 +30,7 @@ import {
   saleTotal,
   stockLeft,
   sum,
+  toTitleCase,
 } from '../utils/ledger';
 import { loadPaperScaleMode, printPaymentReceiptBluetooth } from '../utils/posPrinter';
 import { CustomSelect } from './CustomSelect';
@@ -627,7 +628,7 @@ export function PosPage({
                                 <div className="min-w-0 flex-1">
                                   <div className="flex items-center gap-1.5">
                                     <strong className="block truncate text-[13px] font-bold leading-tight text-[#0f172a] transition-colors group-hover:text-white">
-                                      {p.name}
+                                      {toTitleCase(p.name)}
                                     </strong>
                                     {inCartQty > 0 && (
                                       <span className="pos-item-pill shrink-0 rounded-md bg-[#2563EB] px-1.5 py-0.5 text-[10px] font-bold text-white tabular-nums transition-colors group-hover:bg-white group-hover:text-[#2563EB]">
@@ -692,7 +693,7 @@ export function PosPage({
                           <div className="min-w-0 flex-1">
                             <div className="flex items-center gap-1.5">
                               <strong className="block truncate text-[13px] font-bold leading-tight text-[#0f172a] transition-colors group-hover:text-white">
-                                {p.name}
+                                {toTitleCase(p.name)}
                               </strong>
                               {inCartQty > 0 && (
                                 <span className="pos-item-pill shrink-0 rounded-md bg-[#2563EB] px-1.5 py-0.5 text-[10px] font-bold text-white tabular-nums transition-colors group-hover:bg-white group-hover:text-[#2563EB]">
@@ -748,7 +749,7 @@ export function PosPage({
                         />
                         <div className="min-w-0 flex-1">
                           <strong className="block truncate text-xs font-bold text-[#0f172a]">
-                            {p.name}
+                            {toTitleCase(p.name)}
                           </strong>
                           <small className="block text-[11px] text-[#64748b] font-mono-num">
                             {money(p.sell)} / {uom.sellUnit}

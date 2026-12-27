@@ -27,6 +27,7 @@ import {
   saleTotal,
   stockLeft,
   sum,
+  toTitleCase,
   units,
 } from '../utils/ledger';
 import {
@@ -604,7 +605,7 @@ export function DashboardPage({
                       </div>
                       <div className="min-w-0">
                         <strong className="block truncate text-xs font-bold text-[#0f172a]">
-                          {p.name} {isEmpty ? 'habis' : 'menipis'}
+                          {toTitleCase(p.name)} {isEmpty ? 'habis' : 'menipis'}
                         </strong>
                         <span className="block truncate text-[10px] text-[#64748b] font-mono-num">
                           Sisa {left} unit · segera restok
@@ -636,7 +637,7 @@ export function DashboardPage({
                       </div>
                       <div className="min-w-0">
                         <strong className="block truncate text-xs font-bold text-[#0f172a]">
-                          Hutang {d.name}
+                          Hutang {toTitleCase(d.name)}
                         </strong>
                         <span className="block truncate text-[10px] text-[#64748b] font-mono-num">
                           {isOverdue
@@ -720,7 +721,7 @@ export function DashboardPage({
                     </span>
                     <div className="min-w-0">
                       <strong className="block truncate text-xs font-semibold text-[#0F172A]">
-                        {item.product.name}
+                        {toTitleCase(item.product.name)}
                       </strong>
                       <span className="block truncate text-[10px] text-[#0F172A]/60 font-mono-num">
                         Stok {units(item.currentStock)} {item.sellUnit}
@@ -793,7 +794,7 @@ export function DashboardPage({
                       </div>
                       <div className="min-w-0">
                         <strong className="block truncate text-xs font-semibold text-[#0F172A]">
-                          {ev.name}
+                          {toTitleCase(ev.name)}
                         </strong>
                         <span className="block truncate text-[10px] text-[#0F172A]/60">
                           {fmtDate(ev.date)} · {ev.type}

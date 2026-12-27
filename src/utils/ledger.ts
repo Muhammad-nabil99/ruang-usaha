@@ -1289,3 +1289,10 @@ export function productSalesVelocity(
 
   return { fastMoving, slowMoving, all };
 }
+
+export function toTitleCase(value: unknown): string {
+  return String(value ?? '')
+    .trim()
+    .toLowerCase()
+    .replace(/(^|[\s/(\-])([a-z\u00C0-\u024F])/g, (_, sep: string, ch: string) => sep + ch.toUpperCase());
+}
