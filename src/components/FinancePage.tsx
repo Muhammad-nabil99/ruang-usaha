@@ -71,69 +71,61 @@ export function FinancePage({ rows, busy, onCreate, onToast }: FinancePageProps)
   const topRowCards = [
     {
       label: 'Pembelian Restok / Bahan Baku',
+      sub: 'Belanja persediaan',
       value: c.restockTotal,
       Icon: ShoppingCart,
-      cardBg: '#F0F7FF',
-      cardBorder: '#DBEAFE',
-      iconBg: '#DBEAFE',
+      iconBg: '#EFF6FF',
       iconColor: '#2563EB',
+      valColor: '#0F172A',
     },
     {
       label: 'Nilai Persediaan',
+      sub: 'Aset stok saat ini',
       value: c.asset,
       Icon: Wallet,
-      cardBg: '#F0FDF4',
-      cardBorder: '#DCFCE7',
-      iconBg: '#DCFCE7',
+      iconBg: '#F0FDF4',
       iconColor: '#16A34A',
+      valColor: '#0F172A',
     },
     {
       label: 'HPP Terjual',
+      sub: 'Modal barang terjual',
       value: c.hpp,
       Icon: ShoppingBag,
-      cardBg: '#F5F3FF',
-      cardBorder: '#EDE9FE',
-      iconBg: '#EDE9FE',
+      iconBg: '#F5F3FF',
       iconColor: '#7C3AED',
+      valColor: '#0F172A',
     },
     {
       label: 'Pengeluaran Operasional',
+      sub: 'Biaya usaha umum',
       value: c.expense,
       Icon: ReceiptText,
-      cardBg: '#FFF7ED',
-      cardBorder: '#FFEDD5',
-      iconBg: '#FFEDD5',
+      iconBg: '#FFF7ED',
       iconColor: '#EA580C',
+      valColor: '#0F172A',
     },
   ];
 
-  const bottomRowCards = [
+  const isProfitPos = c.profit >= 0;
+  const bottomWhiteCards = [
     {
       label: 'Omzet',
+      sub: 'Total pemasukan penjualan',
       value: c.revenue,
       Icon: TrendingUp,
-      cardBg: '#F0FDFA',
-      cardBorder: '#CCFBF1',
-      iconBg: '#CCFBF1',
-      iconColor: '#0D9488',
+      iconBg: '#EFF6FF',
+      iconColor: '#0284C7',
+      valColor: '#0369A1',
     },
     {
       label: 'Laba Bersih',
+      sub: 'Omzet dikurangi HPP & biaya',
       value: c.profit,
       Icon: Coins,
-      cardBg: '#FFF1F2',
-      cardBorder: '#FFE4E6',
-      iconBg: '#FFE4E6',
-      iconColor: '#E11D48',
-    },
-    {
-      label: 'Saldo kas akhir',
-      value: c.cash,
-      Icon: PieChart,
-      cardBg: '#FEFCE8',
-      cardBorder: '#FEF3C7',
-      iconBg: '#FEF3C7',
-      iconColor: '#D97706',
+      iconBg: isProfitPos ? '#F0FDF4' : '#FFF1F2',
+      iconColor: isProfitPos ? '#16A34A' : '#E11D48',
+      valColor: isProfitPos ? '#15803D' : '#BE123C',
     },
   ];
 
@@ -168,13 +160,13 @@ export function FinancePage({ rows, busy, onCreate, onToast }: FinancePageProps)
         </div>
       </div>
 
-      {/* Row 1: 4 Pastel Icon KPI Cards */}
+      {/* Row 1: 4 Clean White Icon KPI Cards */}
       <div className="mb-3 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        {topRowCards.map(({ label, value, Icon, cardBg, cardBorder, iconBg, iconColor }) => (
+        {topRowCards.map(({ label, sub, value, Icon, iconBg, iconColor, valColor }) => (
           <div
             key={label}
-            style={{ backgroundColor: cardBg, borderColor: cardBorder }}
-            className="flex items-center gap-3.5 rounded-2xl border p-4 shadow-[0_6px_20px_-14px_rgba(15,23,42,0.12)]"
+            style={{ backgroundColor: '#FFFFFF', borderColor: '#E2E8F0' }}
+            className="flex items-center gap-3.5 rounded-2xl border p-4 shadow-[0_1px_2px_rgba(15,23,42,0.03)] transition-all duration-150 hover:border-[#BFDBFE] hover:shadow-[0_8px_20px_-12px_rgba(37,99,235,0.2)]"
           >
             <div
               style={{ backgroundColor: iconBg, color: iconColor }}
@@ -183,10 +175,16 @@ export function FinancePage({ rows, busy, onCreate, onToast }: FinancePageProps)
               <Icon className="h-5 w-5" />
             </div>
             <div className="min-w-0">
-              <span className="block truncate text-[11px] font-medium text-[#475569]">
+              <h3 className="truncate text-xs font-bold tracking-tight text-[#334155]">
                 {label}
+              </h3>
+              <span className="block truncate text-[10.5px] font-medium text-[#94A3B8]">
+                {sub}
               </span>
-              <strong className="mt-0.5 block font-mono-num text-[17px] font-extrabold tracking-tight text-[#0f172a]">
+              <strong
+                style={{ color: valColor }}
+                className="mt-1 block truncate font-mono-num text-[18px] font-extrabold tracking-tight"
+              >
                 {money(value)}
               </strong>
             </div>
@@ -194,13 +192,13 @@ export function FinancePage({ rows, busy, onCreate, onToast }: FinancePageProps)
         ))}
       </div>
 
-      {/* Row 2: 3 Pastel Icon KPI Cards */}
+      {/* Row 2: 2 Clean White KPI Cards + 1 Hero Card (Saldo Kas Akhir) */}
       <div className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
-        {bottomRowCards.map(({ label, value, Icon, cardBg, cardBorder, iconBg, iconColor }) => (
+        {bottomWhiteCards.map(({ label, sub, value, Icon, iconBg, iconColor, valColor }) => (
           <div
             key={label}
-            style={{ backgroundColor: cardBg, borderColor: cardBorder }}
-            className="flex items-center gap-3.5 rounded-2xl border p-4 shadow-[0_6px_20px_-14px_rgba(15,23,42,0.12)]"
+            style={{ backgroundColor: '#FFFFFF', borderColor: '#E2E8F0' }}
+            className="flex items-center gap-3.5 rounded-2xl border p-4 shadow-[0_1px_2px_rgba(15,23,42,0.03)] transition-all duration-150 hover:border-[#BFDBFE] hover:shadow-[0_8px_20px_-12px_rgba(37,99,235,0.2)]"
           >
             <div
               style={{ backgroundColor: iconBg, color: iconColor }}
@@ -209,15 +207,45 @@ export function FinancePage({ rows, busy, onCreate, onToast }: FinancePageProps)
               <Icon className="h-5 w-5" />
             </div>
             <div className="min-w-0">
-              <span className="block truncate text-[11px] font-medium text-[#475569]">
+              <h3 className="truncate text-xs font-bold tracking-tight text-[#334155]">
                 {label}
+              </h3>
+              <span className="block truncate text-[10.5px] font-medium text-[#94A3B8]">
+                {sub}
               </span>
-              <strong className="mt-0.5 block font-mono-num text-[17px] font-extrabold tracking-tight text-[#0f172a]">
+              <strong
+                style={{ color: valColor }}
+                className="mt-1 block truncate font-mono-num text-[18px] font-extrabold tracking-tight"
+              >
                 {money(value)}
               </strong>
             </div>
           </div>
         ))}
+
+        {/* Hero Card: Saldo Kas Akhir */}
+        <div
+          style={{
+            background: 'linear-gradient(135deg, #2563EB 0%, #0284C7 100%)',
+            borderColor: '#2563EB',
+          }}
+          className="flex items-center gap-3.5 rounded-2xl border p-4 text-white shadow-[0_12px_26px_-12px_rgba(37,99,235,0.55)]"
+        >
+          <div className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-white/20 text-white">
+            <PieChart className="h-5 w-5" />
+          </div>
+          <div className="min-w-0">
+            <h3 className="truncate text-xs font-bold tracking-tight text-white/95">
+              Saldo Kas Akhir
+            </h3>
+            <span className="block truncate text-[10.5px] font-medium text-white/75">
+              Posisi kas usaha saat ini
+            </span>
+            <strong className="mt-1 block truncate font-mono-num text-xl font-extrabold tracking-tight text-white">
+              {money(c.cash)}
+            </strong>
+          </div>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-[1.7fr_1fr]">
