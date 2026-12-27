@@ -55,6 +55,7 @@ import { CustomSelect } from './CustomSelect';
 import { DeleteAuthSection } from './DeleteAuthSection';
 import { Modal } from './Modal';
 import { MoneyInput } from './MoneyInput';
+import { ProductIcon } from './ProductIcon';
 import { TablePagination } from './TablePagination';
 
 interface ProductsPageProps {
@@ -1556,13 +1557,12 @@ export function ProductsPage({
                     </td>
                     <td className="min-w-[280px] px-4 py-3.5">
                       <div className="flex items-center gap-3">
-                        {parseProductImage(p) && (
-                          <img
-                            src={parseProductImage(p)}
-                            alt={p.name}
-                            className="h-9 w-9 shrink-0 rounded-xl border border-[#e2e8f0] bg-white object-cover shadow-2xs"
-                          />
-                        )}
+                        <ProductIcon
+                          name={p.name}
+                          category={p.category}
+                          imageUrl={parseProductImage(p)}
+                          size="sm"
+                        />
                         <div className="min-w-0">
                           <strong className="block whitespace-nowrap font-semibold text-[#0f172a]">
                             {p.name}
@@ -1742,26 +1742,45 @@ export function ProductsPage({
                   placeholder="Contoh: Nasi Goreng Spesial / Kopi Susu / Beras 5 Kg"
                   className="w-full min-h-[40px] rounded-xl border border-[#e2e8f0] bg-white px-3 py-2 text-sm text-[#0f172a] focus:border-[#2563eb] focus:outline-none"
                 />
+                {activePreset?.examples && (
+                  <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                    <span className="text-[10px] font-semibold text-[#64748b]">
+                      Saran item ({activePreset.label}):
+                    </span>
+                    {activePreset.examples
+                      .split(',')
+                      .map((ex) => ex.trim())
+                      .filter(Boolean)
+                      .map((ex) => (
+                        <button
+                          key={ex}
+                          type="button"
+                          onClick={() => setPName(ex)}
+                          className="rounded-lg border border-[#dbeafe] bg-[#EFF6FF] px-2 py-0.5 text-[11px] font-semibold text-[#1D4ED8] transition-colors hover:bg-[#2563EB] hover:text-white"
+                        >
+                          + {ex}
+                        </button>
+                      ))}
+                  </div>
+                )}
               </div>
 
-              {/* Foto Produk (Opsional) */}
+              {/* Foto / Ikon Default Produk */}
               <div className="sm:col-span-2 rounded-xl border border-[#e2e8f0] bg-[#f8fafc] p-3.5">
                 <div className="flex flex-wrap items-center gap-3.5">
-                  <div className="grid h-14 w-14 shrink-0 place-items-center overflow-hidden rounded-xl border border-[#bfdbfe] bg-white p-0.5 shadow-2xs">
-                    {isSafeLogoSrc(pImageUrl) ? (
-                      <img
-                        src={pImageUrl}
-                        alt={pName || 'Foto Produk'}
-                        className="h-full w-full rounded-lg object-cover"
-                      />
-                    ) : (
-                      <ImagePlus className="h-5 w-5 text-[#94a3b8]" />
-                    )}
-                  </div>
+                  <ProductIcon
+                    name={pName}
+                    category={activeCategoryName}
+                    imageUrl={pImageUrl}
+                    size="lg"
+                  />
                   <div className="min-w-0 flex-1 space-y-1">
-                    <div className="text-xs font-bold text-[#0f172a]">Foto Produk (Opsional)</div>
+                    <div className="text-xs font-bold text-[#0f172a]">
+                      Ikon Otomatis &amp; Foto Produk (Opsional)
+                    </div>
                     <p className="text-[11px] leading-relaxed text-[#64748b]">
-                      Muncul di kartu pilihan kasir dan keranjang belanja saat dipilih.
+                      Jika tidak mengunggah foto, ikon otomatis menyesuaikan nama item &amp;
+                      kategori di daftar produk dan kasir.
                     </p>
                     <div className="flex flex-wrap items-center gap-2 pt-0.5">
                       <input

@@ -36,6 +36,7 @@ import { CustomSelect } from './CustomSelect';
 import { DeleteAuthSection } from './DeleteAuthSection';
 import { Modal } from './Modal';
 import { MoneyInput } from './MoneyInput';
+import { ProductIcon } from './ProductIcon';
 import { ReceiptModal } from './ReceiptModal';
 import { TablePagination } from './TablePagination';
 
@@ -616,13 +617,13 @@ export function PosPage({
                               }`}
                             >
                               <div className="flex min-w-0 flex-1 items-center gap-2.5">
-                                {imageUrl && (
-                                  <img
-                                    src={imageUrl}
-                                    alt={p.name}
-                                    className="h-9 w-9 shrink-0 rounded-lg border border-[#bfdbfe]/80 bg-white object-cover shadow-2xs transition-transform duration-200 group-hover:scale-105 group-hover:border-white/60"
-                                  />
-                                )}
+                                <ProductIcon
+                                  name={p.name}
+                                  category={p.category}
+                                  imageUrl={imageUrl}
+                                  size="sm"
+                                  className="transition-transform duration-200 group-hover:scale-105"
+                                />
                                 <div className="min-w-0 flex-1">
                                   <div className="flex items-center gap-1.5">
                                     <strong className="block truncate text-[13px] font-bold leading-tight text-[#0f172a] transition-colors group-hover:text-white">
@@ -681,13 +682,13 @@ export function PosPage({
                         }`}
                       >
                         <div className="flex min-w-0 flex-1 items-center gap-2.5">
-                          {imageUrl && (
-                            <img
-                              src={imageUrl}
-                              alt={p.name}
-                              className="h-9 w-9 shrink-0 rounded-lg border border-[#bfdbfe]/80 bg-white object-cover shadow-2xs transition-transform duration-200 group-hover:scale-105 group-hover:border-white/60"
-                            />
-                          )}
+                          <ProductIcon
+                            name={p.name}
+                            category={p.category}
+                            imageUrl={imageUrl}
+                            size="sm"
+                            className="transition-transform duration-200 group-hover:scale-105"
+                          />
                           <div className="min-w-0 flex-1">
                             <div className="flex items-center gap-1.5">
                               <strong className="block truncate text-[13px] font-bold leading-tight text-[#0f172a] transition-colors group-hover:text-white">
@@ -739,17 +740,12 @@ export function PosPage({
                     const imageUrl = parseProductImage(p);
                     return (
                       <div key={p.ref_id} className="flex items-center gap-2.5 py-2.5">
-                        {imageUrl ? (
-                          <img
-                            src={imageUrl}
-                            alt={p.name}
-                            className="h-10 w-10 shrink-0 rounded-xl border border-[#bfdbfe] bg-white object-cover shadow-2xs"
-                          />
-                        ) : (
-                          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-[#e2e8f0] bg-gradient-to-br from-[#eff6ff] to-[#dbeafe] text-xs font-extrabold text-[#2563eb]">
-                            {p.name.slice(0, 2).toUpperCase()}
-                          </span>
-                        )}
+                        <ProductIcon
+                          name={p.name}
+                          category={p.category}
+                          imageUrl={imageUrl}
+                          size="md"
+                        />
                         <div className="min-w-0 flex-1">
                           <strong className="block truncate text-xs font-bold text-[#0f172a]">
                             {p.name}
