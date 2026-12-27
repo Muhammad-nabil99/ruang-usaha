@@ -86,18 +86,9 @@ export function HistoryPage({
     status: '',
     debtStatus: '',
   });
-  const [txCategoryTab, setTxCategoryTab] = useState<
-    | 'all'
-    | 'Tunai'
-    | 'QRIS'
-    | 'Transfer'
-    | 'Hutang'
-    | 'void'
-    | 'rekap_piutang'
-    | 'batch'
-    | 'restock'
-    | 'deleted_product'
-  >('all');
+  const [viewMode, setViewMode] = useState<
+    'sales' | 'rekap_piutang' | 'batch' | 'restock' | 'deleted_product'
+  >('sales');
   const [salesPage, setSalesPage] = useState(1);
   const [debtPage, setDebtPage] = useState(1);
   const [productHistPage, setProductHistPage] = useState(1);
@@ -135,31 +126,7 @@ export function HistoryPage({
   const tableRef = useRef<HTMLTableSectionElement>(null);
 
   const list = useMemo(() => filteredHistory(rows, filters), [rows, filters]);
-  const categorizedList = useMemo(() => {
-    if (txCategoryTab === 'all' || txCategoryTab === 'rekap_piutang') return list;
-    if (txCategoryTab === 'void') return list.filter((s) => s.voided);
-    return list.filter((s) => !s.voided && (s.category || 'Tunai') === txCategoryTab);
-  }, [list, txCategoryTab]);
-  const tabCounts = useMemo(() => {
-    let tunai = 0;
-    let qris = 0;
-    let transfer = 0;
-    let hutang = 0;
-    let voidCount = 0;
-    for (const s of list) {
-      if (s.voided) {
-        voidCount += 1;
-      } else {
-        const cat = s.category || 'Tunai';
-        if (cat === 'Tunai') tunai += 1;
-        else if (cat === 'QRIS') qris += 1;
-        else if (cat === 'Transfer') transfer += 1;
-        else if (cat === 'Hutang') hutang += 1;
-      }
-    }
-    return { all: list.length, tunai, qris, transfer, hutang, voidCount };
-  }, [list]);
-  const summary = useMemo(() => historySummary(rows, categorizedList), [rows, categorizedList]);
+  const summary = useMemo(() => historySummary(rows, list), [rows, list]);
   const debtGroups = useMemo(() => customerGroupRows(rows), [rows]);
   const batchHistory = useMemo(
     () => byKind(rows, 'batch').filter((b) => !b.voided).slice().reverse(),
@@ -177,21 +144,18 @@ export function HistoryPage({
     () => byKind(rows, 'deleted_product').filter((d) => !d.voided).slice().reverse(),
     [rows]
   );
-  const isProductHistoryTab =
-    txCategoryTab === 'batch' ||
-    txCategoryTab === 'restock' ||
-    txCategoryTab === 'deleted_product';
+  const isSalesView = viewMode === 'sales';
   const safeSalesPage = Math.min(
     salesPage,
-    Math.max(1, Math.ceil(categorizedList.length / SALES_PAGE_SIZE))
+    Math.max(1, Math.ceil(list.length / SALES_PAGE_SIZE))
   );
   const pagedSales = useMemo(
     () =>
-      categorizedList.slice(
+      list.slice(
         (safeSalesPage - 1) * SALES_PAGE_SIZE,
         safeSalesPage * SALES_PAGE_SIZE
       ),
-    [categorizedList, safeSalesPage]
+    [list, safeSalesPage]
   );
   const safeDebtPage = Math.min(
     debtPage,
@@ -579,7 +543,7 @@ export function HistoryPage({
         </div>
 
         <div className="flex flex-wrap items-center gap-2 shrink-0">
-          {txCategoryTab === 'void' && validSelectedVoids.length > 0 && (
+          {isSalesView && validSelectedVoids.length > 0 && (
             <button
               type="button"
               onClick={() => requestVoidDelete(validSelectedVoids)}
@@ -600,197 +564,181 @@ export function HistoryPage({
         </div>
       </div>
 
-      {/* Pengelompokan Kategori Transaksi */}
+      {/* Unified Compact Filter Bar (includes Kategori Riwayat) */}
       <div
-        role="tablist"
-        aria-label="Kategori transaksi"
-        className="shrink-0 flex flex-wrap items-center gap-1.5"
+        className={`shrink-0 grid gap-2 ${
+          isSalesView
+            ? 'grid-cols-2 sm:grid-cols-4 lg:grid-cols-8'
+            : 'grid-cols-1 sm:grid-cols-3 lg:grid-cols-4'
+        }`}
       >
-        {(
-          [
-            { id: 'all', label: 'Semua', count: tabCounts.all },
-            { id: 'Tunai', label: 'Tunai', count: tabCounts.tunai },
-            { id: 'QRIS', label: 'QRIS', count: tabCounts.qris },
-            { id: 'Transfer', label: 'Transfer', count: tabCounts.transfer },
-            { id: 'Hutang', label: 'Hutang / Kasbon', count: tabCounts.hutang },
-            { id: 'void', label: 'Void', count: tabCounts.voidCount },
-            { id: 'rekap_piutang', label: 'Rekap Piutang', count: debtGroups.length },
-            { id: 'batch', label: 'Produksi / Batch', count: batchHistory.length },
-            { id: 'restock', label: 'Restok & Stok', count: restockHistory.length },
-            { id: 'deleted_product', label: 'Produk Dihapus', count: deletedProductHistory.length },
-          ] as const
-        ).map((tab) => {
-          const active = txCategoryTab === tab.id;
-          return (
-            <button
-              key={tab.id}
-              type="button"
-              role="tab"
-              aria-selected={active}
-              onClick={() => {
-                setTxCategoryTab(tab.id);
-                setSalesPage(1);
-                setDebtPage(1);
-                setProductHistPage(1);
-              }}
-              className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold transition-all ${
-                active
-                  ? 'bg-[#2563EB] text-white shadow-xs'
-                  : 'border border-[#e2e8f0] bg-white/90 text-[#334155] hover:border-[#bfdbfe] hover:text-[#2563EB]'
-              }`}
-            >
-              <span>{tab.label}</span>
-              <span
-                className={`rounded-md px-1.5 py-0.5 text-[10px] font-bold tabular-nums ${
-                  active
-                    ? 'bg-white/20 text-white'
-                    : 'bg-[#f1f5f9] text-[#475569]'
-                }`}
-              >
-                {tab.count}
-              </span>
-            </button>
-          );
-        })}
-      </div>
-
-      {/* Neat Compact Borderless Filter Bar (Shown for Sales Tabs) */}
-      {!isProductHistoryTab && txCategoryTab !== 'rekap_piutang' && (
-        <div className="shrink-0 grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-7">
-          <div className="min-w-0">
-            <label htmlFor="h-search" className="mb-1 block text-[10px] font-bold uppercase tracking-wider text-[#64748b]">
-              Cari
-            </label>
-            <input
-              id="h-search"
-              value={filters.search}
-              onChange={(e) => {
-                setFilters((f) => ({ ...f, search: e.target.value }));
-                setSalesPage(1);
-              }}
-              placeholder="Nomor / produk..."
-              className="kf-filter-field h-9 w-full rounded-xl bg-white px-2.5 text-xs text-[#0f172a] placeholder:text-[#94a3b8] focus:outline-none"
-            />
-          </div>
-          <div className="min-w-0">
-            <label htmlFor="h-period" className="mb-1 block text-[10px] font-bold uppercase tracking-wider text-[#64748b]">
-              Periode
-            </label>
-            <CustomSelect
-              id="h-period"
-              value={filters.period}
-              onChange={(e) => {
-                const period = e.target.value as HistoryPeriodMode;
-                setFilters((f) => ({
-                  ...f,
-                  period,
-                  from: period !== 'custom' && period !== 'all' ? dayKey(nowIso()) : f.from,
-                  to: period !== 'custom' && period !== 'all' ? '' : f.to,
-                }));
-                setSalesPage(1);
-              }}
-              className="kf-filter-field h-9 w-full rounded-xl bg-white px-2.5 text-xs text-[#0f172a] focus:outline-none"
-            >
-              <option value="all">Semua waktu</option>
-              <option value="day">Harian</option>
-              <option value="week">Mingguan</option>
-              <option value="month">Bulanan</option>
-              <option value="year">Tahunan</option>
-              <option value="custom">Rentang kustom</option>
-            </CustomSelect>
-          </div>
-          <div className="min-w-0">
-            <label htmlFor="h-from" className="mb-1 block text-[10px] font-bold uppercase tracking-wider text-[#64748b]">
-              Dari
-            </label>
-            <input
-              id="h-from"
-              type="date"
-              value={filters.from}
-              onChange={(e) => {
-                setFilters((f) => ({ ...f, from: e.target.value }));
-                setSalesPage(1);
-              }}
-              className="kf-filter-field h-9 w-full rounded-xl bg-white px-2 text-xs text-[#0f172a] focus:outline-none"
-            />
-          </div>
-          <div className="min-w-0">
-            <label htmlFor="h-to" className="mb-1 block text-[10px] font-bold uppercase tracking-wider text-[#64748b]">
-              Sampai
-            </label>
-            <input
-              id="h-to"
-              type="date"
-              value={filters.to}
-              onChange={(e) => {
-                setFilters((f) => ({ ...f, to: e.target.value }));
-                setSalesPage(1);
-              }}
-              className="kf-filter-field h-9 w-full rounded-xl bg-white px-2 text-xs text-[#0f172a] focus:outline-none"
-            />
-          </div>
-          <div className="min-w-0">
-            <label htmlFor="h-method" className="mb-1 block text-[10px] font-bold uppercase tracking-wider text-[#64748b]">
-              Metode
-            </label>
-            <CustomSelect
-              id="h-method"
-              value={filters.method}
-              onChange={(e) => {
-                setFilters((f) => ({ ...f, method: e.target.value }));
-                setSalesPage(1);
-              }}
-              className="kf-filter-field h-9 w-full rounded-xl bg-white px-2.5 text-xs text-[#0f172a] focus:outline-none"
-            >
-              <option value="">Semua metode</option>
-              <option>Tunai</option>
-              <option>Transfer</option>
-              <option>QRIS</option>
-              <option>Hutang</option>
-            </CustomSelect>
-          </div>
-          <div className="min-w-0">
-            <label htmlFor="h-status" className="mb-1 block text-[10px] font-bold uppercase tracking-wider text-[#64748b]">
-              Status
-            </label>
-            <CustomSelect
-              id="h-status"
-              value={filters.status}
-              onChange={(e) => {
-                setFilters((f) => ({ ...f, status: e.target.value as '' | 'active' | 'void' }));
-                setSalesPage(1);
-              }}
-              className="kf-filter-field h-9 w-full rounded-xl bg-white px-2.5 text-xs text-[#0f172a] focus:outline-none"
-            >
-              <option value="">Semua status</option>
-              <option value="active">Selesai</option>
-              <option value="void">Void</option>
-            </CustomSelect>
-          </div>
-          <div className="min-w-0">
-            <label htmlFor="h-debt-status" className="mb-1 block text-[10px] font-bold uppercase tracking-wider text-[#64748b]">
-              Piutang
-            </label>
-            <CustomSelect
-              id="h-debt-status"
-              value={filters.debtStatus}
-              onChange={(e) => {
-                setFilters((f) => ({
-                  ...f,
-                  debtStatus: e.target.value as '' | 'Belum Lunas' | 'Sebagian' | 'Lunas',
-                }));
-                setSalesPage(1);
-              }}
-              className="kf-filter-field h-9 w-full rounded-xl bg-white px-2.5 text-xs text-[#0f172a] focus:outline-none"
-            >
-              <option value="">Semua</option>
-              <option>Belum Lunas</option>
-              <option>Sebagian</option>
-              <option>Lunas</option>
-            </CustomSelect>
-          </div>
+        <div className="min-w-0">
+          <label htmlFor="h-view-mode" className="mb-1 block text-[10px] font-bold uppercase tracking-wider text-[#64748b]">
+            Kategori
+          </label>
+          <CustomSelect
+            id="h-view-mode"
+            value={viewMode}
+            onChange={(e) => {
+              setViewMode(
+                e.target.value as
+                  | 'sales'
+                  | 'rekap_piutang'
+                  | 'batch'
+                  | 'restock'
+                  | 'deleted_product'
+              );
+              setSalesPage(1);
+              setDebtPage(1);
+              setProductHistPage(1);
+            }}
+            className="kf-filter-field h-9 w-full rounded-xl bg-white px-2.5 text-xs text-[#0f172a] focus:outline-none"
+          >
+            <option value="sales">Transaksi ({list.length})</option>
+            <option value="rekap_piutang">Rekap Piutang ({debtGroups.length})</option>
+            <option value="batch">Produksi / Batch ({batchHistory.length})</option>
+            <option value="restock">Restok &amp; Stok ({restockHistory.length})</option>
+            <option value="deleted_product">Produk Dihapus ({deletedProductHistory.length})</option>
+          </CustomSelect>
         </div>
-      )}
+
+        {isSalesView && (
+          <>
+            <div className="min-w-0">
+              <label htmlFor="h-search" className="mb-1 block text-[10px] font-bold uppercase tracking-wider text-[#64748b]">
+                Cari
+              </label>
+              <input
+                id="h-search"
+                value={filters.search}
+                onChange={(e) => {
+                  setFilters((f) => ({ ...f, search: e.target.value }));
+                  setSalesPage(1);
+                }}
+                placeholder="Nomor / produk..."
+                className="kf-filter-field h-9 w-full rounded-xl bg-white px-2.5 text-xs text-[#0f172a] placeholder:text-[#94a3b8] focus:outline-none"
+              />
+            </div>
+            <div className="min-w-0">
+              <label htmlFor="h-period" className="mb-1 block text-[10px] font-bold uppercase tracking-wider text-[#64748b]">
+                Periode
+              </label>
+              <CustomSelect
+                id="h-period"
+                value={filters.period}
+                onChange={(e) => {
+                  const period = e.target.value as HistoryPeriodMode;
+                  setFilters((f) => ({
+                    ...f,
+                    period,
+                    from: period !== 'custom' && period !== 'all' ? dayKey(nowIso()) : f.from,
+                    to: period !== 'custom' && period !== 'all' ? '' : f.to,
+                  }));
+                  setSalesPage(1);
+                }}
+                className="kf-filter-field h-9 w-full rounded-xl bg-white px-2.5 text-xs text-[#0f172a] focus:outline-none"
+              >
+                <option value="all">Semua waktu</option>
+                <option value="day">Harian</option>
+                <option value="week">Mingguan</option>
+                <option value="month">Bulanan</option>
+                <option value="year">Tahunan</option>
+                <option value="custom">Rentang kustom</option>
+              </CustomSelect>
+            </div>
+            <div className="min-w-0">
+              <label htmlFor="h-from" className="mb-1 block text-[10px] font-bold uppercase tracking-wider text-[#64748b]">
+                Dari
+              </label>
+              <input
+                id="h-from"
+                type="date"
+                value={filters.from}
+                onChange={(e) => {
+                  setFilters((f) => ({ ...f, from: e.target.value }));
+                  setSalesPage(1);
+                }}
+                className="kf-filter-field h-9 w-full rounded-xl bg-white px-2 text-xs text-[#0f172a] focus:outline-none"
+              />
+            </div>
+            <div className="min-w-0">
+              <label htmlFor="h-to" className="mb-1 block text-[10px] font-bold uppercase tracking-wider text-[#64748b]">
+                Sampai
+              </label>
+              <input
+                id="h-to"
+                type="date"
+                value={filters.to}
+                onChange={(e) => {
+                  setFilters((f) => ({ ...f, to: e.target.value }));
+                  setSalesPage(1);
+                }}
+                className="kf-filter-field h-9 w-full rounded-xl bg-white px-2 text-xs text-[#0f172a] focus:outline-none"
+              />
+            </div>
+            <div className="min-w-0">
+              <label htmlFor="h-method" className="mb-1 block text-[10px] font-bold uppercase tracking-wider text-[#64748b]">
+                Metode
+              </label>
+              <CustomSelect
+                id="h-method"
+                value={filters.method}
+                onChange={(e) => {
+                  setFilters((f) => ({ ...f, method: e.target.value }));
+                  setSalesPage(1);
+                }}
+                className="kf-filter-field h-9 w-full rounded-xl bg-white px-2.5 text-xs text-[#0f172a] focus:outline-none"
+              >
+                <option value="">Semua metode</option>
+                <option value="Tunai">Tunai</option>
+                <option value="Transfer">Transfer</option>
+                <option value="QRIS">QRIS</option>
+                <option value="Hutang">Hutang / Kasbon</option>
+              </CustomSelect>
+            </div>
+            <div className="min-w-0">
+              <label htmlFor="h-status" className="mb-1 block text-[10px] font-bold uppercase tracking-wider text-[#64748b]">
+                Status
+              </label>
+              <CustomSelect
+                id="h-status"
+                value={filters.status}
+                onChange={(e) => {
+                  setFilters((f) => ({ ...f, status: e.target.value as '' | 'active' | 'void' }));
+                  setSalesPage(1);
+                }}
+                className="kf-filter-field h-9 w-full rounded-xl bg-white px-2.5 text-xs text-[#0f172a] focus:outline-none"
+              >
+                <option value="">Semua status</option>
+                <option value="active">Selesai</option>
+                <option value="void">Void</option>
+              </CustomSelect>
+            </div>
+            <div className="min-w-0">
+              <label htmlFor="h-debt-status" className="mb-1 block text-[10px] font-bold uppercase tracking-wider text-[#64748b]">
+                Piutang
+              </label>
+              <CustomSelect
+                id="h-debt-status"
+                value={filters.debtStatus}
+                onChange={(e) => {
+                  setFilters((f) => ({
+                    ...f,
+                    debtStatus: e.target.value as '' | 'Belum Lunas' | 'Sebagian' | 'Lunas',
+                  }));
+                  setSalesPage(1);
+                }}
+                className="kf-filter-field h-9 w-full rounded-xl bg-white px-2.5 text-xs text-[#0f172a] focus:outline-none"
+              >
+                <option value="">Semua</option>
+                <option>Belum Lunas</option>
+                <option>Sebagian</option>
+                <option>Lunas</option>
+              </CustomSelect>
+            </div>
+          </>
+        )}
+      </div>
 
       {exportStatus && (
         <p role="status" aria-live="polite" className="shrink-0 text-[11px] font-medium text-[#2563EB]">
@@ -799,7 +747,7 @@ export function HistoryPage({
       )}
 
       {/* Compact 6-Card Distinct Pastel KPI Summary Strip */}
-      {!isProductHistoryTab && txCategoryTab !== 'rekap_piutang' && (
+      {isSalesView && (
         <div className="shrink-0 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
           {[
             { label: 'Transaksi Aktif', sub: 'Non-void', val: String(summary.count), bg: '#F0F7FF', border: '#DBEAFE', valColor: '#1D4ED8' },
@@ -831,7 +779,7 @@ export function HistoryPage({
         </div>
       )}
 
-      {txCategoryTab !== 'rekap_piutang' && !isProductHistoryTab && (
+      {isSalesView && (
       <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-[#e2e8f0] bg-white shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
         <div className="kf-scrollbar min-h-0 flex-1 overflow-auto">
         <table className="w-full min-w-[1320px] border-collapse text-left">
@@ -999,14 +947,14 @@ export function HistoryPage({
         <TablePagination
           page={safeSalesPage}
           pageSize={SALES_PAGE_SIZE}
-          totalItems={categorizedList.length}
+          totalItems={list.length}
           onPageChange={setSalesPage}
         />
       </div>
       )}
 
       {/* Rekap Hutang Customer */}
-      {txCategoryTab === 'rekap_piutang' && (
+      {viewMode === 'rekap_piutang' && (
       <div className="overflow-hidden rounded-2xl border border-[#e2e8f0] bg-white shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
         <div className="flex flex-wrap items-center justify-between gap-3 p-5 pb-3">
           <h3 className="text-[15px] font-bold tracking-tight text-[#0f172a]">
@@ -1125,7 +1073,7 @@ export function HistoryPage({
       )}
 
       {/* Riwayat Produksi / Batch */}
-      {txCategoryTab === 'batch' && (
+      {viewMode === 'batch' && (
         <div className="overflow-hidden rounded-2xl border border-[#e2e8f0] bg-white shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
           <div className="p-5 pb-3">
             <h3 className="text-[15px] font-bold tracking-tight text-[#0f172a]">
@@ -1206,7 +1154,7 @@ export function HistoryPage({
       )}
 
       {/* Riwayat Penambahan & Penyesuaian Stok */}
-      {txCategoryTab === 'restock' && (
+      {viewMode === 'restock' && (
         <div className="overflow-hidden rounded-2xl border border-[#e2e8f0] bg-white shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
           <div className="p-5 pb-3">
             <h3 className="text-[15px] font-bold tracking-tight text-[#0f172a]">
@@ -1298,7 +1246,7 @@ export function HistoryPage({
       )}
 
       {/* Arsip Produk yang Pernah Dihapus */}
-      {txCategoryTab === 'deleted_product' && (
+      {viewMode === 'deleted_product' && (
         <div className="overflow-hidden rounded-2xl border border-[#e2e8f0] bg-white shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
           <div className="p-5 pb-3">
             <h3 className="text-[15px] font-bold tracking-tight text-[#0f172a]">
@@ -1385,7 +1333,8 @@ export function HistoryPage({
               <button
                 type="button"
                 onClick={() => {
-                  setTxCategoryTab('void');
+                  setViewMode('sales');
+                  setFilters((f) => ({ ...f, status: 'void' }));
                   setSalesPage(1);
                   setPrintModalOpen(false);
                 }}
