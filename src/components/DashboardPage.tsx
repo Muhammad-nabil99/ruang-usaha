@@ -283,11 +283,14 @@ export function DashboardPage({
       {/* Unified 3-Column Financial Panel: Kas | Pengeluaran | Pemasukan (Auto-fit responsive) */}
       <div className="overflow-hidden rounded-3xl glass-surface-strong flex flex-col lg:flex-[1.48] lg:min-h-0">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 divide-y divide-[#2563EB]/10 lg:divide-x lg:divide-y-0 lg:flex-1 lg:min-h-0">
-          {/* Column 1: Kas */}
-          <div className="flex flex-col justify-between min-w-0 min-h-0 bg-white/35 p-3.5 xl:p-4 gap-2">
+          {/* Column 1: Kas — Soft Ice Blue */}
+          <div
+            style={{ backgroundColor: '#F0F7FF' }}
+            className="flex flex-col justify-between min-w-0 min-h-0 p-3.5 xl:p-4 gap-2"
+          >
             <div>
-              <div className="flex items-center justify-between gap-2 pb-2 border-b border-[#2563EB]/10">
-                <h3 className="font-display text-sm xl:text-[15px] font-bold tracking-tight text-[#0F172A]">Kas</h3>
+              <div className="flex items-center justify-between gap-2 pb-2 border-b border-[#2563EB]/15">
+                <h3 className="font-display text-[15px] xl:text-base font-extrabold tracking-tight text-[#0F172A]">Kas</h3>
                 <button
                   type="button"
                   onClick={() => onNavigate('finance')}
@@ -359,11 +362,14 @@ export function DashboardPage({
             </div>
           </div>
 
-          {/* Column 2: Pengeluaran */}
-          <div className="flex flex-col justify-between min-w-0 min-h-0 bg-white/45 p-3.5 xl:p-4 gap-2">
+          {/* Column 2: Pengeluaran — Soft Rose */}
+          <div
+            style={{ backgroundColor: '#FFF5F6' }}
+            className="flex flex-col justify-between min-w-0 min-h-0 p-3.5 xl:p-4 gap-2"
+          >
             <div>
-              <div className="flex items-center justify-between gap-2 pb-2 border-b border-[#2563EB]/10">
-                <h3 className="font-display text-sm xl:text-[15px] font-bold tracking-tight text-[#0F172A]">
+              <div className="flex items-center justify-between gap-2 pb-2 border-b border-[#E11D48]/15">
+                <h3 className="font-display text-[15px] xl:text-base font-extrabold tracking-tight text-[#0F172A]">
                   Pengeluaran
                 </h3>
                 <button
@@ -456,11 +462,14 @@ export function DashboardPage({
             </div>
           </div>
 
-          {/* Column 3: Pemasukan */}
-          <div className="flex flex-col justify-between min-w-0 min-h-0 md:col-span-2 lg:col-span-1 bg-[#EFF6FF]/40 p-3.5 xl:p-4 gap-2">
+          {/* Column 3: Pemasukan — Soft Mint Teal */}
+          <div
+            style={{ backgroundColor: '#F0FDF9' }}
+            className="flex flex-col justify-between min-w-0 min-h-0 md:col-span-2 lg:col-span-1 p-3.5 xl:p-4 gap-2"
+          >
             <div>
-              <div className="flex items-center justify-between gap-2 pb-2 border-b border-[#2563EB]/10">
-                <h3 className="font-display text-sm xl:text-[15px] font-bold tracking-tight text-[#0F172A]">
+              <div className="flex items-center justify-between gap-2 pb-2 border-b border-[#0D9488]/15">
+                <h3 className="font-display text-[15px] xl:text-base font-extrabold tracking-tight text-[#0F172A]">
                   Pemasukan
                 </h3>
                 <button
@@ -548,14 +557,15 @@ export function DashboardPage({
 
       {/* Bottom Operational Strip: Perlu Perhatian | Sering/Jarang Terjual | Transaksi Terbaru */}
       <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2 lg:grid-cols-3 lg:flex-[0.58] lg:min-h-0">
-        {/* Perlu perhatian */}
+        {/* Perlu perhatian — Soft Amber */}
         <div
           id="dashboard-attention-card"
-          className="flex flex-col min-w-0 min-h-0 overflow-hidden rounded-2xl glass-surface p-3.5 xl:p-4"
+          style={{ backgroundColor: '#FFFBEB', borderColor: '#FEF3C7' }}
+          className="flex flex-col min-w-0 min-h-0 overflow-hidden rounded-2xl border p-3.5 xl:p-4 shadow-xs"
         >
-          <div className="mb-2 shrink-0 flex items-center justify-between gap-2 border-b border-[#2563EB]/10 pb-2">
+          <div className="mb-2 shrink-0 flex items-center justify-between gap-2 border-b border-[#D97706]/15 pb-2">
             <div className="flex items-center gap-2">
-              <h3 className="font-display text-sm xl:text-[15px] font-bold tracking-tight text-[#0F172A]">
+              <h3 className="font-display text-[15px] xl:text-base font-extrabold tracking-tight text-[#0F172A]">
                 Perlu perhatian
               </h3>
               <span className="inline-flex h-5 min-w-[20px] items-center justify-center rounded-md bg-[#DBEAFE] px-1.5 font-mono-num text-[11px] font-bold text-[#1D4ED8]">
@@ -655,32 +665,40 @@ export function DashboardPage({
           )}
         </div>
 
-        {/* Performa Produk: Sering Terjual & Jarang Terjual */}
-        <div className="flex flex-col min-w-0 min-h-0 overflow-hidden rounded-2xl glass-surface p-3.5 xl:p-4">
-          <div className="mb-2 shrink-0 flex items-center justify-between gap-2 border-b border-[#2563EB]/10 pb-2">
-            <div className="inline-flex items-center gap-1">
-              <button
-                type="button"
-                onClick={() => setVelocityTab('fast')}
-                className={`rounded-lg px-2 py-0.5 text-[11px] font-bold transition-colors ${
-                  velocityTab === 'fast'
-                    ? 'bg-[#2563EB] text-white'
-                    : 'text-[#0F172A]/65 hover:bg-[#EFF6FF] hover:text-[#2563EB]'
-                }`}
-              >
-                Sering Terjual
-              </button>
-              <button
-                type="button"
-                onClick={() => setVelocityTab('slow')}
-                className={`rounded-lg px-2 py-0.5 text-[11px] font-bold transition-colors ${
-                  velocityTab === 'slow'
-                    ? 'bg-[#2563EB] text-white'
-                    : 'text-[#0F172A]/65 hover:bg-[#EFF6FF] hover:text-[#2563EB]'
-                }`}
-              >
-                Jarang Terjual
-              </button>
+        {/* Performa Produk: Sering Terjual & Jarang Terjual — Soft Ice Blue */}
+        <div
+          style={{ backgroundColor: '#F0F7FF', borderColor: '#DBEAFE' }}
+          className="flex flex-col min-w-0 min-h-0 overflow-hidden rounded-2xl border p-3.5 xl:p-4 shadow-xs"
+        >
+          <div className="mb-2 shrink-0 flex items-center justify-between gap-2 border-b border-[#2563EB]/15 pb-2">
+            <div className="flex items-center gap-2 min-w-0">
+              <h3 className="font-display text-[15px] xl:text-base font-extrabold tracking-tight text-[#0F172A] truncate">
+                {velocityTab === 'fast' ? 'Sering Terjual' : 'Jarang Terjual'}
+              </h3>
+              <div className="inline-flex shrink-0 items-center gap-0.5 rounded-lg bg-white/80 p-0.5">
+                <button
+                  type="button"
+                  onClick={() => setVelocityTab('fast')}
+                  className={`rounded-md px-1.5 py-0.5 text-[10px] font-bold transition-colors ${
+                    velocityTab === 'fast'
+                      ? 'bg-[#2563EB] text-white'
+                      : 'text-[#0F172A]/65 hover:text-[#2563EB]'
+                  }`}
+                >
+                  Sering
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setVelocityTab('slow')}
+                  className={`rounded-md px-1.5 py-0.5 text-[10px] font-bold transition-colors ${
+                    velocityTab === 'slow'
+                      ? 'bg-[#2563EB] text-white'
+                      : 'text-[#0F172A]/65 hover:text-[#2563EB]'
+                  }`}
+                >
+                  Jarang
+                </button>
+              </div>
             </div>
             <button
               type="button"
@@ -746,10 +764,13 @@ export function DashboardPage({
           )}
         </div>
 
-        {/* Transaksi terbaru */}
-        <div className="flex flex-col min-w-0 min-h-0 overflow-hidden rounded-2xl glass-surface p-3.5 xl:p-4">
-          <div className="mb-2 shrink-0 flex items-center justify-between gap-2 border-b border-[#2563EB]/10 pb-2">
-            <h3 className="font-display text-sm xl:text-[15px] font-bold tracking-tight text-[#0F172A]">
+        {/* Transaksi terbaru — Soft Lavender */}
+        <div
+          style={{ backgroundColor: '#F5F3FF', borderColor: '#EDE9FE' }}
+          className="flex flex-col min-w-0 min-h-0 overflow-hidden rounded-2xl border p-3.5 xl:p-4 shadow-xs"
+        >
+          <div className="mb-2 shrink-0 flex items-center justify-between gap-2 border-b border-[#7C3AED]/15 pb-2">
+            <h3 className="font-display text-[15px] xl:text-base font-extrabold tracking-tight text-[#0F172A]">
               Transaksi terbaru
             </h3>
             <button

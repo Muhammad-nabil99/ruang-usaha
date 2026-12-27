@@ -461,27 +461,31 @@ export function ReportsPage({
         </p>
       )}
 
-      {/* Compact 8-KPI Summary Strip */}
-      <div className="shrink-0 grid grid-cols-2 gap-1.5 sm:grid-cols-4 lg:grid-cols-8">
+      {/* Compact 8-KPI Distinct Pastel Summary Strip */}
+      <div className="shrink-0 grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-8">
         {[
-          ['Transaksi', String(stats.ss.length), 'text-[#0f172a]'],
-          ['Terjual', `${stats.qty} unit`, 'text-[#0f172a]'],
-          ['Belanja Stok', money(restockAndBatchCost), 'text-[#db2777]'],
-          ['Nilai Aset', money(c.asset), 'text-[#0f172a]'],
-          ['Omzet', money(stats.revenue), 'text-[#2563eb]'],
-          ['HPP', money(stats.cost), 'text-[#0f172a]'],
-          ['Operasional', money(stats.ops), 'text-[#db2777]'],
-          ['Laba Bersih', money(stats.revenue - stats.cost - stats.ops), 'text-[#2563eb]'],
-        ].map(([label, val, colorCls]) => (
+          { label: 'Transaksi', val: String(stats.ss.length), bg: '#F0F7FF', border: '#DBEAFE', valColor: '#1D4ED8' },
+          { label: 'Terjual', val: `${stats.qty} unit`, bg: '#EEF2FF', border: '#E0E7FF', valColor: '#4338CA' },
+          { label: 'Belanja Stok', val: money(restockAndBatchCost), bg: '#FFF7ED', border: '#FFEDD5', valColor: '#C2410C' },
+          { label: 'Nilai Aset', val: money(c.asset), bg: '#F0FDF4', border: '#DCFCE7', valColor: '#15803D' },
+          { label: 'Omzet', val: money(stats.revenue), bg: '#F0FDFA', border: '#CCFBF1', valColor: '#0F766E' },
+          { label: 'HPP', val: money(stats.cost), bg: '#F5F3FF', border: '#EDE9FE', valColor: '#6D28D9' },
+          { label: 'Operasional', val: money(stats.ops), bg: '#FFF1F2', border: '#FFE4E6', valColor: '#BE123C' },
+          { label: 'Laba Bersih', val: money(stats.revenue - stats.cost - stats.ops), bg: '#FEFCE8', border: '#FEF3C7', valColor: '#B45309' },
+        ].map((card) => (
           <div
-            key={label}
-            className="rounded-xl border border-[#e2e8f0] bg-white px-2.5 py-2 shadow-2xs"
+            key={card.label}
+            style={{ backgroundColor: card.bg, borderColor: card.border }}
+            className="rounded-xl border px-3 py-2.5 shadow-2xs"
           >
-            <span className="block truncate text-[10px] font-medium text-[#64748b]">
-              {label}
-            </span>
-            <strong className={`font-mono-num text-xs sm:text-[13px] font-bold ${colorCls}`}>
-              {val}
+            <h4 className="block truncate text-xs font-bold tracking-tight text-[#0F172A]">
+              {card.label}
+            </h4>
+            <strong
+              style={{ color: card.valColor }}
+              className="mt-1 block truncate font-mono-num text-[13px] font-extrabold"
+            >
+              {card.val}
             </strong>
           </div>
         ))}

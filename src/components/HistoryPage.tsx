@@ -798,25 +798,34 @@ export function HistoryPage({
         </p>
       )}
 
-      {/* Compact KPI Summary Strip */}
+      {/* Compact 6-Card Distinct Pastel KPI Summary Strip */}
       {!isProductHistoryTab && txCategoryTab !== 'rekap_piutang' && (
         <div className="shrink-0 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
           {[
-            ['Transaksi aktif', String(summary.count), 'text-[#0f172a]'],
-            ['Produk terjual', String(summary.qty), 'text-[#0f172a]'],
-            ['Pemasukan diterima', money(summary.revenue), 'text-[#2563eb]'],
-            ['Piutang Customer', money(summary.receivable), 'text-[#db2777]'],
-            ['HPP', money(summary.cost), 'text-[#0f172a]'],
-            ['Laba bersih*', money(summary.profit), 'text-[#2563eb]'],
-          ].map(([label, val, colorCls]) => (
+            { label: 'Transaksi Aktif', sub: 'Non-void', val: String(summary.count), bg: '#F0F7FF', border: '#DBEAFE', valColor: '#1D4ED8' },
+            { label: 'Produk Terjual', sub: 'Total unit', val: String(summary.qty), bg: '#EEF2FF', border: '#E0E7FF', valColor: '#4338CA' },
+            { label: 'Pemasukan Diterima', sub: 'Kas masuk', val: money(summary.revenue), bg: '#F0FDFA', border: '#CCFBF1', valColor: '#0F766E' },
+            { label: 'Piutang Customer', sub: 'Belum lunas', val: money(summary.receivable), bg: '#FFF1F2', border: '#FFE4E6', valColor: '#BE123C' },
+            { label: 'HPP', sub: 'Modal terjual', val: money(summary.cost), bg: '#F5F3FF', border: '#EDE9FE', valColor: '#6D28D9' },
+            { label: 'Laba Bersih*', sub: 'Estimasi margin', val: money(summary.profit), bg: '#F0FDF4', border: '#DCFCE7', valColor: '#15803D' },
+          ].map((card) => (
             <div
-              key={label}
-              className="rounded-xl border border-[#e2e8f0] bg-white px-3 py-2 shadow-2xs"
+              key={card.label}
+              style={{ backgroundColor: card.bg, borderColor: card.border }}
+              className="rounded-xl border px-3 py-2 shadow-2xs"
             >
+              <h4 className="block truncate text-xs font-extrabold tracking-tight text-[#0F172A]">
+                {card.label}
+              </h4>
               <span className="block truncate text-[10px] font-medium text-[#64748b]">
-                {label}
+                {card.sub}
               </span>
-              <strong className={`font-mono-num text-sm font-bold ${colorCls}`}>{val}</strong>
+              <strong
+                style={{ color: card.valColor }}
+                className="mt-0.5 block truncate font-mono-num text-sm font-extrabold"
+              >
+                {card.val}
+              </strong>
             </div>
           ))}
         </div>

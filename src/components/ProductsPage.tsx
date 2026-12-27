@@ -1200,129 +1200,26 @@ export function ProductsPage({
         </div>
       </Modal>
 
-      {/* Compact Unified 4-Card Strip: Sering Terjual | Jarang Terjual | Total Terjual | Stok Menipis */}
-      {(() => {
-        const velocity = productSalesVelocity(rows);
-        const fastList = velocity.fastMoving.slice(0, 2);
-        const slowList = velocity.slowMoving.slice(0, 2);
-        return (
-          <div className="shrink-0 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
-            {/* Sering Terjual */}
-            <div className="rounded-2xl border border-[#e2e8f0] bg-white px-3.5 py-2.5 shadow-2xs">
-              <div className="mb-1.5 flex items-center justify-between gap-2">
-                <span className="text-[11px] font-bold text-[#0f172a]">Sering Terjual</span>
-                <span className="rounded-md bg-[#DBEAFE] px-1.5 py-0.5 text-[9.5px] font-bold text-[#1D4ED8]">
-                  Terlaris
-                </span>
-              </div>
-              {fastList.length === 0 ? (
-                <p className="text-[11px] text-[#64748b]">Belum ada penjualan.</p>
-              ) : (
-                <div className="space-y-1">
-                  {fastList.map((item, idx) => (
-                    <button
-                      key={item.product.ref_id}
-                      type="button"
-                      onClick={() => {
-                        setSearch(item.product.name);
-                        setProductsPage(1);
-                      }}
-                      className="flex w-full items-center justify-between gap-2 rounded-md px-1 py-0.5 text-left hover:bg-[#EFF6FF] transition-colors"
-                    >
-                      <span className="truncate text-[11px] font-semibold text-[#0f172a]">
-                        #{idx + 1} {toTitleCase(item.product.name)}
-                      </span>
-                      <span className="shrink-0 font-mono-num text-[11px] font-bold text-[#2563EB]">
-                        {units(item.soldQty)}
-                      </span>
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
-
-            {/* Jarang Terjual */}
-            <div className="rounded-2xl border border-[#e2e8f0] bg-white px-3.5 py-2.5 shadow-2xs">
-              <div className="mb-1.5 flex items-center justify-between gap-2">
-                <span className="text-[11px] font-bold text-[#0f172a]">Jarang Terjual</span>
-                <span className="rounded-md bg-[#FEF3C7] px-1.5 py-0.5 text-[9.5px] font-bold text-[#B45309]">
-                  Slow-Moving
-                </span>
-              </div>
-              {slowList.length === 0 ? (
-                <p className="text-[11px] text-[#64748b]">Belum ada data.</p>
-              ) : (
-                <div className="space-y-1">
-                  {slowList.map((item, idx) => (
-                    <button
-                      key={item.product.ref_id}
-                      type="button"
-                      onClick={() => {
-                        setSearch(item.product.name);
-                        setProductsPage(1);
-                      }}
-                      className="flex w-full items-center justify-between gap-2 rounded-md px-1 py-0.5 text-left hover:bg-[#FFFBEB] transition-colors"
-                    >
-                      <span className="truncate text-[11px] font-semibold text-[#0f172a]">
-                        #{idx + 1} {toTitleCase(item.product.name)}
-                      </span>
-                      <span className="shrink-0 font-mono-num text-[11px] font-bold text-[#D97706]">
-                        {units(item.soldQty)} terjual
-                      </span>
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
-
-            {/* Total Unit Terjual */}
-            <div className="rounded-2xl border border-[#e2e8f0] bg-white px-3.5 py-2.5 shadow-2xs flex flex-col justify-between">
-              <span className="block text-[11px] font-medium text-[#64748b]">
-                Total Unit Terjual
-              </span>
-              <strong className="font-mono-num text-base font-bold text-[#0f172a]">
-                {units(totalSoldFiltered)} unit
-              </strong>
-              <span className="block truncate text-[11px] text-[#64748b]">
-                Dari {rankedProducts.length} produk aktif
-              </span>
-            </div>
-
-            {/* Stok Menipis */}
-            <div className="rounded-2xl border border-[#e2e8f0] bg-white px-3.5 py-2.5 shadow-2xs flex flex-col justify-between">
-              <span className="block text-[11px] font-medium text-[#64748b]">
-                Stok Menipis (&lt; 5 unit)
-              </span>
-              <strong
-                className={`font-mono-num text-base font-bold ${
-                  lowStockCount > 0 ? 'text-[#db2777]' : 'text-[#2563eb]'
-                }`}
-              >
-                {lowStockCount} produk
-              </strong>
-              <span className="block truncate text-[11px] text-[#64748b]">
-                {lowStockTopItem
-                  ? `Prioritas: ${toTitleCase(lowStockTopItem.product.name)}`
-                  : 'Semua stok aman'}
-              </span>
-            </div>
-          </div>
-        );
-      })()}
-
+      {/* Filter Bar Dipindah ke Paling Atas */}
       <div className="shrink-0 flex flex-wrap items-center gap-2">
         <input
           value={search}
-          onChange={(e) => setSearch(e.target.value)}
+          onChange={(e) => {
+            setSearch(e.target.value);
+            setProductsPage(1);
+          }}
           aria-label="Cari produk"
           placeholder="Cari nama produk..."
-          className="kf-filter-field min-h-[40px] w-full max-w-[240px] rounded-xl bg-white px-3 py-2 text-sm text-[#0f172a] placeholder:text-[#94a3b8] focus:outline-none"
+          className="kf-filter-field h-9 w-full max-w-[230px] rounded-xl bg-white px-3 text-xs text-[#0f172a] placeholder:text-[#94a3b8] focus:outline-none"
         />
         <CustomSelect
           value={categoryFilter}
-          onChange={(e) => setCategoryFilter(e.target.value)}
+          onChange={(e) => {
+            setCategoryFilter(e.target.value);
+            setProductsPage(1);
+          }}
           aria-label="Filter kategori"
-          className="kf-filter-field min-h-[40px] w-full max-w-[230px] rounded-xl bg-white px-3 py-2 text-sm text-[#0f172a] focus:outline-none"
+          className="kf-filter-field h-9 w-full max-w-[215px] rounded-xl bg-white px-3 text-xs text-[#0f172a] focus:outline-none"
         >
           <option value="">Semua kategori</option>
           {CATEGORY_GROUPS.map((groupName) => (
@@ -1357,7 +1254,7 @@ export function ProductsPage({
             )
           }
           aria-label="Urutkan peringkat stok"
-          className="kf-filter-field min-h-[40px] w-full max-w-[260px] rounded-xl bg-white px-3 py-2 text-sm font-semibold text-[#0f172a] focus:outline-none"
+          className="kf-filter-field h-9 w-full max-w-[250px] rounded-xl bg-white px-3 text-xs font-semibold text-[#0f172a] focus:outline-none"
         >
           <option value="sales_desc">Ranking: Penjualan Tertinggi → Terendah</option>
           <option value="sales_asc">Ranking: Penjualan Terendah → Tertinggi</option>
@@ -1365,27 +1262,157 @@ export function ProductsPage({
           <option value="stock_asc">Stok Saat Ini: Tersedikit → Terbanyak</option>
           <option value="name_asc">Nama Produk: A → Z</option>
         </CustomSelect>
-        <label htmlFor="stock-from" className="text-xs font-semibold text-[#64748b] ml-1">
-          Dari tanggal
+        <label htmlFor="stock-from" className="text-[11px] font-semibold text-[#64748b] ml-1">
+          Dari
         </label>
         <input
           id="stock-from"
           type="date"
           value={stockFrom}
           onChange={(e) => setStockFrom(e.target.value)}
-          className="kf-filter-field min-h-[40px] rounded-xl bg-white px-3 py-2 text-sm text-[#0f172a] focus:outline-none"
+          className="kf-filter-field h-9 rounded-xl bg-white px-2.5 text-xs text-[#0f172a] focus:outline-none"
         />
-        <label htmlFor="stock-to" className="text-xs font-semibold text-[#64748b] ml-1">
-          Sampai tanggal
+        <label htmlFor="stock-to" className="text-[11px] font-semibold text-[#64748b] ml-1">
+          Sampai
         </label>
         <input
           id="stock-to"
           type="date"
           value={stockTo}
           onChange={(e) => setStockTo(e.target.value)}
-          className="kf-filter-field min-h-[40px] rounded-xl bg-white px-3 py-2 text-sm text-[#0f172a] focus:outline-none"
+          className="kf-filter-field h-9 rounded-xl bg-white px-2.5 text-xs text-[#0f172a] focus:outline-none"
         />
       </div>
+
+      {/* Compact Unified 4-Card Pastel Strip with Clear Heading Hierarchy */}
+      {(() => {
+        const velocity = productSalesVelocity(rows);
+        const fastList = velocity.fastMoving.slice(0, 2);
+        const slowList = velocity.slowMoving.slice(0, 2);
+        return (
+          <div className="shrink-0 grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
+            {/* Sering Terjual — Ice Blue */}
+            <div
+              style={{ backgroundColor: '#F0F7FF', borderColor: '#DBEAFE' }}
+              className="rounded-2xl border px-3.5 py-2.5 shadow-2xs"
+            >
+              <div className="mb-1.5 flex items-center justify-between gap-2">
+                <h3 className="text-sm font-extrabold tracking-tight text-[#0f172a]">
+                  Sering Terjual
+                </h3>
+                <span className="rounded-md bg-[#DBEAFE] px-1.5 py-0.5 text-[10px] font-bold text-[#1D4ED8]">
+                  Terlaris
+                </span>
+              </div>
+              {fastList.length === 0 ? (
+                <p className="text-[11px] text-[#64748b]">Belum ada penjualan.</p>
+              ) : (
+                <div className="space-y-1">
+                  {fastList.map((item, idx) => (
+                    <button
+                      key={item.product.ref_id}
+                      type="button"
+                      onClick={() => {
+                        setSearch(item.product.name);
+                        setProductsPage(1);
+                      }}
+                      className="flex w-full items-center justify-between gap-2 rounded-md px-1 py-0.5 text-left hover:bg-white/70 transition-colors"
+                    >
+                      <span className="truncate text-[11px] font-semibold text-[#334155]">
+                        #{idx + 1} {toTitleCase(item.product.name)}
+                      </span>
+                      <span className="shrink-0 font-mono-num text-[11px] font-bold text-[#2563EB]">
+                        {units(item.soldQty)}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* Jarang Terjual — Soft Amber */}
+            <div
+              style={{ backgroundColor: '#FEFCE8', borderColor: '#FEF3C7' }}
+              className="rounded-2xl border px-3.5 py-2.5 shadow-2xs"
+            >
+              <div className="mb-1.5 flex items-center justify-between gap-2">
+                <h3 className="text-sm font-extrabold tracking-tight text-[#0f172a]">
+                  Jarang Terjual
+                </h3>
+                <span className="rounded-md bg-[#FEF3C7] px-1.5 py-0.5 text-[10px] font-bold text-[#B45309]">
+                  Slow-Moving
+                </span>
+              </div>
+              {slowList.length === 0 ? (
+                <p className="text-[11px] text-[#64748b]">Belum ada data.</p>
+              ) : (
+                <div className="space-y-1">
+                  {slowList.map((item, idx) => (
+                    <button
+                      key={item.product.ref_id}
+                      type="button"
+                      onClick={() => {
+                        setSearch(item.product.name);
+                        setProductsPage(1);
+                      }}
+                      className="flex w-full items-center justify-between gap-2 rounded-md px-1 py-0.5 text-left hover:bg-white/70 transition-colors"
+                    >
+                      <span className="truncate text-[11px] font-semibold text-[#334155]">
+                        #{idx + 1} {toTitleCase(item.product.name)}
+                      </span>
+                      <span className="shrink-0 font-mono-num text-[11px] font-bold text-[#B45309]">
+                        {units(item.soldQty)} terjual
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* Total Unit Terjual — Mint Green */}
+            <div
+              style={{ backgroundColor: '#F0FDF4', borderColor: '#DCFCE7' }}
+              className="flex flex-col justify-between rounded-2xl border px-3.5 py-2.5 shadow-2xs"
+            >
+              <div>
+                <h3 className="text-sm font-extrabold tracking-tight text-[#0f172a]">
+                  Total Unit Terjual
+                </h3>
+                <span className="block truncate text-[10.5px] font-medium text-[#64748b]">
+                  Dari {rankedProducts.length} produk aktif
+                </span>
+              </div>
+              <strong className="mt-1.5 font-mono-num text-base font-extrabold text-[#15803D]">
+                {units(totalSoldFiltered)} unit
+              </strong>
+            </div>
+
+            {/* Stok Menipis — Soft Rose */}
+            <div
+              style={{ backgroundColor: '#FFF1F2', borderColor: '#FFE4E6' }}
+              className="flex flex-col justify-between rounded-2xl border px-3.5 py-2.5 shadow-2xs"
+            >
+              <div>
+                <h3 className="text-sm font-extrabold tracking-tight text-[#0f172a]">
+                  Stok Menipis
+                </h3>
+                <span className="block truncate text-[10.5px] font-medium text-[#64748b]">
+                  {lowStockTopItem
+                    ? `Prioritas: ${toTitleCase(lowStockTopItem.product.name)}`
+                    : 'Ambang < 5 unit · Aman'}
+                </span>
+              </div>
+              <strong
+                className={`mt-1.5 font-mono-num text-base font-extrabold ${
+                  lowStockCount > 0 ? 'text-[#BE123C]' : 'text-[#2563EB]'
+                }`}
+              >
+                {lowStockCount} produk
+              </strong>
+            </div>
+          </div>
+        );
+      })()}
 
       <div className="shrink-0 flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#6b7280]">
         <span className="font-semibold text-[#111827]">Indikator Status Stok:</span>

@@ -150,19 +150,56 @@ export function DebtsPage({ rows, busy, onCreate, onToast }: DebtsPageProps) {
 
       <div className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
         {[
-          ['Total tagihan', money(totalBill)],
-          ['Sudah dibayar', money(totalPaid)],
-          ['Sisa hutang', money(totalRemaining)],
-          ['Lewat jatuh tempo', `${overdueCount} tagihan`],
-        ].map(([label, val]) => (
+          {
+            label: 'Total Tagihan',
+            sub: 'Keseluruhan hutang supplier',
+            val: money(totalBill),
+            bg: '#F0F7FF',
+            border: '#DBEAFE',
+            valColor: '#1D4ED8',
+          },
+          {
+            label: 'Sudah Dibayar',
+            sub: 'Total cicilan masuk',
+            val: money(totalPaid),
+            bg: '#F0FDF4',
+            border: '#DCFCE7',
+            valColor: '#15803D',
+          },
+          {
+            label: 'Sisa Hutang',
+            sub: 'Kewajiban belum lunas',
+            val: money(totalRemaining),
+            bg: '#FEFCE8',
+            border: '#FEF3C7',
+            valColor: '#B45309',
+          },
+          {
+            label: 'Lewat Jatuh Tempo',
+            sub: 'Perlu segera dilunasi',
+            val: `${overdueCount} tagihan`,
+            bg: '#FFF1F2',
+            border: '#FFE4E6',
+            valColor: '#BE123C',
+          },
+        ].map((card) => (
           <div
-            key={label}
-            className="rounded-2xl border border-[#e2e8f0] bg-white p-4 shadow-[0_1px_2px_rgba(15,23,42,0.03)]"
+            key={card.label}
+            style={{ backgroundColor: card.bg, borderColor: card.border }}
+            className="rounded-2xl border p-4 shadow-[0_6px_18px_-14px_rgba(15,23,42,0.12)]"
           >
-            <span className="mb-1.5 block text-[11px] font-medium text-[#64748b]">
-              {label}
+            <h3 className="text-[13px] font-extrabold tracking-tight text-[#0F172A]">
+              {card.label}
+            </h3>
+            <span className="mt-0.5 block text-[10.5px] font-medium text-[#64748b]">
+              {card.sub}
             </span>
-            <strong className="font-mono-num text-base font-bold text-[#0f172a]">{val}</strong>
+            <strong
+              style={{ color: card.valColor }}
+              className="mt-2 block font-mono-num text-base font-extrabold"
+            >
+              {card.val}
+            </strong>
           </div>
         ))}
       </div>
