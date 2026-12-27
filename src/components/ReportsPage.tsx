@@ -1,5 +1,19 @@
 import React, { useMemo, useState } from 'react';
-import { Bluetooth, Copy, FileText, Printer, Sheet } from 'lucide-react';
+import {
+  BarChart3,
+  Bluetooth,
+  Boxes,
+  Coins,
+  Copy,
+  FileText,
+  PackageCheck,
+  Printer,
+  Receipt,
+  Sheet,
+  ShoppingBag,
+  TrendingUp,
+  Wallet,
+} from 'lucide-react';
 import type { BusinessRecord, PeriodMode, UserProfile, WaReportLog } from '../types';
 import {
   activeSales,
@@ -461,35 +475,72 @@ export function ReportsPage({
         </p>
       )}
 
-      {/* Compact 8-KPI Distinct Pastel Summary Strip */}
-      <div className="shrink-0 grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-8">
-        {[
-          { label: 'Transaksi', val: String(stats.ss.length), bg: '#F0F7FF', border: '#DBEAFE', valColor: '#1D4ED8' },
-          { label: 'Terjual', val: `${stats.qty} unit`, bg: '#EEF2FF', border: '#E0E7FF', valColor: '#4338CA' },
-          { label: 'Belanja Stok', val: money(restockAndBatchCost), bg: '#FFF7ED', border: '#FFEDD5', valColor: '#C2410C' },
-          { label: 'Nilai Aset', val: money(c.asset), bg: '#F0FDF4', border: '#DCFCE7', valColor: '#15803D' },
-          { label: 'Omzet', val: money(stats.revenue), bg: '#F0FDFA', border: '#CCFBF1', valColor: '#0F766E' },
-          { label: 'HPP', val: money(stats.cost), bg: '#F5F3FF', border: '#EDE9FE', valColor: '#6D28D9' },
-          { label: 'Operasional', val: money(stats.ops), bg: '#FFF1F2', border: '#FFE4E6', valColor: '#BE123C' },
-          { label: 'Laba Bersih', val: money(stats.revenue - stats.cost - stats.ops), bg: '#FEFCE8', border: '#FEF3C7', valColor: '#B45309' },
-        ].map((card) => (
-          <div
-            key={card.label}
-            style={{ backgroundColor: card.bg, borderColor: card.border }}
-            className="rounded-xl border px-3 py-2.5 shadow-2xs"
-          >
-            <h4 className="block truncate text-xs font-bold tracking-tight text-[#0F172A]">
-              {card.label}
-            </h4>
-            <strong
-              style={{ color: card.valColor }}
-              className="mt-1 block truncate font-mono-num text-[13px] font-extrabold"
+      {/* Clean White KPI Strip + 1 Hero Card (Laba Bersih) */}
+      {(() => {
+        const netProfit = stats.revenue - stats.cost - stats.ops;
+        const isProfitPos = netProfit >= 0;
+        const kpiCards = [
+          { label: 'Transaksi', val: String(stats.ss.length), Icon: Receipt, iconBg: '#EFF6FF', iconColor: '#2563EB', valColor: '#0F172A' },
+          { label: 'Terjual', val: `${stats.qty} unit`, Icon: PackageCheck, iconBg: '#EEF2FF', iconColor: '#4F46E5', valColor: '#0F172A' },
+          { label: 'Belanja Stok', val: money(restockAndBatchCost), Icon: ShoppingBag, iconBg: '#FFF7ED', iconColor: '#EA580C', valColor: '#0F172A' },
+          { label: 'Nilai Aset', val: money(c.asset), Icon: Boxes, iconBg: '#F0FDF4', iconColor: '#16A34A', valColor: '#0F172A' },
+          { label: 'Omzet', val: money(stats.revenue), Icon: TrendingUp, iconBg: '#EFF6FF', iconColor: '#0284C7', valColor: '#0369A1' },
+          { label: 'HPP', val: money(stats.cost), Icon: Coins, iconBg: '#F5F3FF', iconColor: '#7C3AED', valColor: '#0F172A' },
+          { label: 'Operasional', val: money(stats.ops), Icon: Wallet, iconBg: '#FFF1F2', iconColor: '#E11D48', valColor: '#BE123C' },
+        ];
+        return (
+          <div className="shrink-0 grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-8">
+            {kpiCards.map(({ label, val, Icon, iconBg, iconColor, valColor }) => (
+              <div
+                key={label}
+                style={{ backgroundColor: '#FFFFFF', borderColor: '#E2E8F0' }}
+                className="group rounded-xl border px-3 py-2.5 shadow-[0_1px_2px_rgba(15,23,42,0.03)] transition-all duration-150 hover:border-[#BFDBFE] hover:shadow-[0_6px_16px_-10px_rgba(37,99,235,0.22)]"
+              >
+                <div className="flex items-center justify-between gap-1.5">
+                  <h4 className="truncate text-[11.5px] font-semibold tracking-tight text-[#475569]">
+                    {label}
+                  </h4>
+                  <span
+                    style={{ backgroundColor: iconBg, color: iconColor }}
+                    className="grid h-6 w-6 shrink-0 place-items-center rounded-lg"
+                  >
+                    <Icon className="h-3.5 w-3.5" />
+                  </span>
+                </div>
+                <strong
+                  style={{ color: valColor }}
+                  className="mt-1.5 block truncate font-mono-num text-[15px] font-extrabold tracking-tight"
+                >
+                  {val}
+                </strong>
+              </div>
+            ))}
+
+            {/* Hero Card: Laba Bersih */}
+            <div
+              style={{
+                background: isProfitPos
+                  ? 'linear-gradient(135deg, #2563EB 0%, #0284C7 100%)'
+                  : 'linear-gradient(135deg, #E11D48 0%, #BE123C 100%)',
+                borderColor: isProfitPos ? '#2563EB' : '#E11D48',
+              }}
+              className="rounded-xl border px-3 py-2.5 text-white shadow-[0_10px_24px_-12px_rgba(37,99,235,0.55)]"
             >
-              {card.val}
-            </strong>
+              <div className="flex items-center justify-between gap-1.5">
+                <h4 className="truncate text-[11.5px] font-bold tracking-tight text-white/90">
+                  Laba Bersih
+                </h4>
+                <span className="grid h-6 w-6 shrink-0 place-items-center rounded-lg bg-white/20 text-white">
+                  <BarChart3 className="h-3.5 w-3.5" />
+                </span>
+              </div>
+              <strong className="mt-1.5 block truncate font-mono-num text-[15px] font-extrabold tracking-tight text-white">
+                {money(netProfit)}
+              </strong>
+            </div>
           </div>
-        ))}
-      </div>
+        );
+      })()}
 
       {/* Tab 1: Rincian Transaksi + Sering/Jarang Terjual */}
       {reportTab === 'overview' && (

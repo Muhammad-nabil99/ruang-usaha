@@ -283,14 +283,17 @@ export function DashboardPage({
       {/* Unified 3-Column Financial Panel: Kas | Pengeluaran | Pemasukan (Auto-fit responsive) */}
       <div className="overflow-hidden rounded-3xl glass-surface-strong flex flex-col lg:flex-[1.48] lg:min-h-0">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 divide-y divide-[#2563EB]/10 lg:divide-x lg:divide-y-0 lg:flex-1 lg:min-h-0">
-          {/* Column 1: Kas — Soft Ice Blue */}
+          {/* Column 1: Kas — Clean White Surface with Luminous Blue Hero Balance Card */}
           <div
-            style={{ backgroundColor: '#F0F7FF' }}
+            style={{ backgroundColor: '#FFFFFF' }}
             className="flex flex-col justify-between min-w-0 min-h-0 p-3.5 xl:p-4 gap-2"
           >
             <div>
-              <div className="flex items-center justify-between gap-2 pb-2 border-b border-[#2563EB]/15">
-                <h3 className="font-display text-[15px] xl:text-base font-extrabold tracking-tight text-[#0F172A]">Kas</h3>
+              <div className="flex items-center justify-between gap-2 pb-2 border-b border-[#E2E8F0]">
+                <div className="flex items-center gap-2">
+                  <span className="h-2 w-2 rounded-full bg-[#2563EB]" />
+                  <h3 className="font-display text-[15px] xl:text-base font-extrabold tracking-tight text-[#0F172A]">Kas</h3>
+                </div>
                 <button
                   type="button"
                   onClick={() => onNavigate('finance')}
@@ -362,16 +365,19 @@ export function DashboardPage({
             </div>
           </div>
 
-          {/* Column 2: Pengeluaran — Soft Rose */}
+          {/* Column 2: Pengeluaran — Clean White Surface */}
           <div
-            style={{ backgroundColor: '#FFF5F6' }}
+            style={{ backgroundColor: '#FFFFFF' }}
             className="flex flex-col justify-between min-w-0 min-h-0 p-3.5 xl:p-4 gap-2"
           >
             <div>
-              <div className="flex items-center justify-between gap-2 pb-2 border-b border-[#E11D48]/15">
-                <h3 className="font-display text-[15px] xl:text-base font-extrabold tracking-tight text-[#0F172A]">
-                  Pengeluaran
-                </h3>
+              <div className="flex items-center justify-between gap-2 pb-2 border-b border-[#E2E8F0]">
+                <div className="flex items-center gap-2">
+                  <span className="h-2 w-2 rounded-full bg-[#E11D48]" />
+                  <h3 className="font-display text-[15px] xl:text-base font-extrabold tracking-tight text-[#0F172A]">
+                    Pengeluaran
+                  </h3>
+                </div>
                 <button
                   type="button"
                   onClick={() => onNavigate('reports')}
@@ -462,16 +468,19 @@ export function DashboardPage({
             </div>
           </div>
 
-          {/* Column 3: Pemasukan — Soft Mint Teal */}
+          {/* Column 3: Pemasukan — Clean White Surface */}
           <div
-            style={{ backgroundColor: '#F0FDF9' }}
+            style={{ backgroundColor: '#FFFFFF' }}
             className="flex flex-col justify-between min-w-0 min-h-0 md:col-span-2 lg:col-span-1 p-3.5 xl:p-4 gap-2"
           >
             <div>
-              <div className="flex items-center justify-between gap-2 pb-2 border-b border-[#0D9488]/15">
-                <h3 className="font-display text-[15px] xl:text-base font-extrabold tracking-tight text-[#0F172A]">
-                  Pemasukan
-                </h3>
+              <div className="flex items-center justify-between gap-2 pb-2 border-b border-[#E2E8F0]">
+                <div className="flex items-center gap-2">
+                  <span className="h-2 w-2 rounded-full bg-[#16A34A]" />
+                  <h3 className="font-display text-[15px] xl:text-base font-extrabold tracking-tight text-[#0F172A]">
+                    Pemasukan
+                  </h3>
+                </div>
                 <button
                   type="button"
                   onClick={() => onNavigate('history')}
@@ -557,14 +566,15 @@ export function DashboardPage({
 
       {/* Bottom Operational Strip: Perlu Perhatian | Sering/Jarang Terjual | Transaksi Terbaru */}
       <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2 lg:grid-cols-3 lg:flex-[0.58] lg:min-h-0">
-        {/* Perlu perhatian — Soft Amber */}
+        {/* Perlu perhatian — Clean White Surface */}
         <div
           id="dashboard-attention-card"
-          style={{ backgroundColor: '#FFFBEB', borderColor: '#FEF3C7' }}
-          className="flex flex-col min-w-0 min-h-0 overflow-hidden rounded-2xl border p-3.5 xl:p-4 shadow-xs"
+          style={{ backgroundColor: '#FFFFFF', borderColor: '#E2E8F0' }}
+          className="flex flex-col min-w-0 min-h-0 overflow-hidden rounded-2xl border p-3.5 xl:p-4 shadow-[0_1px_2px_rgba(15,23,42,0.03)] transition-all duration-150 hover:border-[#BFDBFE]"
         >
-          <div className="mb-2 shrink-0 flex items-center justify-between gap-2 border-b border-[#D97706]/15 pb-2">
+          <div className="mb-2 shrink-0 flex items-center justify-between gap-2 border-b border-[#E2E8F0] pb-2">
             <div className="flex items-center gap-2">
+              <span className="h-2 w-2 rounded-full bg-[#D97706]" />
               <h3 className="font-display text-[15px] xl:text-base font-extrabold tracking-tight text-[#0F172A]">
                 Perlu perhatian
               </h3>
@@ -665,13 +675,14 @@ export function DashboardPage({
           )}
         </div>
 
-        {/* Performa Produk: Sering Terjual & Jarang Terjual — Soft Ice Blue */}
+        {/* Performa Produk: Sering Terjual & Jarang Terjual — Clean White Surface */}
         <div
-          style={{ backgroundColor: '#F0F7FF', borderColor: '#DBEAFE' }}
-          className="flex flex-col min-w-0 min-h-0 overflow-hidden rounded-2xl border p-3.5 xl:p-4 shadow-xs"
+          style={{ backgroundColor: '#FFFFFF', borderColor: '#E2E8F0' }}
+          className="flex flex-col min-w-0 min-h-0 overflow-hidden rounded-2xl border p-3.5 xl:p-4 shadow-[0_1px_2px_rgba(15,23,42,0.03)] transition-all duration-150 hover:border-[#BFDBFE]"
         >
-          <div className="mb-2 shrink-0 flex items-center justify-between gap-2 border-b border-[#2563EB]/15 pb-2">
+          <div className="mb-2 shrink-0 flex items-center justify-between gap-2 border-b border-[#E2E8F0] pb-2">
             <div className="flex items-center gap-2 min-w-0">
+              <span className="h-2 w-2 shrink-0 rounded-full bg-[#2563EB]" />
               <h3 className="font-display text-[15px] xl:text-base font-extrabold tracking-tight text-[#0F172A] truncate">
                 {velocityTab === 'fast' ? 'Sering Terjual' : 'Jarang Terjual'}
               </h3>
@@ -764,15 +775,18 @@ export function DashboardPage({
           )}
         </div>
 
-        {/* Transaksi terbaru — Soft Lavender */}
+        {/* Transaksi terbaru — Clean White Surface */}
         <div
-          style={{ backgroundColor: '#F5F3FF', borderColor: '#EDE9FE' }}
-          className="flex flex-col min-w-0 min-h-0 overflow-hidden rounded-2xl border p-3.5 xl:p-4 shadow-xs"
+          style={{ backgroundColor: '#FFFFFF', borderColor: '#E2E8F0' }}
+          className="flex flex-col min-w-0 min-h-0 overflow-hidden rounded-2xl border p-3.5 xl:p-4 shadow-[0_1px_2px_rgba(15,23,42,0.03)] transition-all duration-150 hover:border-[#BFDBFE]"
         >
-          <div className="mb-2 shrink-0 flex items-center justify-between gap-2 border-b border-[#7C3AED]/15 pb-2">
-            <h3 className="font-display text-[15px] xl:text-base font-extrabold tracking-tight text-[#0F172A]">
-              Transaksi terbaru
-            </h3>
+          <div className="mb-2 shrink-0 flex items-center justify-between gap-2 border-b border-[#E2E8F0] pb-2">
+            <div className="flex items-center gap-2">
+              <span className="h-2 w-2 rounded-full bg-[#0284C7]" />
+              <h3 className="font-display text-[15px] xl:text-base font-extrabold tracking-tight text-[#0F172A]">
+                Transaksi terbaru
+              </h3>
+            </div>
             <button
               type="button"
               onClick={() => onNavigate('history')}

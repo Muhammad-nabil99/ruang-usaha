@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Plus } from 'lucide-react';
+import { AlertCircle, CheckCircle2, Clock, Plus, Receipt } from 'lucide-react';
 import type { BusinessRecord, DebtItem } from '../types';
 import {
   allDebts,
@@ -149,56 +149,87 @@ export function DebtsPage({ rows, busy, onCreate, onToast }: DebtsPageProps) {
       </div>
 
       <div className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+        {/* Hero Card: Total Tagihan */}
+        <div
+          style={{
+            background: 'linear-gradient(135deg, #2563EB 0%, #0284C7 100%)',
+            borderColor: '#2563EB',
+          }}
+          className="rounded-2xl border p-4 text-white shadow-[0_12px_26px_-12px_rgba(37,99,235,0.55)]"
+        >
+          <div className="flex items-start justify-between gap-2">
+            <div className="min-w-0">
+              <h3 className="text-[13px] font-bold tracking-tight text-white/95">
+                Total Tagihan
+              </h3>
+              <span className="mt-0.5 block text-[11px] font-medium text-white/75">
+                Keseluruhan hutang supplier
+              </span>
+            </div>
+            <span className="grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-white/20 text-white">
+              <Receipt className="h-4 w-4" />
+            </span>
+          </div>
+          <strong className="mt-2.5 block font-mono-num text-xl font-extrabold tracking-tight text-white">
+            {money(totalBill)}
+          </strong>
+        </div>
+
         {[
-          {
-            label: 'Total Tagihan',
-            sub: 'Keseluruhan hutang supplier',
-            val: money(totalBill),
-            bg: '#F0F7FF',
-            border: '#DBEAFE',
-            valColor: '#1D4ED8',
-          },
           {
             label: 'Sudah Dibayar',
             sub: 'Total cicilan masuk',
             val: money(totalPaid),
-            bg: '#F0FDF4',
-            border: '#DCFCE7',
+            Icon: CheckCircle2,
+            iconBg: '#F0FDF4',
+            iconColor: '#16A34A',
             valColor: '#15803D',
           },
           {
             label: 'Sisa Hutang',
             sub: 'Kewajiban belum lunas',
             val: money(totalRemaining),
-            bg: '#FEFCE8',
-            border: '#FEF3C7',
-            valColor: '#B45309',
+            Icon: Clock,
+            iconBg: '#FFFBEB',
+            iconColor: '#D97706',
+            valColor: '#0F172A',
           },
           {
             label: 'Lewat Jatuh Tempo',
             sub: 'Perlu segera dilunasi',
             val: `${overdueCount} tagihan`,
-            bg: '#FFF1F2',
-            border: '#FFE4E6',
-            valColor: '#BE123C',
+            Icon: AlertCircle,
+            iconBg: '#FFF1F2',
+            iconColor: '#E11D48',
+            valColor: overdueCount > 0 ? '#BE123C' : '#0F172A',
           },
-        ].map((card) => (
+        ].map(({ label, sub, val, Icon, iconBg, iconColor, valColor }) => (
           <div
-            key={card.label}
-            style={{ backgroundColor: card.bg, borderColor: card.border }}
-            className="rounded-2xl border p-4 shadow-[0_6px_18px_-14px_rgba(15,23,42,0.12)]"
+            key={label}
+            style={{ backgroundColor: '#FFFFFF', borderColor: '#E2E8F0' }}
+            className="rounded-2xl border p-4 shadow-[0_1px_2px_rgba(15,23,42,0.03)] transition-all duration-150 hover:border-[#BFDBFE] hover:shadow-[0_8px_20px_-12px_rgba(37,99,235,0.2)]"
           >
-            <h3 className="text-[13px] font-extrabold tracking-tight text-[#0F172A]">
-              {card.label}
-            </h3>
-            <span className="mt-0.5 block text-[10.5px] font-medium text-[#64748b]">
-              {card.sub}
-            </span>
+            <div className="flex items-start justify-between gap-2">
+              <div className="min-w-0">
+                <h3 className="text-[13px] font-bold tracking-tight text-[#334155]">
+                  {label}
+                </h3>
+                <span className="mt-0.5 block text-[11px] font-medium text-[#94A3B8]">
+                  {sub}
+                </span>
+              </div>
+              <span
+                style={{ backgroundColor: iconBg, color: iconColor }}
+                className="grid h-8 w-8 shrink-0 place-items-center rounded-xl"
+              >
+                <Icon className="h-4 w-4" />
+              </span>
+            </div>
             <strong
-              style={{ color: card.valColor }}
-              className="mt-2 block font-mono-num text-base font-extrabold"
+              style={{ color: valColor }}
+              className="mt-2.5 block font-mono-num text-xl font-extrabold tracking-tight"
             >
-              {card.val}
+              {val}
             </strong>
           </div>
         ))}

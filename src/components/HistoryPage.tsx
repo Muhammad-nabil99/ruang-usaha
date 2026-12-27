@@ -1,5 +1,15 @@
 import React, { useMemo, useRef, useState } from 'react';
-import { AlertTriangle, Lock, Printer, Trash2 } from 'lucide-react';
+import {
+  AlertTriangle,
+  Coins,
+  Lock,
+  Package,
+  Printer,
+  Receipt,
+  Trash2,
+  TrendingUp,
+  Wallet,
+} from 'lucide-react';
 import type { BusinessRecord, HistoryFilters, HistoryPeriodMode, UserProfile } from '../types';
 import {
   batchResidual,
@@ -746,38 +756,79 @@ export function HistoryPage({
         </p>
       )}
 
-      {/* Compact 6-Card Distinct Pastel KPI Summary Strip */}
-      {isSalesView && (
-        <div className="shrink-0 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
-          {[
-            { label: 'Transaksi Aktif', sub: 'Non-void', val: String(summary.count), bg: '#F0F7FF', border: '#DBEAFE', valColor: '#1D4ED8' },
-            { label: 'Produk Terjual', sub: 'Total unit', val: String(summary.qty), bg: '#EEF2FF', border: '#E0E7FF', valColor: '#4338CA' },
-            { label: 'Pemasukan Diterima', sub: 'Kas masuk', val: money(summary.revenue), bg: '#F0FDFA', border: '#CCFBF1', valColor: '#0F766E' },
-            { label: 'Piutang Customer', sub: 'Belum lunas', val: money(summary.receivable), bg: '#FFF1F2', border: '#FFE4E6', valColor: '#BE123C' },
-            { label: 'HPP', sub: 'Modal terjual', val: money(summary.cost), bg: '#F5F3FF', border: '#EDE9FE', valColor: '#6D28D9' },
-            { label: 'Laba Bersih*', sub: 'Estimasi margin', val: money(summary.profit), bg: '#F0FDF4', border: '#DCFCE7', valColor: '#15803D' },
-          ].map((card) => (
-            <div
-              key={card.label}
-              style={{ backgroundColor: card.bg, borderColor: card.border }}
-              className="rounded-xl border px-3 py-2 shadow-2xs"
-            >
-              <h4 className="block truncate text-xs font-extrabold tracking-tight text-[#0F172A]">
-                {card.label}
-              </h4>
-              <span className="block truncate text-[10px] font-medium text-[#64748b]">
-                {card.sub}
-              </span>
-              <strong
-                style={{ color: card.valColor }}
-                className="mt-0.5 block truncate font-mono-num text-sm font-extrabold"
+      {/* Clean White KPI Strip + 1 Hero Card (Laba Bersih) */}
+      {isSalesView && (() => {
+        const isProfitPos = summary.profit >= 0;
+        const kpiCards = [
+          { label: 'Transaksi Aktif', sub: 'Non-void', val: String(summary.count), Icon: Receipt, iconBg: '#EFF6FF', iconColor: '#2563EB', valColor: '#0F172A' },
+          { label: 'Produk Terjual', sub: 'Total unit', val: String(summary.qty), Icon: Package, iconBg: '#EEF2FF', iconColor: '#4F46E5', valColor: '#0F172A' },
+          { label: 'Pemasukan Diterima', sub: 'Kas masuk', val: money(summary.revenue), Icon: Wallet, iconBg: '#F0FDF4', iconColor: '#16A34A', valColor: '#15803D' },
+          { label: 'Piutang Customer', sub: 'Belum lunas', val: money(summary.receivable), Icon: AlertTriangle, iconBg: '#FFF1F2', iconColor: '#E11D48', valColor: summary.receivable > 0 ? '#BE123C' : '#0F172A' },
+          { label: 'HPP', sub: 'Modal terjual', val: money(summary.cost), Icon: Coins, iconBg: '#F5F3FF', iconColor: '#7C3AED', valColor: '#0F172A' },
+        ];
+        return (
+          <div className="shrink-0 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
+            {kpiCards.map(({ label, sub, val, Icon, iconBg, iconColor, valColor }) => (
+              <div
+                key={label}
+                style={{ backgroundColor: '#FFFFFF', borderColor: '#E2E8F0' }}
+                className="rounded-xl border px-3 py-2.5 shadow-[0_1px_2px_rgba(15,23,42,0.03)] transition-all duration-150 hover:border-[#BFDBFE] hover:shadow-[0_6px_16px_-10px_rgba(37,99,235,0.22)]"
               >
-                {card.val}
+                <div className="flex items-start justify-between gap-1.5">
+                  <div className="min-w-0">
+                    <h4 className="block truncate text-xs font-bold tracking-tight text-[#334155]">
+                      {label}
+                    </h4>
+                    <span className="block truncate text-[10px] font-medium text-[#94A3B8]">
+                      {sub}
+                    </span>
+                  </div>
+                  <span
+                    style={{ backgroundColor: iconBg, color: iconColor }}
+                    className="grid h-6 w-6 shrink-0 place-items-center rounded-lg"
+                  >
+                    <Icon className="h-3.5 w-3.5" />
+                  </span>
+                </div>
+                <strong
+                  style={{ color: valColor }}
+                  className="mt-1.5 block truncate font-mono-num text-[15px] font-extrabold tracking-tight"
+                >
+                  {val}
+                </strong>
+              </div>
+            ))}
+
+            {/* Hero Card: Laba Bersih */}
+            <div
+              style={{
+                background: isProfitPos
+                  ? 'linear-gradient(135deg, #2563EB 0%, #0284C7 100%)'
+                  : 'linear-gradient(135deg, #E11D48 0%, #BE123C 100%)',
+                borderColor: isProfitPos ? '#2563EB' : '#E11D48',
+              }}
+              className="rounded-xl border px-3 py-2.5 text-white shadow-[0_10px_24px_-12px_rgba(37,99,235,0.55)]"
+            >
+              <div className="flex items-start justify-between gap-1.5">
+                <div className="min-w-0">
+                  <h4 className="block truncate text-xs font-bold tracking-tight text-white/95">
+                    Laba Bersih*
+                  </h4>
+                  <span className="block truncate text-[10px] font-medium text-white/75">
+                    Estimasi margin
+                  </span>
+                </div>
+                <span className="grid h-6 w-6 shrink-0 place-items-center rounded-lg bg-white/20 text-white">
+                  <TrendingUp className="h-3.5 w-3.5" />
+                </span>
+              </div>
+              <strong className="mt-1.5 block truncate font-mono-num text-[15px] font-extrabold tracking-tight text-white">
+                {money(summary.profit)}
               </strong>
             </div>
-          ))}
-        </div>
-      )}
+          </div>
+        );
+      })()}
 
       {isSalesView && (
       <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-[#e2e8f0] bg-white shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
