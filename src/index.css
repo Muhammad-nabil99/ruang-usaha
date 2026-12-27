@@ -374,8 +374,18 @@ textarea:focus-visible {
 
   #app-shell .grid > button.pos-item-card:hover:not(:disabled) strong,
   #app-shell .grid > button.pos-item-card:hover:not(:disabled) b,
-  #app-shell .grid > button.pos-item-card:hover:not(:disabled) span:not(.pos-item-pill) {
+  #app-shell .grid > button.pos-item-card:hover:not(:disabled) span:not(.pos-item-pill):not(.pos-item-icon) {
     color: #ffffff !important;
+  }
+
+  #app-shell .grid > button.pos-item-card:hover:not(:disabled) .pos-item-icon {
+    background-color: #ffffff !important;
+    color: #2563eb !important;
+    border-color: rgba(255, 255, 255, 0.95) !important;
+  }
+
+  #app-shell .grid > button.pos-item-card:hover:not(:disabled) .pos-item-icon svg {
+    color: #2563eb !important;
   }
 
   #app-shell .grid > button.pos-item-card:hover:not(:disabled) .pos-item-pill {

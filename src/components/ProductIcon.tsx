@@ -1,19 +1,18 @@
 import React from 'react';
 import {
   Box,
+  Candy,
   Coffee,
   Cookie,
   CupSoda,
+  Droplets,
   Egg,
   Flame,
   HeartPulse,
-  Home,
   IceCreamCone,
-  Layers,
   Package,
   PenTool,
   Shirt,
-  ShoppingBag,
   Smartphone,
   Soup,
   Sparkles,
@@ -31,50 +30,53 @@ interface IconTheme {
 }
 
 /**
- * Resolves a crisp, semantic icon & pastel badge color based on:
- * 1) Item name keywords (most specific: e.g. kopi, gas, telur, beras, mie, es teh, sabun, pulsa)
- * 2) Product category (matching all 17 categories in productCatalog.ts)
- * 3) Clean Package fallback
+ * Resolves a crisp, semantic icon & pastel badge color strictly by ITEM name
+ * (e.g. Minyak -> Droplets, Beras -> Wheat, Gula -> Candy, Telur -> Egg,
+ * Indomie -> Soup, Kopi -> Coffee, Es Teh -> CupSoda, Gas LPG -> Flame, Sabun -> Sparkles).
  */
-export function resolveProductIconTheme(name = '', category = ''): IconTheme {
+export function resolveProductIconTheme(name = ''): IconTheme {
   const n = name.toLowerCase();
-  const c = category.toLowerCase();
 
-  // 1. Item-name specific matches (jenis item)
-  if (/kopi|espresso|latte|cappuccino|americano|arabika|robusta|matcha/.test(n)) {
+  if (/kopi|espresso|latte|cappuccino|americano|arabika|robusta|matcha|kapal api/.test(n)) {
     return { Icon: Coffee, bg: '#FEF3C7', color: '#B45309' };
   }
-  if (/teh|jus|juice|es |minum|sirup|soda|air mineral|aqua|susu|boba|cokelat|coklat/.test(n)) {
+  if (/teh|jus|juice|es |minum|soda|air mineral|aqua|susu|boba|cokelat|coklat/.test(n)) {
     return { Icon: CupSoda, bg: '#E0F2FE', color: '#0284C7' };
   }
-  if (/es krim|ice cream|gelato|pudding|puding|dessert/.test(n)) {
-    return { Icon: IceCreamCone, bg: '#FCE7F3', color: '#DB2777' };
+  if (/minyak|oli|sirup|kecap|saus|saos|cuka|galon/.test(n)) {
+    return { Icon: Droplets, bg: '#FEF3C7', color: '#D97706' };
+  }
+  if (/gula|permen|madu|manis/.test(n)) {
+    return { Icon: Candy, bg: '#FCE7F3', color: '#DB2777' };
+  }
+  if (/beras|tepung|gandum|sagu|terigu|ketan|jagung/.test(n)) {
+    return { Icon: Wheat, bg: '#FEF9C3', color: '#CA8A04' };
   }
   if (/telur|telor/.test(n)) {
     return { Icon: Egg, bg: '#FFEDD5', color: '#EA580C' };
   }
-  if (/beras|gula|tepung|minyak|sembako|garam|kecap|saus|bumbu/.test(n)) {
-    return { Icon: Wheat, bg: '#FEF9C3', color: '#CA8A04' };
-  }
-  if (/mie|indomie|bakso|soto|kuah|ramen|bubur|sup/.test(n)) {
+  if (/mie|indomie|mi |bakso|soto|kuah|ramen|bubur|sup|seblak/.test(n)) {
     return { Icon: Soup, bg: '#FFEDD5', color: '#C2410C' };
   }
-  if (/kue|roti|donat|snack|keripik|biskuit|wafer|gorengan|pisang|cokies|cookie/.test(n)) {
+  if (/es krim|ice cream|gelato|pudding|puding|dessert/.test(n)) {
+    return { Icon: IceCreamCone, bg: '#FCE7F3', color: '#DB2777' };
+  }
+  if (/kue|roti|donat|snack|keripik|biskuit|wafer|gorengan|pisang|cookie|cokies|bolu/.test(n)) {
     return { Icon: Cookie, bg: '#FEF3C7', color: '#D97706' };
   }
-  if (/nasi|ayam|ikan|sate|burger|pizza|makan|lauk|geprek|rendang|pecel/.test(n)) {
+  if (/nasi|ayam|ikan|sate|burger|pizza|makan|lauk|geprek|rendang|pecel|daging|sosis/.test(n)) {
     return { Icon: UtensilsCrossed, bg: '#FEE2E2', color: '#DC2626' };
   }
-  if (/gas|lpg|elpiji/.test(n)) {
+  if (/gas|lpg|elpiji|kompor/.test(n)) {
     return { Icon: Flame, bg: '#DCFCE7', color: '#15803D' };
   }
   if (/pulsa|token|pln|kuota|data|voucher|ppob|topup|top up|listrik/.test(n)) {
     return { Icon: Zap, bg: '#FEF9C3', color: '#CA8A04' };
   }
-  if (/sabun|sampo|shampoo|odol|pasta gigi|detergen|deterjen|pewangi|tisu|tissue/.test(n)) {
+  if (/sabun|sampo|shampoo|odol|pasta gigi|detergen|deterjen|pewangi|tisu|tissue|pembersih/.test(n)) {
     return { Icon: Sparkles, bg: '#EDE9FE', color: '#7C3AED' };
   }
-  if (/obat|vitamin|masker|paracetamol|kesehatan|p3k/.test(n)) {
+  if (/obat|vitamin|masker|paracetamol|kesehatan|p3k|tolak angin|minyak kayu putih/.test(n)) {
     return { Icon: HeartPulse, bg: '#FFE4E6', color: '#E11D48' };
   }
   if (/baju|kaos|kemeja|celana|jaket|hijab|kerudung|sepatu|sandal|tas|topi/.test(n)) {
@@ -93,26 +95,6 @@ export function resolveProductIconTheme(name = '', category = ''): IconTheme {
     return { Icon: Wrench, bg: '#CCFBF1', color: '#0D9488' };
   }
 
-  // 2. Category-based fallback (all 17 catalog categories)
-  if (c.includes('minuman')) return { Icon: CupSoda, bg: '#E0F2FE', color: '#0284C7' };
-  if (c.includes('makanan') && c.includes('kemasan')) return { Icon: ShoppingBag, bg: '#DBEAFE', color: '#2563EB' };
-  if (c.includes('makanan')) return { Icon: UtensilsCrossed, bg: '#FEE2E2', color: '#DC2626' };
-  if (c.includes('snack') || c.includes('kue')) return { Icon: Cookie, bg: '#FEF3C7', color: '#D97706' };
-  if (c.includes('dessert') || c.includes('es krim')) return { Icon: IceCreamCone, bg: '#FCE7F3', color: '#DB2777' };
-  if (c.includes('topping') || c.includes('paket') || c.includes('combo')) {
-    return { Icon: Layers, bg: '#EDE9FE', color: '#7C3AED' };
-  }
-  if (c.includes('sembako') || c.includes('bumbu')) return { Icon: Wheat, bg: '#FEF9C3', color: '#CA8A04' };
-  if (c.includes('rumah tangga')) return { Icon: Home, bg: '#DCFCE7', color: '#16A34A' };
-  if (c.includes('perawatan') || c.includes('kesehatan')) return { Icon: HeartPulse, bg: '#FFE4E6', color: '#E11D48' };
-  if (c.includes('fashion')) return { Icon: Shirt, bg: '#F3E8FF', color: '#9333EA' };
-  if (c.includes('elektronik')) return { Icon: Smartphone, bg: '#DBEAFE', color: '#1D4ED8' };
-  if (c.includes('atk') || c.includes('tulis')) return { Icon: PenTool, bg: '#E0E7FF', color: '#4338CA' };
-  if (c.includes('digital') || c.includes('ppob')) return { Icon: Zap, bg: '#FEF9C3', color: '#CA8A04' };
-  if (c.includes('kemasan') || c.includes('packaging')) return { Icon: Box, bg: '#F1F5F9', color: '#475569' };
-  if (c.includes('jasa') || c.includes('layanan')) return { Icon: Wrench, bg: '#CCFBF1', color: '#0D9488' };
-
-  // 3. Default clean fallback
   return { Icon: Package, bg: '#DBEAFE', color: '#2563EB' };
 }
 
@@ -132,7 +114,6 @@ const SIZE_MAP = {
 
 export function ProductIcon({
   name = '',
-  category = '',
   imageUrl,
   size = 'sm',
   className = '',
@@ -149,12 +130,12 @@ export function ProductIcon({
     );
   }
 
-  const { Icon, bg, color } = resolveProductIconTheme(name, category);
+  const { Icon, bg, color } = resolveProductIconTheme(name);
   return (
     <span
       aria-hidden="true"
       style={{ backgroundColor: bg, color }}
-      className={`${dims.box} grid shrink-0 place-items-center border border-white/80 shadow-2xs ${className}`}
+      className={`pos-item-icon ${dims.box} grid shrink-0 place-items-center border border-white/80 shadow-2xs transition-colors duration-150 ${className}`}
     >
       <Icon className={dims.icon} />
     </span>
