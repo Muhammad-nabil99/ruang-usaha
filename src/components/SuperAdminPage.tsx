@@ -24,6 +24,7 @@ import {
   SUPER_ADMIN_EMAIL,
 } from '../api/recordsApi';
 import { CustomSelect } from './CustomSelect';
+import { PageSkeleton } from './PageSkeleton';
 import type {
   AdminRole,
   AdminUserOverview,
@@ -730,6 +731,10 @@ export function SuperAdminPage({ currentUid, onPrintHtml, onToast }: SuperAdminP
   }
 
   const adminUidSet = useMemo(() => new Set(admins.map((a) => a.uid)), [admins]);
+
+  if (loading && usersData.length === 0) {
+    return <PageSkeleton page="superadmin" />;
+  }
 
   return (
     <section className="space-y-6 pt-5 pb-12">

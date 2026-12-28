@@ -22,6 +22,7 @@ import { FinancePage } from './components/FinancePage';
 import { HistoryPage } from './components/HistoryPage';
 import { Modal } from './components/Modal';
 import { OfflineIndicator, OfflineSyncModal } from './components/OfflineSyncModal';
+import { AppBootSkeleton, PageSkeleton } from './components/PageSkeleton';
 import { PosPage } from './components/PosPage';
 import { ProductsPage } from './components/ProductsPage';
 import { ProfilePage } from './components/ProfilePage';
@@ -1356,16 +1357,7 @@ export default function App() {
   }
 
   if (!authReady) {
-    return (
-      <div className="min-h-screen bg-blue-mesh grid place-items-center px-6">
-        <div className="rounded-3xl glass-surface-strong px-8 py-6 text-center">
-          <div className="mx-auto flex justify-center">
-            <BrandIcon size="lg" />
-          </div>
-          <p className="mt-3 text-sm font-bold text-[#0F172A]">Menyiapkan sesi Kura Flow-In...</p>
-        </div>
-      </div>
-    );
+    return <AppBootSkeleton />;
   }
 
   if (isPasswordRecovery || !authUser || !authUser.emailVerified) {
@@ -1417,9 +1409,7 @@ export default function App() {
           }`}
         >
           {loading ? (
-            <div className="py-16 text-center text-sm text-[#64748b]">
-              Memuat data usaha Anda...
-            </div>
+            <PageSkeleton page={page} />
           ) : (
             <>
               {page === 'dashboard' && (
