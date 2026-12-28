@@ -18,6 +18,10 @@ export function toAppUser(user: SupabaseUser | null | undefined): AppUser | null
     ? [String(user.app_metadata.provider)]
     : [];
   const meta = (user.user_metadata || {}) as Record<string, unknown>;
+  const normalizedProviders = providers.map((p) => (p === 'email' ? 'password' : p));
+  if (meta.has_local_password === true && !normalizedProviders.includes('password')) {
+    normalizedProviders.push('password');
+  }
   const displayName =
     (typeof meta.display_name === 'string' && meta.display_name) ||
     (typeof meta.full_name === 'string' && meta.full_name) ||
@@ -28,7 +32,7 @@ export function toAppUser(user: SupabaseUser | null | undefined): AppUser | null
     email: user.email ?? null,
     emailVerified: Boolean(user.email_confirmed_at || user.confirmed_at),
     displayName,
-    providerData: providers.map((p) => ({ providerId: p === 'email' ? 'password' : p })),
+    providerData: normalizedProviders.map((p) => ({ providerId: p })),
     metadata: meta,
   };
 }

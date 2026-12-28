@@ -22,9 +22,12 @@ interface AuthScreenProps {
   unverifiedUser: AppUser | null;
   initialMode?: 'login' | 'register';
   recoveryMode?: boolean;
+  setupPasswordMode?: boolean;
+  accountEmail?: string;
   selectedPlanBadge?: string;
   onBackToLanding?: () => void;
-  onRecoveryComplete?: () => void;
+  onRecoveryComplete?: () => Promise<void> | void;
+  onSkipPasswordSetup?: () => void;
   onVerificationReloaded: () => Promise<void>;
   onPendingProfileMeta: (
     uid: string,
@@ -164,9 +167,12 @@ export function AuthScreen({
   unverifiedUser,
   initialMode = 'login',
   recoveryMode = false,
+  setupPasswordMode = false,
+  accountEmail = '',
   selectedPlanBadge = '',
   onBackToLanding,
   onRecoveryComplete,
+  onSkipPasswordSetup,
   onVerificationReloaded,
   onPendingProfileMeta,
 }: AuthScreenProps) {
@@ -244,13 +250,16 @@ export function AuthScreen({
 
     setSubmitting(true);
     try {
-      const { error } = await supabase.auth.updateUser({ password: newPassword });
+      const { error } = await supabase.auth.updateUser({
+        password: newPassword,
+        data: { has_local_password: true },
+      });
       if (error) throw error;
       setNewPassword('');
       setConfirmNewPassword('');
-      setInfoMsg('Kata sandi berhasil diperbarui. Mengalihkan ke dashboard...');
+      setInfoMsg('Kata sandi berhasil disimpan. Mengalihkan ke dashboard...');
       if (onRecoveryComplete) {
-        onRecoveryComplete();
+        await onRecoveryComplete();
       }
     } catch (err) {
       const mapped = mapAuthError(err);
@@ -479,16 +488,27 @@ export function AuthScreen({
           </div>
         )}
         <div className="auth-card w-full max-w-[430px] rounded-3xl glass-surface-strong p-6 md:p-8">
-          {recoveryMode ? (
+          {recoveryMode || setupPasswordMode ? (
             <div>
               <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#eff6ff] text-[#2563eb]">
                 <Lock className="h-5 w-5" />
               </div>
               <h2 className="mt-4 font-display text-xl font-extrabold tracking-tight text-[#0f172a]">
-                Buat Kata Sandi Baru
+                {setupPasswordMode ? 'Atur Kata Sandi Akun Anda' : 'Buat Kata Sandi Baru'}
               </h2>
               <p className="mt-1.5 text-xs leading-relaxed text-[#64748b]">
-                Masukkan kata sandi baru untuk akun Kura Flow-In Anda agar dapat kembali masuk.
+                {setupPasswordMode ? (
+                  <>
+                    Anda masuk menggunakan akun Google{' '}
+                    {accountEmail ? (
+                      <strong className="text-[#0f172a]">{accountEmail}</strong>
+                    ) : null}
+                    . Buat kata sandi agar akun Anda lebih aman dan bisa masuk juga menggunakan
+                    email &amp; password.
+                  </>
+                ) : (
+                  'Masukkan kata sandi baru untuk akun Kura Flow-In Anda agar dapat kembali masuk.'
+                )}
               </p>
 
               {errorMsg && (
@@ -558,9 +578,25 @@ export function AuthScreen({
                   disabled={submitting}
                   className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#2563EB] to-[#0284C7] px-4 py-3 text-sm font-bold text-white shadow-[0_12px_26px_-8px_rgba(37,99,235,0.55)] transition-all hover:from-[#1D4ED8] hover:to-[#0369A1] disabled:opacity-50"
                 >
-                  <span>{submitting ? 'Menyimpan...' : 'Simpan Kata Sandi Baru'}</span>
+                  <span>
+                    {submitting
+                      ? 'Menyimpan...'
+                      : setupPasswordMode
+                      ? 'Simpan Kata Sandi & Masuk'
+                      : 'Simpan Kata Sandi Baru'}
+                  </span>
                   <ArrowRight className="h-4 w-4" />
                 </button>
+                {setupPasswordMode && onSkipPasswordSetup && (
+                  <button
+                    type="button"
+                    disabled={submitting}
+                    onClick={onSkipPasswordSetup}
+                    className="inline-flex w-full items-center justify-center rounded-xl px-4 py-2 text-xs font-semibold text-[#64748b] transition-colors hover:text-[#2563EB]"
+                  >
+                    Lewati dulu, atur nanti di Profil User
+                  </button>
+                )}
               </form>
             </div>
           ) : unverifiedUser ? (

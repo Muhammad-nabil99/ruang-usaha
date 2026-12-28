@@ -193,6 +193,13 @@ export default function App() {
   const [authReady, setAuthReady] = useState(false);
   const [authUser, setAuthUser] = useState<AppUser | null>(null);
   const [isPasswordRecovery, setIsPasswordRecovery] = useState(false);
+  const [skippedPasswordSetupUid, setSkippedPasswordSetupUid] = useState<string>(() => {
+    try {
+      return sessionStorage.getItem('kf_skip_pw_setup_uid') || '';
+    } catch {
+      return '';
+    }
+  });
   const [authTick, setAuthTick] = useState(0);
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [isSuperAdmin, setIsSuperAdmin] = useState(false);
@@ -1360,18 +1367,60 @@ export default function App() {
     return <AppBootSkeleton />;
   }
 
-  if (isPasswordRecovery || !authUser || !authUser.emailVerified) {
+  const refreshAuthUser = useCallback(async () => {
+    const { data } = await supabase.auth.getUser();
+    if (data?.user) {
+      setAuthUser(toAppUser(data.user));
+    }
+  }, []);
+
+  const hasPasswordProvider = Boolean(
+    authUser?.providerData.some((p) => p.providerId === 'password')
+  );
+  const needsGooglePasswordSetup = Boolean(
+    authUser &&
+      authUser.emailVerified &&
+      !hasPasswordProvider &&
+      skippedPasswordSetupUid !== authUser.uid
+  );
+
+  if (isPasswordRecovery || needsGooglePasswordSetup || !authUser || !authUser.emailVerified) {
     return (
       <AuthScreen
-        unverifiedUser={!isPasswordRecovery && authUser && !authUser.emailVerified ? authUser : null}
+        unverifiedUser={
+          !isPasswordRecovery && !needsGooglePasswordSetup && authUser && !authUser.emailVerified
+            ? authUser
+            : null
+        }
         initialMode={initialAuthMode}
         recoveryMode={isPasswordRecovery}
+        setupPasswordMode={!isPasswordRecovery && needsGooglePasswordSetup}
+        accountEmail={authUser?.email || ''}
         selectedPlanBadge={selectedPlanBadge}
-        onBackToLanding={isPasswordRecovery ? undefined : navigateToLanding}
-        onRecoveryComplete={() => {
+        onBackToLanding={
+          isPasswordRecovery || needsGooglePasswordSetup ? undefined : navigateToLanding
+        }
+        onRecoveryComplete={async () => {
+          await refreshAuthUser();
           setIsPasswordRecovery(false);
-          showToast('Kata sandi baru berhasil disimpan.');
+          showToast(
+            needsGooglePasswordSetup
+              ? 'Kata sandi akun berhasil dibuat. Selamat datang!'
+              : 'Kata sandi baru berhasil disimpan.'
+          );
         }}
+        onSkipPasswordSetup={
+          authUser
+            ? () => {
+                setSkippedPasswordSetupUid(authUser.uid);
+                try {
+                  sessionStorage.setItem('kf_skip_pw_setup_uid', authUser.uid);
+                } catch {
+                  // ignore storage errors
+                }
+              }
+            : undefined
+        }
         onVerificationReloaded={handleVerificationReloaded}
         onPendingProfileMeta={handlePendingProfileMeta}
       />
@@ -1518,6 +1567,8 @@ export default function App() {
                 <ProfilePage
                   profile={profile}
                   busy={busy}
+                  hasPasswordProvider={hasPasswordProvider}
+                  onPasswordUpdated={refreshAuthUser}
                   onSaveProfile={handleSaveUserProfilePage}
                   onNavigate={setPage}
                   onToast={showToast}
