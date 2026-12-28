@@ -1354,6 +1354,13 @@ export default function App() {
     return results.slice(0, 7);
   }, [globalQuery, rows, isSuperAdmin]);
 
+  const refreshAuthUser = useCallback(async () => {
+    const { data } = await supabase.auth.getUser();
+    if (data?.user) {
+      setAuthUser(toAppUser(data.user));
+    }
+  }, []);
+
   if (appView === 'landing') {
     return (
       <LandingPage
@@ -1366,13 +1373,6 @@ export default function App() {
   if (!authReady) {
     return <AppBootSkeleton />;
   }
-
-  const refreshAuthUser = useCallback(async () => {
-    const { data } = await supabase.auth.getUser();
-    if (data?.user) {
-      setAuthUser(toAppUser(data.user));
-    }
-  }, []);
 
   const hasPasswordProvider = Boolean(
     authUser?.providerData.some((p) => p.providerId === 'password')
