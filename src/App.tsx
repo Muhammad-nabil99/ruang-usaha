@@ -191,6 +191,7 @@ export default function App() {
   const [selectedPlanBadge, setSelectedPlanBadge] = useState('');
   const [authReady, setAuthReady] = useState(false);
   const [authUser, setAuthUser] = useState<AppUser | null>(null);
+  const [isPasswordRecovery, setIsPasswordRecovery] = useState(false);
   const [authTick, setAuthTick] = useState(0);
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [isSuperAdmin, setIsSuperAdmin] = useState(false);
@@ -325,7 +326,19 @@ export default function App() {
     };
 
     void supabase.auth.getSession().then(({ data }) => applyUser(toAppUser(data.session?.user)));
-    const { data: authListener } = supabase.auth.onAuthStateChange((_event, session) => {
+    const { data: authListener } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === 'PASSWORD_RECOVERY') {
+        setIsPasswordRecovery(true);
+        setAppView('workspace');
+      }
+      if (
+        (event === 'SIGNED_IN' || event === 'PASSWORD_RECOVERY') &&
+        typeof window !== 'undefined' &&
+        (/[?&](code|token_hash)=/.test(window.location.search) ||
+          /access_token=|type=(signup|recovery|magiclink)/.test(window.location.hash))
+      ) {
+        window.history.replaceState({}, '', '/dashboard');
+      }
       applyUser(toAppUser(session?.user));
     });
     return () => authListener.subscription.unsubscribe();
@@ -1355,13 +1368,18 @@ export default function App() {
     );
   }
 
-  if (!authUser || !authUser.emailVerified) {
+  if (isPasswordRecovery || !authUser || !authUser.emailVerified) {
     return (
       <AuthScreen
-        unverifiedUser={authUser && !authUser.emailVerified ? authUser : null}
+        unverifiedUser={!isPasswordRecovery && authUser && !authUser.emailVerified ? authUser : null}
         initialMode={initialAuthMode}
+        recoveryMode={isPasswordRecovery}
         selectedPlanBadge={selectedPlanBadge}
-        onBackToLanding={navigateToLanding}
+        onBackToLanding={isPasswordRecovery ? undefined : navigateToLanding}
+        onRecoveryComplete={() => {
+          setIsPasswordRecovery(false);
+          showToast('Kata sandi baru berhasil disimpan.');
+        }}
         onVerificationReloaded={handleVerificationReloaded}
         onPendingProfileMeta={handlePendingProfileMeta}
       />

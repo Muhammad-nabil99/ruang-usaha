@@ -21,8 +21,10 @@ import { PWAInstallButton } from './PWAInstallButton';
 interface AuthScreenProps {
   unverifiedUser: AppUser | null;
   initialMode?: 'login' | 'register';
+  recoveryMode?: boolean;
   selectedPlanBadge?: string;
   onBackToLanding?: () => void;
+  onRecoveryComplete?: () => void;
   onVerificationReloaded: () => Promise<void>;
   onPendingProfileMeta: (
     uid: string,
@@ -110,24 +112,73 @@ function mapAuthError(err: unknown): { message: string; showProviderHint: boolea
 }
 
 function getAuthRedirectUrl(): string {
+  const configuredBase = String(import.meta.env.VITE_APP_URL || '')
+    .trim()
+    .replace(/\/+$/, '');
+  if (configuredBase) {
+    return `${configuredBase}/dashboard`;
+  }
   return typeof window !== 'undefined' ? `${window.location.origin}/dashboard` : '';
+}
+
+function readUrlAuthError(): { message: string; showProviderHint: boolean } | null {
+  if (typeof window === 'undefined') return null;
+  const searchParams = new URLSearchParams(window.location.search);
+  const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ''));
+  const errCode =
+    searchParams.get('error_code') ||
+    hashParams.get('error_code') ||
+    searchParams.get('error') ||
+    hashParams.get('error') ||
+    '';
+  const errDesc =
+    searchParams.get('error_description') || hashParams.get('error_description') || '';
+  if (!errCode && !errDesc) return null;
+
+  if (errCode === 'otp_expired' || /expired/i.test(errDesc)) {
+    return {
+      message:
+        'Tautan verifikasi atau reset kata sandi sudah kedaluwarsa. Silakan kirim ulang tautan baru.',
+      showProviderHint: false,
+    };
+  }
+  if (/provider is not enabled|unsupported provider/i.test(errDesc)) {
+    return {
+      message: 'Login Google belum diaktifkan di Supabase Dashboard untuk proyek ini.',
+      showProviderHint: true,
+    };
+  }
+  if (errCode === 'access_denied') {
+    return {
+      message: 'Proses login atau verifikasi dibatalkan. Silakan coba lagi.',
+      showProviderHint: false,
+    };
+  }
+  return {
+    message: errDesc || 'Terjadi kendala saat memproses tautan autentikasi. Silakan coba lagi.',
+    showProviderHint: false,
+  };
 }
 
 export function AuthScreen({
   unverifiedUser,
   initialMode = 'login',
+  recoveryMode = false,
   selectedPlanBadge = '',
   onBackToLanding,
+  onRecoveryComplete,
   onVerificationReloaded,
   onPendingProfileMeta,
 }: AuthScreenProps) {
-  const [mode, setMode] = useState<'login' | 'register'>(initialMode);
+  const [mode, setMode] = useState<'login' | 'register' | 'forgot'>(initialMode);
 
   useEffect(() => {
     setMode(initialMode);
   }, [initialMode]);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmNewPassword, setConfirmNewPassword] = useState('');
   const [displayName, setDisplayName] = useState('');
   const [businessName, setBusinessName] = useState('');
   const [whatsappNumber, setWhatsappNumber] = useState('');
@@ -135,6 +186,79 @@ export function AuthScreen({
   const [errorMsg, setErrorMsg] = useState('');
   const [infoMsg, setInfoMsg] = useState('');
   const [showProviderHint, setShowProviderHint] = useState(false);
+
+  useEffect(() => {
+    const urlErr = readUrlAuthError();
+    if (urlErr) {
+      setErrorMsg(urlErr.message);
+      setShowProviderHint(urlErr.showProviderHint);
+      if (typeof window !== 'undefined') {
+        window.history.replaceState({}, '', window.location.pathname);
+      }
+    }
+  }, []);
+
+  async function handleForgotPasswordSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setErrorMsg('');
+    setInfoMsg('');
+    setShowProviderHint(false);
+
+    const trimmedEmail = email.trim();
+    if (!trimmedEmail) {
+      setErrorMsg('Masukkan alamat email akun Anda terlebih dahulu.');
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      const { error } = await supabase.auth.resetPasswordForEmail(trimmedEmail, {
+        redirectTo: getAuthRedirectUrl(),
+      });
+      if (error) throw error;
+      setInfoMsg(
+        'Tautan reset kata sandi telah dikirim ke email Anda. Periksa kotak masuk atau folder spam, lalu klik tautan untuk membuat kata sandi baru.'
+      );
+    } catch (err) {
+      const mapped = mapAuthError(err);
+      setErrorMsg(mapped.message);
+      setShowProviderHint(mapped.showProviderHint);
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  async function handleUpdateRecoveredPassword(e: React.FormEvent) {
+    e.preventDefault();
+    setErrorMsg('');
+    setInfoMsg('');
+
+    if (newPassword.length < 6) {
+      setErrorMsg('Kata sandi baru minimal 6 karakter.');
+      return;
+    }
+    if (newPassword !== confirmNewPassword) {
+      setErrorMsg('Konfirmasi kata sandi tidak cocok.');
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      const { error } = await supabase.auth.updateUser({ password: newPassword });
+      if (error) throw error;
+      setNewPassword('');
+      setConfirmNewPassword('');
+      setInfoMsg('Kata sandi berhasil diperbarui. Mengalihkan ke dashboard...');
+      if (onRecoveryComplete) {
+        onRecoveryComplete();
+      }
+    } catch (err) {
+      const mapped = mapAuthError(err);
+      setErrorMsg(mapped.message);
+    } finally {
+      setSubmitting(false);
+    }
+  }
 
   async function handleGoogleAuth() {
     setErrorMsg('');
@@ -355,7 +479,91 @@ export function AuthScreen({
           </div>
         )}
         <div className="auth-card w-full max-w-[430px] rounded-3xl glass-surface-strong p-6 md:p-8">
-          {unverifiedUser ? (
+          {recoveryMode ? (
+            <div>
+              <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#eff6ff] text-[#2563eb]">
+                <Lock className="h-5 w-5" />
+              </div>
+              <h2 className="mt-4 font-display text-xl font-extrabold tracking-tight text-[#0f172a]">
+                Buat Kata Sandi Baru
+              </h2>
+              <p className="mt-1.5 text-xs leading-relaxed text-[#64748b]">
+                Masukkan kata sandi baru untuk akun Kura Flow-In Anda agar dapat kembali masuk.
+              </p>
+
+              {errorMsg && (
+                <div
+                  role="alert"
+                  className="mt-4 rounded-xl border border-[#fecaca] bg-[#fef2f2] px-3.5 py-2.5 text-xs font-medium text-[#b91c1c]"
+                >
+                  {errorMsg}
+                </div>
+              )}
+              {infoMsg && (
+                <div
+                  role="status"
+                  className="mt-4 rounded-xl border border-[#bfdbfe] bg-[#eff6ff] px-3.5 py-2.5 text-xs font-medium text-[#1d4ed8]"
+                >
+                  {infoMsg}
+                </div>
+              )}
+
+              <form onSubmit={handleUpdateRecoveredPassword} className="mt-5 space-y-3.5">
+                <div>
+                  <label
+                    htmlFor="auth-new-password"
+                    className="mb-1.5 block text-xs font-semibold text-[#334155]"
+                  >
+                    Kata Sandi Baru
+                  </label>
+                  <div className="relative">
+                    <Lock className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[#94a3b8]" />
+                    <input
+                      id="auth-new-password"
+                      type="password"
+                      required
+                      minLength={6}
+                      autoComplete="new-password"
+                      value={newPassword}
+                      onChange={(e) => setNewPassword(e.target.value)}
+                      placeholder="Minimal 6 karakter"
+                      className="min-h-[42px] w-full rounded-xl border border-[#e2e8f0] bg-white pr-3 pl-9 py-2 text-sm text-[#0f172a]"
+                    />
+                  </div>
+                </div>
+                <div>
+                  <label
+                    htmlFor="auth-confirm-new-password"
+                    className="mb-1.5 block text-xs font-semibold text-[#334155]"
+                  >
+                    Konfirmasi Kata Sandi Baru
+                  </label>
+                  <div className="relative">
+                    <Lock className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[#94a3b8]" />
+                    <input
+                      id="auth-confirm-new-password"
+                      type="password"
+                      required
+                      minLength={6}
+                      autoComplete="new-password"
+                      value={confirmNewPassword}
+                      onChange={(e) => setConfirmNewPassword(e.target.value)}
+                      placeholder="Ulangi kata sandi baru"
+                      className="min-h-[42px] w-full rounded-xl border border-[#e2e8f0] bg-white pr-3 pl-9 py-2 text-sm text-[#0f172a]"
+                    />
+                  </div>
+                </div>
+                <button
+                  type="submit"
+                  disabled={submitting}
+                  className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#2563EB] to-[#0284C7] px-4 py-3 text-sm font-bold text-white shadow-[0_12px_26px_-8px_rgba(37,99,235,0.55)] transition-all hover:from-[#1D4ED8] hover:to-[#0369A1] disabled:opacity-50"
+                >
+                  <span>{submitting ? 'Menyimpan...' : 'Simpan Kata Sandi Baru'}</span>
+                  <ArrowRight className="h-4 w-4" />
+                </button>
+              </form>
+            </div>
+          ) : unverifiedUser ? (
             <div>
               <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br from-[#eff6ff] to-[#fdf2f8] text-[#2563eb]">
                 <Mail className="h-5 w-5" />
@@ -418,6 +626,83 @@ export function AuthScreen({
             </div>
           ) : (
             <div>
+              {mode === 'forgot' ? (
+                <div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMode('login');
+                      setErrorMsg('');
+                      setInfoMsg('');
+                      setShowProviderHint(false);
+                    }}
+                    className="inline-flex items-center gap-1.5 text-xs font-bold text-[#2563EB] hover:text-[#1D4ED8]"
+                  >
+                    <ArrowLeft className="h-3.5 w-3.5" />
+                    Kembali ke Masuk
+                  </button>
+
+                  <h2 className="mt-4 font-display text-xl font-extrabold tracking-tight text-[#0F172A]">
+                    Lupa Kata Sandi?
+                  </h2>
+                  <p className="mt-1.5 text-xs leading-relaxed text-[#64748b]">
+                    Masukkan alamat email terdaftar Anda. Kami akan mengirimkan tautan untuk
+                    mengatur ulang kata sandi akun Anda.
+                  </p>
+
+                  {errorMsg && (
+                    <div
+                      role="alert"
+                      className="mt-4 rounded-xl border border-[#fecaca] bg-[#fef2f2] px-3.5 py-2.5 text-xs font-medium text-[#b91c1c]"
+                    >
+                      {errorMsg}
+                    </div>
+                  )}
+                  {infoMsg && (
+                    <div
+                      role="status"
+                      className="mt-4 rounded-xl border border-[#bfdbfe] bg-[#eff6ff] px-3.5 py-2.5 text-xs font-medium text-[#1d4ed8]"
+                    >
+                      {infoMsg}
+                    </div>
+                  )}
+
+                  <form onSubmit={handleForgotPasswordSubmit} className="mt-5 space-y-4">
+                    <div>
+                      <label
+                        htmlFor="auth-forgot-email"
+                        className="mb-1.5 block text-xs font-semibold text-[#334155]"
+                      >
+                        Alamat Email
+                      </label>
+                      <div className="relative">
+                        <Mail className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[#94a3b8]" />
+                        <input
+                          id="auth-forgot-email"
+                          type="email"
+                          required
+                          maxLength={200}
+                          autoComplete="email"
+                          value={email}
+                          onChange={(e) => setEmail(e.target.value)}
+                          placeholder="nama@usahaanda.com"
+                          className="min-h-[42px] w-full rounded-xl border border-[#e2e8f0] bg-white pr-3 pl-9 py-2 text-sm text-[#0f172a]"
+                        />
+                      </div>
+                    </div>
+
+                    <button
+                      type="submit"
+                      disabled={submitting}
+                      className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#2563EB] to-[#0284C7] px-4 py-3 text-sm font-bold text-white shadow-[0_12px_26px_-8px_rgba(37,99,235,0.55)] transition-all hover:from-[#1D4ED8] hover:to-[#0369A1] disabled:opacity-50"
+                    >
+                      <span>{submitting ? 'Mengirim...' : 'Kirim Tautan Reset Password'}</span>
+                      <ArrowRight className="h-4 w-4" />
+                    </button>
+                  </form>
+                </div>
+              ) : (
+                <>
               <div className="grid grid-cols-2 gap-1.5 rounded-xl bg-[#DBEAFE]/60 p-1">
                 <button
                   type="button"
@@ -619,12 +904,28 @@ export function AuthScreen({
                 </div>
 
                 <div>
-                  <label
-                    htmlFor="auth-password"
-                    className="mb-1.5 block text-xs font-semibold text-[#334155]"
-                  >
-                    Kata Sandi
-                  </label>
+                  <div className="mb-1.5 flex items-center justify-between gap-2">
+                    <label
+                      htmlFor="auth-password"
+                      className="block text-xs font-semibold text-[#334155]"
+                    >
+                      Kata Sandi
+                    </label>
+                    {mode === 'login' && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setMode('forgot');
+                          setErrorMsg('');
+                          setInfoMsg('');
+                          setShowProviderHint(false);
+                        }}
+                        className="text-xs font-semibold text-[#2563EB] hover:text-[#1D4ED8] hover:underline"
+                      >
+                        Lupa kata sandi?
+                      </button>
+                    )}
+                  </div>
                   <div className="relative">
                     <Lock className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[#94a3b8]" />
                     <input
@@ -656,6 +957,8 @@ export function AuthScreen({
                   <ArrowRight className="h-4 w-4" />
                 </button>
               </form>
+                </>
+              )}
             </div>
           )}
         </div>

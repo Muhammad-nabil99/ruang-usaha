@@ -641,8 +641,13 @@ export function HistoryPage({
                   setFilters((f) => ({
                     ...f,
                     period,
-                    from: period !== 'custom' && period !== 'all' ? dayKey(nowIso()) : f.from,
-                    to: period !== 'custom' && period !== 'all' ? '' : f.to,
+                    from:
+                      period === 'all'
+                        ? ''
+                        : period === 'custom'
+                        ? f.from
+                        : f.from || dayKey(nowIso()),
+                    to: period === 'custom' ? f.to : '',
                   }));
                   setSalesPage(1);
                 }}
@@ -665,7 +670,17 @@ export function HistoryPage({
                 type="date"
                 value={filters.from}
                 onChange={(e) => {
-                  setFilters((f) => ({ ...f, from: e.target.value }));
+                  const nextFrom = e.target.value;
+                  setFilters((f) => ({
+                    ...f,
+                    from: nextFrom,
+                    period:
+                      nextFrom && f.period === 'all'
+                        ? 'custom'
+                        : !nextFrom && !f.to && f.period === 'custom'
+                        ? 'all'
+                        : f.period,
+                  }));
                   setSalesPage(1);
                 }}
                 className="kf-filter-field h-9 w-full rounded-xl bg-white px-2 text-xs text-[#0f172a] focus:outline-none"
@@ -680,7 +695,17 @@ export function HistoryPage({
                 type="date"
                 value={filters.to}
                 onChange={(e) => {
-                  setFilters((f) => ({ ...f, to: e.target.value }));
+                  const nextTo = e.target.value;
+                  setFilters((f) => ({
+                    ...f,
+                    to: nextTo,
+                    period:
+                      nextTo && f.period !== 'custom'
+                        ? 'custom'
+                        : !nextTo && !f.from && f.period === 'custom'
+                        ? 'all'
+                        : f.period,
+                  }));
                   setSalesPage(1);
                 }}
                 className="kf-filter-field h-9 w-full rounded-xl bg-white px-2 text-xs text-[#0f172a] focus:outline-none"

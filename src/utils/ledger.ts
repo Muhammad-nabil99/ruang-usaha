@@ -715,7 +715,8 @@ export function reportStockRange(mode: PeriodMode, value: string): [string, stri
 
 export function historyRange(period: HistoryPeriodMode, from: string, to: string): [string, string] {
   const anchor = dayKey(new Date());
-  if (period === 'all' || period === 'custom') return [from, to];
+  if (period === 'all') return ['', ''];
+  if (period === 'custom') return [from, to];
   const start = new Date((from || anchor) + 'T12:00:00');
   let end = new Date(start);
   if (period === 'week') {
