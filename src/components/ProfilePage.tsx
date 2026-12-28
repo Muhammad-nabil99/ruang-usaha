@@ -1,7 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
   Check,
+  Eye,
+  EyeOff,
   ImagePlus,
+  KeyRound,
+  Lock,
   MapPin,
   Phone,
   Share2,
@@ -9,6 +13,7 @@ import {
   Trash2,
   User as UserIcon,
 } from 'lucide-react';
+import { supabase } from '../lib/supabaseClient';
 import type { PageId, UserProfile } from '../types';
 import {
   compressLogoImage,
@@ -51,6 +56,15 @@ export function ProfilePage({
   const [logoProcessing, setLogoProcessing] = useState(false);
   const [syncWhatsapp, setSyncWhatsapp] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  // Change password state
+  const [currentPassword, setCurrentPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [showNewPassword, setShowNewPassword] = useState(false);
+  const [pwBusy, setPwBusy] = useState(false);
+  const [pwError, setPwError] = useState('');
+  const [pwSuccess, setPwSuccess] = useState('');
 
   useEffect(() => {
     if (!profile) return;
@@ -127,6 +141,62 @@ export function ProfilePage({
     });
     if (ok) {
       onToast('Profil user & logo toko berhasil diperbarui.');
+    }
+  }
+
+  async function handleChangePassword(e: React.FormEvent) {
+    e.preventDefault();
+    setPwError('');
+    setPwSuccess('');
+
+    if (newPassword.length < 6) {
+      setPwError('Kata sandi baru minimal 6 karakter.');
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      setPwError('Konfirmasi kata sandi baru tidak cocok.');
+      return;
+    }
+    if (currentPassword && currentPassword === newPassword) {
+      setPwError('Kata sandi baru harus berbeda dari kata sandi saat ini.');
+      return;
+    }
+
+    setPwBusy(true);
+    try {
+      if (currentPassword.trim() && profile?.email) {
+        const { error: verifyErr } = await supabase.auth.signInWithPassword({
+          email: profile.email,
+          password: currentPassword,
+        });
+        if (verifyErr) {
+          setPwError('Kata sandi saat ini tidak sesuai.');
+          return;
+        }
+      }
+
+      const { error } = await supabase.auth.updateUser({ password: newPassword });
+      if (error) {
+        const msg = error.message || '';
+        if (/same password|different from the old/i.test(msg)) {
+          setPwError('Kata sandi baru harus berbeda dari kata sandi sebelumnya.');
+        } else if (/weak|at least/i.test(msg)) {
+          setPwError('Kata sandi terlalu lemah. Gunakan minimal 6 karakter.');
+        } else {
+          setPwError(msg || 'Gagal memperbarui kata sandi. Coba lagi.');
+        }
+        return;
+      }
+
+      setCurrentPassword('');
+      setNewPassword('');
+      setConfirmPassword('');
+      setPwSuccess('Kata sandi akun berhasil diperbarui.');
+      onToast('Kata sandi akun berhasil diperbarui.');
+    } catch (err) {
+      setPwError(err instanceof Error ? err.message : 'Gagal memperbarui kata sandi.');
+    } finally {
+      setPwBusy(false);
     }
   }
 
@@ -420,6 +490,131 @@ export function ProfilePage({
                 Atur di Laporan →
               </button>
             </div>
+          </div>
+
+          {/* Card Ganti Password */}
+          <div className="rounded-2xl border border-[#e2e8f0] bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
+            <div className="mb-3.5 flex items-center gap-2.5">
+              <span className="grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-[#EFF6FF] text-[#2563EB]">
+                <KeyRound className="h-4 w-4" />
+              </span>
+              <div>
+                <h3 className="text-[15px] font-bold tracking-tight text-[#0f172a]">
+                  Ganti Kata Sandi
+                </h3>
+                <p className="text-[11px] text-[#64748b]">
+                  Perbarui kata sandi login akun Kura Flow-In Anda.
+                </p>
+              </div>
+            </div>
+
+            {pwError && (
+              <div
+                role="alert"
+                className="mb-3 rounded-xl border border-[#fecaca] bg-[#fef2f2] px-3 py-2 text-xs font-medium text-[#b91c1c]"
+              >
+                {pwError}
+              </div>
+            )}
+            {pwSuccess && (
+              <div
+                role="status"
+                className="mb-3 rounded-xl border border-[#bbf7d0] bg-[#f0fdf4] px-3 py-2 text-xs font-medium text-[#15803d]"
+              >
+                {pwSuccess}
+              </div>
+            )}
+
+            <form onSubmit={handleChangePassword} className="space-y-3">
+              <div>
+                <label
+                  htmlFor="prof-current-pw"
+                  className="mb-1 block text-xs font-semibold text-[#334155]"
+                >
+                  Kata Sandi Saat Ini{' '}
+                  <span className="font-normal text-[#94a3b8]">(opsional jika akun Google)</span>
+                </label>
+                <div className="relative">
+                  <Lock className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[#94a3b8]" />
+                  <input
+                    id="prof-current-pw"
+                    type={showNewPassword ? 'text' : 'password'}
+                    autoComplete="current-password"
+                    value={currentPassword}
+                    onChange={(e) => setCurrentPassword(e.target.value)}
+                    placeholder="Masukkan kata sandi saat ini"
+                    className="min-h-[40px] w-full rounded-xl border border-[#e2e8f0] bg-white pr-3 pl-9 py-2 text-sm text-[#0f172a]"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label
+                  htmlFor="prof-new-pw"
+                  className="mb-1 block text-xs font-semibold text-[#334155]"
+                >
+                  Kata Sandi Baru
+                </label>
+                <div className="relative">
+                  <Lock className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[#94a3b8]" />
+                  <input
+                    id="prof-new-pw"
+                    type={showNewPassword ? 'text' : 'password'}
+                    required
+                    minLength={6}
+                    autoComplete="new-password"
+                    value={newPassword}
+                    onChange={(e) => setNewPassword(e.target.value)}
+                    placeholder="Minimal 6 karakter"
+                    className="min-h-[40px] w-full rounded-xl border border-[#e2e8f0] bg-white pr-10 pl-9 py-2 text-sm text-[#0f172a]"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowNewPassword((v) => !v)}
+                    aria-label={showNewPassword ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'}
+                    className="absolute top-1/2 right-2.5 -translate-y-1/2 rounded-md p-1 text-[#64748b] hover:text-[#2563EB]"
+                  >
+                    {showNewPassword ? (
+                      <EyeOff className="h-4 w-4" />
+                    ) : (
+                      <Eye className="h-4 w-4" />
+                    )}
+                  </button>
+                </div>
+              </div>
+
+              <div>
+                <label
+                  htmlFor="prof-confirm-pw"
+                  className="mb-1 block text-xs font-semibold text-[#334155]"
+                >
+                  Konfirmasi Kata Sandi Baru
+                </label>
+                <div className="relative">
+                  <Lock className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[#94a3b8]" />
+                  <input
+                    id="prof-confirm-pw"
+                    type={showNewPassword ? 'text' : 'password'}
+                    required
+                    minLength={6}
+                    autoComplete="new-password"
+                    value={confirmPassword}
+                    onChange={(e) => setConfirmPassword(e.target.value)}
+                    placeholder="Ulangi kata sandi baru"
+                    className="min-h-[40px] w-full rounded-xl border border-[#e2e8f0] bg-white pr-3 pl-9 py-2 text-sm text-[#0f172a]"
+                  />
+                </div>
+              </div>
+
+              <button
+                type="submit"
+                disabled={pwBusy || !profile}
+                className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#2563EB] to-[#0284C7] px-4 py-2.5 text-xs font-bold text-white shadow-[0_8px_20px_-8px_rgba(37,99,235,0.5)] transition-all hover:from-[#1D4ED8] hover:to-[#0369A1] disabled:opacity-50"
+              >
+                <KeyRound className="h-3.5 w-3.5" />
+                <span>{pwBusy ? 'Memperbarui...' : 'Simpan Kata Sandi Baru'}</span>
+              </button>
+            </form>
           </div>
 
           <div className="rounded-2xl border border-[#e2e8f0] bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
