@@ -534,8 +534,8 @@ export function ProfilePage({
                   Kata Sandi Saat Ini{' '}
                   <span className="font-normal text-[#94a3b8]">(opsional jika akun Google)</span>
                 </label>
-                <div className="relative">
-                  <Lock className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[#94a3b8]" />
+                <div className="flex items-center rounded-xl border border-[#e2e8f0] bg-white px-3 transition-colors focus-within:border-[#2563EB] focus-within:ring-2 focus-within:ring-[#2563EB]/15">
+                  <Lock className="h-4 w-4 shrink-0 text-[#94a3b8]" />
                   <input
                     id="prof-current-pw"
                     type={showNewPassword ? 'text' : 'password'}
@@ -543,7 +543,7 @@ export function ProfilePage({
                     value={currentPassword}
                     onChange={(e) => setCurrentPassword(e.target.value)}
                     placeholder="Masukkan kata sandi saat ini"
-                    className="min-h-[40px] w-full rounded-xl border border-[#e2e8f0] bg-white pr-3 pl-9 py-2 text-sm text-[#0f172a]"
+                    className="min-h-[40px] w-full flex-1 border-0 bg-transparent px-2.5 py-2 text-sm text-[#0f172a] placeholder:text-[#94a3b8] focus:outline-none focus:ring-0"
                   />
                 </div>
               </div>
@@ -555,8 +555,8 @@ export function ProfilePage({
                 >
                   Kata Sandi Baru
                 </label>
-                <div className="relative">
-                  <Lock className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[#94a3b8]" />
+                <div className="flex items-center rounded-xl border border-[#e2e8f0] bg-white pl-3 pr-1.5 transition-colors focus-within:border-[#2563EB] focus-within:ring-2 focus-within:ring-[#2563EB]/15">
+                  <Lock className="h-4 w-4 shrink-0 text-[#94a3b8]" />
                   <input
                     id="prof-new-pw"
                     type={showNewPassword ? 'text' : 'password'}
@@ -566,13 +566,13 @@ export function ProfilePage({
                     value={newPassword}
                     onChange={(e) => setNewPassword(e.target.value)}
                     placeholder="Minimal 6 karakter"
-                    className="min-h-[40px] w-full rounded-xl border border-[#e2e8f0] bg-white pr-10 pl-9 py-2 text-sm text-[#0f172a]"
+                    className="min-h-[40px] w-full flex-1 border-0 bg-transparent px-2.5 py-2 text-sm text-[#0f172a] placeholder:text-[#94a3b8] focus:outline-none focus:ring-0"
                   />
                   <button
                     type="button"
                     onClick={() => setShowNewPassword((v) => !v)}
                     aria-label={showNewPassword ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'}
-                    className="absolute top-1/2 right-2.5 -translate-y-1/2 rounded-md p-1 text-[#64748b] hover:text-[#2563EB]"
+                    className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[#64748b] transition-colors hover:bg-[#EFF6FF] hover:text-[#2563EB]"
                   >
                     {showNewPassword ? (
                       <EyeOff className="h-4 w-4" />
@@ -590,8 +590,8 @@ export function ProfilePage({
                 >
                   Konfirmasi Kata Sandi Baru
                 </label>
-                <div className="relative">
-                  <Lock className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[#94a3b8]" />
+                <div className="flex items-center rounded-xl border border-[#e2e8f0] bg-white px-3 transition-colors focus-within:border-[#2563EB] focus-within:ring-2 focus-within:ring-[#2563EB]/15">
+                  <Lock className="h-4 w-4 shrink-0 text-[#94a3b8]" />
                   <input
                     id="prof-confirm-pw"
                     type={showNewPassword ? 'text' : 'password'}
@@ -601,7 +601,7 @@ export function ProfilePage({
                     value={confirmPassword}
                     onChange={(e) => setConfirmPassword(e.target.value)}
                     placeholder="Ulangi kata sandi baru"
-                    className="min-h-[40px] w-full rounded-xl border border-[#e2e8f0] bg-white pr-3 pl-9 py-2 text-sm text-[#0f172a]"
+                    className="min-h-[40px] w-full flex-1 border-0 bg-transparent px-2.5 py-2 text-sm text-[#0f172a] placeholder:text-[#94a3b8] focus:outline-none focus:ring-0"
                   />
                 </div>
               </div>
